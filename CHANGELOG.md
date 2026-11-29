@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
+## [Unreleased]
+
+### Fixed
+
+- Device Manager: the Dimensions tab's Min/Max fields and the Capabilities tab's Max Feed
+  Rate field were 40 px wide; they now take a fifth of the form's width, never less than
+  room for `-10000.000`.
+
 ## [2.0.0-alpha.7] - 2026-11-28
 
 ### Added

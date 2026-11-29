@@ -701,3 +701,48 @@ fn test_device_manager_quit_cancel_ends_keyboard_jog() {
     assert_eq!(settled_jogs(&h, &shared).len(), 1, "{:?}", shared.log());
     assert_eq!(cancels(&shared), 1);
 }
+
+/// The Dimensions tab's fields are wide enough for a large value with three decimals.
+#[test]
+fn test_device_manager_dimension_fields_fit_a_large_value() {
+    let file = devices_file("dimension-width", Some(GTK_DEVICES));
+    let mut h = app_with(&file);
+    click(&mut h, "Router 4040");
+    click(&mut h, "Dimensions");
+    let value = "-10000.000";
+    set_field(&mut h, "X Axis: Min:", value);
+    h.run_steps(2);
+    let style = h.ctx.global_style();
+    let font = egui::TextStyle::Body.resolve(&style);
+    let text = h.ctx.fonts_mut(|f| {
+        f.layout_no_wrap(value.to_string(), font, egui::Color32::WHITE)
+            .size()
+            .x
+    });
+    let needed = text + style.spacing.button_padding.x * 2.0;
+    for label in [
+        "X Axis: Min:",
+        "X Axis: Max:",
+        "Z Axis: Min:",
+        "Z Axis: Max:",
+    ] {
+        let width = h
+            .get_by_role_and_label(Role::TextInput, label)
+            .rect()
+            .width();
+        assert!(
+            width >= needed,
+            "{label}: {width} wide, {value} needs {needed}"
+        );
+    }
+    // The Capabilities tab's Max Feed Rate field is drawn by the same helper.
+    click(&mut h, "Capabilities");
+    let width = h
+        .get_by_role_and_label(Role::TextInput, "Max Feed Rate:")
+        .rect()
+        .width();
+    assert!(
+        width >= needed,
+        "Max Feed Rate: {width} wide, needs {needed}"
+    );
+}

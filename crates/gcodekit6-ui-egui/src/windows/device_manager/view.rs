@@ -224,9 +224,27 @@ fn field(ui: &mut egui::Ui, label: &str, text: &mut String, enabled: bool) {
         .labelled_by(label.id);
 }
 
-/// A labelled length or feed field with its unit.
-fn unit_field(ui: &mut egui::Ui, label: &str, text: &mut String, unit: &str) {
-    field(ui, label, text, true);
+/// The width of a length or feed field: a fifth of the form, at least room for `-10000.000`.
+/// Measured outside the grid, since a grid column other than the last is only as wide as its
+/// content was on the previous frame (egui's 40 px minimum on the first).
+fn unit_field_width(ui: &egui::Ui) -> f32 {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let text = ui
+        .painter()
+        .layout_no_wrap("-10000.000".to_string(), font, egui::Color32::WHITE)
+        .size()
+        .x;
+    let fit = text + ui.spacing().button_padding.x * 2.0;
+    (ui.available_width() * 0.2).clamp(fit, ui.spacing().text_edit_width.max(fit))
+}
+
+/// A labelled length or feed field of `width` with its unit.
+fn unit_field(ui: &mut egui::Ui, label: &str, text: &mut String, unit: &str, width: f32) {
+    let label = ui.label(label);
+    // Sized, not `desired_width`: a text field never grows past the cell it is given.
+    let size = egui::vec2(width, ui.spacing().interact_size.y);
+    ui.add_sized(size, egui::TextEdit::singleline(text))
+        .labelled_by(label.id);
     ui.weak(unit);
 }
 
@@ -330,6 +348,7 @@ fn connection(ui: &mut egui::Ui, f: &mut ProfileForm, tr: &Translator) {
 }
 
 fn dimensions(ui: &mut egui::Ui, f: &mut ProfileForm, unit: &str, tr: &Translator) {
+    let width = unit_field_width(ui);
     egui::Grid::new("gcodekit6-device-dimensions")
         .num_columns(7)
         .spacing([12.0, 8.0])
@@ -343,8 +362,10 @@ fn dimensions(ui: &mut egui::Ui, f: &mut ProfileForm, unit: &str, tr: &Translato
                 let axis = tr.tr(axis);
                 ui.strong(&*axis);
                 // Each field is named with its axis, so "Min:" is not ambiguous.
-                unit_field(ui, &format!("{axis} {}", tr.tr(n_!("Min:"))), min, unit);
-                unit_field(ui, &format!("{axis} {}", tr.tr(n_!("Max:"))), max, unit);
+                let min_label = format!("{axis} {}", tr.tr(n_!("Min:")));
+                unit_field(ui, &min_label, min, unit, width);
+                let max_label = format!("{axis} {}", tr.tr(n_!("Max:")));
+                unit_field(ui, &max_label, max, unit, width);
                 ui.end_row();
             }
         });
@@ -352,6 +373,7 @@ fn dimensions(ui: &mut egui::Ui, f: &mut ProfileForm, unit: &str, tr: &Translato
 
 fn capabilities(ui: &mut egui::Ui, f: &mut ProfileForm, feed_unit: &str, tr: &Translator) {
     manager_ui::form_group(ui, Some(&tr.tr(n_!("Limits"))), |ui| {
+        let width = unit_field_width(ui);
         egui::Grid::new("gcodekit6-device-limits")
             .num_columns(3)
             .spacing([12.0, 8.0])
@@ -361,6 +383,7 @@ fn capabilities(ui: &mut egui::Ui, f: &mut ProfileForm, feed_unit: &str, tr: &Tr
                     &tr.tr(n_!("Max Feed Rate:")),
                     &mut f.max_feed_rate,
                     feed_unit,
+                    width,
                 );
                 ui.end_row();
                 field(ui, &tr.tr(n_!("Max S-Value:")), &mut f.max_s_value, true);
