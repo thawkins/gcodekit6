@@ -251,16 +251,20 @@ impl MachineController {
     /// A connected worker is joined (it exits within one loop iteration), and the
     /// events it emitted on the way out (including [`MachineEvent::Disconnected`]) stay
     /// available to [`poll`](Self::poll). A worker still inside the transport's
-    /// `connect` is told to shut down and detached: [`MachineEvent::Disconnected`] is
-    /// reported at once, its later events are discarded, and [`poll`](Self::poll) or the
-    /// next [`connect`](Self::connect) joins it once it has finished.
+    /// `connect`, or waiting to retry a dropped link, is told to shut down and detached:
+    /// [`MachineEvent::Disconnected`] is reported at once, its later events are discarded,
+    /// and [`poll`](Self::poll) or the next [`connect`](Self::connect) joins it once it has
+    /// finished.
     pub fn disconnect(&mut self) {
         let Some(worker) = self.worker.as_ref() else {
             return;
         };
+        // Read before the Shutdown: a worker waiting to retry a dropped link exits on it at
+        // once without reporting Disconnected again, so it must be detached, not reaped.
+        let finished = worker.handle.is_finished();
         // A send error means the worker already exited; joining is still right.
         let _ = worker.commands.send(Command::Shutdown);
-        if worker.ready.load(Ordering::SeqCst) || worker.handle.is_finished() {
+        if worker.ready.load(Ordering::SeqCst) || finished {
             self.reap_worker();
             return;
         }
