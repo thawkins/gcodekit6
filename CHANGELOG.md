@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **CAM Tools opens a tool on selection**: clicking a tool in the CAM Tools list, or pressing Enter or Space on the focused row, opens its page directly; the details panel and its **Open** button are gone, and the focused row is highlighted
+
 ### Fixed
 - **Designer Inspector fields line up**: every Inspector section's label column is now the same width (longer labels wrap), so the fields of Position, Size, Rotation, Corner and the other sections sit in one column; checkboxes and the raster-fill hint sit in the field column
 - **Regenerating after a design change delivers the new program**: Generate G-Code or Frame after an earlier one asked about the editor's "unsaved changes" (the previous generated program) and, with that prompt not shown on Linux, kept the old program. A generated program nobody edited is now replaced without asking; one edited in the editor is still asked about

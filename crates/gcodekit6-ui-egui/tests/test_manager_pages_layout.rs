@@ -126,12 +126,12 @@ const CASES: [PageCase; 8] = [
         page: Page::CamTools,
         name: "cam_tools_page_dark",
         select: &[],
-        primary: &["Tabbed Box Maker", "Probe Tools", "Open"],
+        primary: &["Tabbed Box Maker", "Probe Tools"],
     },
     PageCase {
         page: Page::CamTools,
         name: "cam_tool_spoilboard_grid_dark",
-        select: &["Create Spoilboard Grid", "Open"],
+        select: &["Create Spoilboard Grid"],
         primary: &[
             "Back",
             "Generate",
@@ -144,13 +144,13 @@ const CASES: [PageCase; 8] = [
     PageCase {
         page: Page::CamTools,
         name: "cam_tool_probe_dark",
-        select: &["Probe Tools", "Open"],
+        select: &["Probe Tools"],
         primary: &["Back", "Generate", "Probe"],
     },
     PageCase {
         page: Page::CamTools,
         name: "cam_tool_speeds_feeds_dark",
-        select: &["Speeds and Feeds Calculator", "Open"],
+        select: &["Speeds and Feeds Calculator"],
         primary: &["Back", "Calculate", "Reset"],
     },
     PageCase {
@@ -299,8 +299,6 @@ fn test_cam_action_row_in_place_on_the_first_frame_of_a_revisited_page() {
     let mut harness = page_harness("cam_revisit", Page::CamTools, size, 1.0, false);
     let open = |h: &mut Harness<'static, GcodeKitApp>, tool: &str| {
         h.get_by_label(tool).click();
-        h.run_steps(2);
-        h.get_by_label("Open").click();
         h.run_steps(3);
         h.get_by_label("Back").click();
         h.run_steps(3);
@@ -310,8 +308,6 @@ fn test_cam_action_row_in_place_on_the_first_frame_of_a_revisited_page() {
     open(&mut harness, "Speeds and Feeds Calculator");
     // Back to Gerber: its first frame, drawn with no input, must place its row right.
     harness.get_by_label("Gerber to G-Code").click();
-    harness.run_steps(2);
-    harness.get_by_label("Open").click();
     harness.step();
     harness.step();
     assert_inside(

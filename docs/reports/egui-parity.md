@@ -416,8 +416,9 @@ there is no screenshot of them. The lists below are what still differs.
 
 **CAM Tools** (no help image; compared with `ui/gtk/cam_tools/`):
 
-- The tool list matches GTK: a boxed list with GTK's icons, a title and a caption that
-  wraps (the row grows with it), and the details and Open beside it.
+- The tool list matches GTK's look: a boxed list with GTK's icons, a title and a caption
+  that wraps (the row grows with it). Unlike GTK there is no details panel or Open
+  button: a click (or Enter on the focused row) opens the tool's page (owner request).
 - A tool page matches GTK's layout:
   - GTK's header (back, title, help).
   - The description sidebar (40%; Speeds and Feeds: the results, 35%).
