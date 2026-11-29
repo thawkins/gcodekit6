@@ -3,7 +3,8 @@
 //! dialogs Firmware Settings asks for ([`crate::windows::FirmwareSettingsWindow::save_to`],
 //! [`crate::windows::FirmwareSettingsWindow::load_from`]), and what passes between Firmware
 //! Settings and the device profiles (the active profile's controller, a retrieved dump kept
-//! in it, Sync from Device), and the active device given to the CAM tools.
+//! in it, Sync from Device), the active device given to the CAM tools, and the startup
+//! "Choose a device profile" prompt.
 //!
 //! Dependencies: `gcodekit6-devicedb` (profiles), and the app's dialogs, machine and
 //! windows.
@@ -20,6 +21,14 @@ use gcodekit6_devicedb::DeviceProfile;
 
 /// Width of the Device Config page's Device Info panel (320 px).
 const DEVICE_INFO_WIDTH: f32 = 320.0;
+
+/// A button of the startup "Choose a device profile" prompt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PromptChoice {
+    SetActive,
+    OpenDeviceManager,
+    NotNow,
+}
 
 impl GcodeKitApp {
     /// The Device Config page's firmware settings.
@@ -106,6 +115,77 @@ impl GcodeKitApp {
                 self.show_page(Page::DeviceManager);
                 self.cancel_quit();
             }
+        }
+    }
+
+    /// The startup "Choose a device profile" prompt, while it is up: Set Active makes the
+    /// chosen profile active (as the Device Manager's Set Active does), Open Device Manager
+    /// shows that page, and Not now (or Escape, or a click outside) closes it for this run.
+    pub(super) fn show_profile_prompt(&mut self, ctx: &egui::Context) {
+        let Some(selected) = self.profile_prompt.as_mut() else {
+            return;
+        };
+        let tr = &self.state.translator;
+        let profiles = self.managers.device_manager.profiles();
+        let mut choice = None;
+        let modal = egui::Modal::new(egui::Id::new("gcodekit6-profile-prompt")).show(ctx, |ui| {
+            ui.set_max_width(420.0);
+            crate::theme::section_heading(ui, &tr.tr(n_!("Choose a device profile")));
+            let text = n_!(
+                "No device profile was active, so the first one was made active. Choose the profile for your machine, or open the Device Manager to create or edit one."
+            );
+            ui.add(egui::Label::new(tr.tr(text)).wrap());
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                let label = ui.label(tr.tr(n_!("Device:")));
+                let shown = profiles
+                    .iter()
+                    .find(|p| &p.id == selected)
+                    .map(|p| p.name.clone())
+                    .unwrap_or_default();
+                egui::ComboBox::from_id_salt("gcodekit6-profile-prompt-device")
+                    .selected_text(shown)
+                    .show_ui(ui, |ui| {
+                        for profile in &profiles {
+                            ui.selectable_value(selected, profile.id.clone(), &profile.name);
+                        }
+                    })
+                    .response
+                    .labelled_by(label.id);
+            });
+            ui.add_space(8.0);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                // Right to left: Set Active ends up rightmost.
+                if ui.button(tr.tr(n_!("Set Active"))).clicked() {
+                    choice = Some(PromptChoice::SetActive);
+                }
+                if ui.button(tr.tr(n_!("Open Device Manager"))).clicked() {
+                    choice = Some(PromptChoice::OpenDeviceManager);
+                }
+                if ui.button(tr.tr(n_!("Not now"))).clicked() {
+                    choice = Some(PromptChoice::NotNow);
+                }
+            });
+        });
+        let dismissed = modal.should_close();
+        match choice {
+            Some(PromptChoice::SetActive) => {
+                let id = selected.clone();
+                let job_running = self.state.job_running();
+                let tr = &self.state.translator;
+                self.managers
+                    .device_manager
+                    .set_active_profile(&id, job_running, tr);
+                self.sync_active_device();
+                self.profile_prompt = None;
+            }
+            Some(PromptChoice::OpenDeviceManager) => {
+                self.profile_prompt = None;
+                self.show_page(Page::DeviceManager);
+            }
+            Some(PromptChoice::NotNow) => self.profile_prompt = None,
+            None if dismissed => self.profile_prompt = None,
+            None => {}
         }
     }
 

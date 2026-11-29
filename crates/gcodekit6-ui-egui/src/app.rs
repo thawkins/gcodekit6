@@ -356,6 +356,9 @@ pub struct GcodeKitApp {
     settings_notice: Option<String>,
     /// The manager pages (Device Config, Device Manager, CNC Tools, Materials).
     managers: Managers,
+    /// The profile chosen in the startup "Choose a device profile" prompt while it is up
+    /// (it is shown once, when the profiles file named no active profile).
+    profile_prompt: Option<String>,
     /// The last command dispatched.
     last_dispatched: Option<Command>,
     /// The prompts and dialogs in flight: quit, editor save and prompt, design steps.
@@ -491,6 +494,11 @@ impl GcodeKitApp {
             }));
         }
         let start = Page::of_startup_tab(state.config().ui.startup_tab);
+        let profile_prompt = managers
+            .device_manager
+            .started_without_active()
+            .then(|| managers.device_manager.active_profile().map(|p| p.id))
+            .flatten();
         let mut app = Self {
             state,
             workspace,
@@ -509,6 +517,7 @@ impl GcodeKitApp {
             shortcut_notice,
             settings_notice,
             managers,
+            profile_prompt,
             last_dispatched: None,
             flows: Flows::default(),
             editor,
@@ -567,6 +576,8 @@ impl GcodeKitApp {
     /// * `source` - What asked to quit.
     pub fn request_quit(&mut self, source: QuitSource) {
         tracing::debug!(?source, "quit requested");
+        // The startup profile prompt never holds up a quit.
+        self.profile_prompt = None;
         if self.flows.quit.confirmed {
             // Our own Close comes back as a close request: let it through.
             if source != QuitSource::WindowClose {
@@ -1186,6 +1197,7 @@ impl GcodeKitApp {
         self.show_shortcut_notice(ctx);
         self.show_settings_notice(ctx);
         self.show_machine_windows(ctx);
+        self.show_profile_prompt(ctx);
         self.show_library_windows();
         if let Some(topic) = help::take_request(ctx) {
             self.help_window.open(topic);

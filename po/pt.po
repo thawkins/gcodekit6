@@ -4786,3 +4786,15 @@ msgstr "conexão perdida: o trabalho foi parado e não será retomado"
 
 msgid "automatic reconnect failed"
 msgstr "a reconexão automática falhou"
+
+msgid "Choose a device profile"
+msgstr "Escolher um perfil de dispositivo"
+
+msgid "No device profile was active, so the first one was made active. Choose the profile for your machine, or open the Device Manager to create or edit one."
+msgstr "Nenhum perfil de dispositivo estava ativo, por isso o primeiro foi ativado. Escolha o perfil da sua máquina ou abra o Gestor de Dispositivos para criar ou editar um."
+
+msgid "Open Device Manager"
+msgstr "Abrir Gestor de Dispositivos"
+
+msgid "Not now"
+msgstr "Agora não"

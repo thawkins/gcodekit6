@@ -4798,3 +4798,15 @@ msgstr "connexion perdue : la tâche a été arrêtée et ne reprendra pas"
 
 msgid "automatic reconnect failed"
 msgstr "la reconnexion automatique a échoué"
+
+msgid "Choose a device profile"
+msgstr "Choisir un profil d'appareil"
+
+msgid "No device profile was active, so the first one was made active. Choose the profile for your machine, or open the Device Manager to create or edit one."
+msgstr "Aucun profil d'appareil n'était actif, le premier a donc été activé. Choisissez le profil de votre machine, ou ouvrez le Gestionnaire de périphériques pour en créer ou en modifier un."
+
+msgid "Open Device Manager"
+msgstr "Ouvrir le Gestionnaire de périphériques"
+
+msgid "Not now"
+msgstr "Pas maintenant"
