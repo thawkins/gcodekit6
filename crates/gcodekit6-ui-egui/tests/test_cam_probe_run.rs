@@ -82,8 +82,6 @@ pub fn probe_app_with(
     }
     let (mut h, _script) = cam_app(state);
     h.get_by_label("Probe Tools").click();
-    frames(&mut h, 1);
-    h.get_by_label("Open").click();
     frames(&mut h, 2);
     assert_eq!(pane(&h).open_tool(), Some(CamTool::ProbeRoutines));
     h.set_size(egui::vec2(1280.0, 2400.0));
@@ -229,8 +227,6 @@ fn test_cam_probe_is_refused_while_a_job_runs() {
     start_held_stream(&mut state, &shared, 50);
     let (mut h, _script) = cam_app(state);
     h.get_by_label("Probe Tools").click();
-    frames(&mut h, 1);
-    h.get_by_label("Open").click();
     h.set_size(egui::vec2(1280.0, 2400.0));
     frames(&mut h, 3);
     assert!(h.query_by_label("A job is running.").is_some());

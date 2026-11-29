@@ -1,5 +1,5 @@
-//! The CAM Tools pane: the tool picker (search, category filter, a list and the chosen
-//! tool's details with Open) and the tool pages, each with a Back button.
+//! The CAM Tools pane: the tool picker (search, category filter and a list; choosing a
+//! tool opens its page) and the tool pages, each with a Back button.
 //!
 //! A G-code page's Generate shows the program on the page; Send to Editor replaces the
 //! editor's program with it and Preview does that and brings the visualizer to the front
@@ -92,9 +92,6 @@ pub fn msgids() -> Vec<&'static str> {
     let mut ids = vec![
         n_!("Search tools..."),
         n_!("Category"),
-        n_!("Select a tool"),
-        n_!("Choose a tool from the list to see details."),
-        n_!("Open"),
         n_!("Back"),
         n_!("Close"),
         n_!("Generated G-Code"),
@@ -208,8 +205,6 @@ pub struct CamToolsPane {
     units: MeasurementSystem,
     /// The open tool page; `None` shows the picker.
     open: Option<CamTool>,
-    /// The tool chosen in the picker's list.
-    selected: Option<CamTool>,
     /// The picker's search text.
     search: String,
     /// The picker's category filter.
@@ -269,7 +264,6 @@ impl CamToolsPane {
             num_axes: 3,
             units,
             open: None,
-            selected: None,
             search: String::new(),
             category: Category::All,
             drill_press: DrillPressParams::new(units),
