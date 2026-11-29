@@ -26,6 +26,7 @@ Open **Edit > Preferences**. The window has six pages: General, Machine, User In
 |---------|-------------|
 | **Theme** | System, Light or Dark |
 | **Language** | The interface language, or System |
+| **Startup Tab** | The page the app opens on (Machine Control by default) |
 | **Show About on Startup** | Show the About dialog when the app starts |
 | **Grid Major Line Width (px)**, **Grid Minor Line Width (px)** | Grid line widths |
 | **Use system title bar** | Use the platform's window title bar (shown only where it changes something) |

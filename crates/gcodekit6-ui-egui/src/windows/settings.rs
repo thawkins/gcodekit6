@@ -5,7 +5,7 @@
 //! `gcodekit6_settings::persistence` fills it with: those a
 //! [`Config`] field backs and that mean something to this front end: General (units, feed rate
 //! units, default folder), Machine (jog step, jog feed rate, X/Y/Z travel), User Interface
-//! (theme, language, About on startup, grid line widths, and "Use system title bar" where
+//! (theme, language, startup tab, About on startup, grid line widths, and "Use system title bar" where
 //! craft-window says it changes something), File Processing, Shortcuts and Advanced. A
 //! language or title-bar change takes effect after a restart; [`SettingsOutcome::Applied`] says
 //! when one is needed. There is no Controller page: it would have no rows.
@@ -330,6 +330,7 @@ fn copy_edited(draft: &Config, config: &mut Config, title_bar_row: bool) {
     to.feed_rate_units = from.feed_rate_units;
     to.theme = from.theme;
     to.language.clone_from(&from.language);
+    to.startup_tab = from.startup_tab;
     to.show_about_on_startup = from.show_about_on_startup;
     to.grid_major_line_width = from.grid_major_line_width;
     to.grid_minor_line_width = from.grid_minor_line_width;
@@ -527,6 +528,17 @@ fn ui_rows(ui: &mut egui::Ui, tr: &Translator, settings: &mut UiSettings, title_
         .response
         .labelled_by(label);
     ui.end_row();
+    let pages: Vec<_> = crate::workspace::Page::ALL
+        .into_iter()
+        .map(|page| (page.startup_tab(), tr.tr(page.title_msgid()).into_owned()))
+        .collect();
+    combo_row(
+        ui,
+        tr,
+        n_!("Startup Tab"),
+        &mut settings.startup_tab,
+        &pages,
+    );
     check_row(
         ui,
         tr,
@@ -846,6 +858,7 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Light"),
         n_!("Dark"),
         n_!("Language"),
+        n_!("Startup Tab"),
         n_!("Show About on Startup"),
         n_!("Grid Major Line Width (px)"),
         n_!("Grid Minor Line Width (px)"),

@@ -8,6 +8,10 @@ Settings controls application behavior. Menu -->> Edit/Preferences
 - Shortcuts
 - Advanced
 
+## User Interface
+
+- **Startup Tab** — The page the app opens on (Machine Control by default).
+
 ## Advanced
 
 Advanced settings provide access to experimental features that are still in development:

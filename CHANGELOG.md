@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Preferences > User Interface > **Startup Tab** is back: choose the page the app opens on
+  (Machine Control by default). This reverses owner decision D-10 (a) for `ui.startup_tab`
+  only. Settings files without the key load as Machine Control, and the GTK build's page names
+  (`console`, `editor`, `deviceinfo` and the rest) load as the matching page.
+
 ### Fixed
 
 - Device Manager: the Dimensions tab's Min/Max fields and the Capabilities tab's Max Feed

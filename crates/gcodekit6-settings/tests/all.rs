@@ -29,3 +29,5 @@ mod test_settings_manager_store;
 mod test_settings_migrate;
 #[path = "test_settings_rename.rs"]
 mod test_settings_rename;
+#[path = "test_settings_startup_tab.rs"]
+mod test_settings_startup_tab;

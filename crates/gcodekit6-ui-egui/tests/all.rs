@@ -188,6 +188,8 @@ mod test_settings_window;
 mod test_shortcut_rules;
 #[path = "test_smoke.rs"]
 mod test_smoke;
+#[path = "test_startup_tab.rs"]
+mod test_startup_tab;
 #[path = "test_status_bar.rs"]
 mod test_status_bar;
 #[path = "test_theme.rs"]

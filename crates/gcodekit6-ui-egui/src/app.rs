@@ -490,7 +490,8 @@ impl GcodeKitApp {
                 }
             }));
         }
-        Self {
+        let start = Page::of_startup_tab(state.config().ui.startup_tab);
+        let mut app = Self {
             state,
             workspace,
             system_theme: None,
@@ -520,7 +521,10 @@ impl GcodeKitApp {
             panel_visibility,
             #[cfg(target_os = "macos")]
             movable: None,
-        }
+        };
+        // Preferences > User Interface > Startup Tab.
+        app.show_page(start);
+        app
     }
 
     /// The frame's quit and dialog logic, run before [`GcodeKitApp::ui`] and also while the

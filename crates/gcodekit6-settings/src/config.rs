@@ -92,6 +92,33 @@ impl std::fmt::Display for Theme {
     }
 }
 
+/// The page the app opens on (Preferences > User Interface > Startup Tab). The stored names
+/// are the GTK build's, so its settings files load; its `console`, `editor` and `deviceinfo`
+/// pages are now part of Machine Control and Device Config.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum StartupTab {
+    /// Machine Control (the default).
+    #[default]
+    #[serde(alias = "console", alias = "editor")]
+    Machine,
+    /// The Visualizer.
+    Visualizer,
+    /// CAM Tools.
+    CamTools,
+    /// The Designer.
+    Designer,
+    /// Device Config.
+    #[serde(alias = "deviceinfo")]
+    Config,
+    /// The Device Manager.
+    Devices,
+    /// CNC Tools.
+    Tools,
+    /// Materials.
+    Materials,
+}
+
 // Measurement system selection
 // Removed local definition, imported from gcodekit6_core::units
 
@@ -115,6 +142,9 @@ pub struct UiSettings {
     /// Feed rate units preference
     #[serde(default)]
     pub feed_rate_units: FeedRateUnits,
+    /// The page the app opens on
+    #[serde(default)]
+    pub startup_tab: StartupTab,
 
     /// Show the About dialog on startup (auto-closes after a short delay)
     #[serde(default)]
@@ -199,6 +229,7 @@ impl Default for UiSettings {
             language: "en".to_string(),
             measurement_system: MeasurementSystem::default(),
             feed_rate_units: FeedRateUnits::default(),
+            startup_tab: StartupTab::default(),
             show_about_on_startup: false,
             enable_stock_removal_3d: false,
             enable_stl_import: false,

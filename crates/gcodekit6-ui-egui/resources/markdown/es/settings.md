@@ -8,6 +8,10 @@ En el Menú -->> Editar/Preferencias se controla el comportamiento de la aplicac
 - Atajos
 - Avanzado
 
+## Interfaz de usuario
+
+- **Pestaña de inicio**: La página con la que se abre la aplicación (Control de máquina por defecto).
+
 ## Avanzado
 La configuración avanzada permite acceder a funciones experimentales aún en desarrollo:
 
