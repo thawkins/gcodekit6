@@ -1,7 +1,8 @@
-//! Regression tests for SVG transforms / viewBox scaling and DXF units / extrusion.
+//! Regression tests for SVG transforms / viewBox scaling and DXF units / extrusion. The DXF
+//! reader moves a drawing to the origin, so DXF positions are measured from a reference line.
 
+use gcodekit6_designer::VectorImporter;
 use gcodekit6_designer::model::{DesignerShape, Shape};
-use gcodekit6_designer::{DxfImporter, SvgImporter};
 
 const EPS: f64 = 1e-3;
 
@@ -14,22 +15,22 @@ fn assert_bounds(actual: (f64, f64, f64, f64), expected: (f64, f64, f64, f64)) {
 }
 
 fn import_svg(svg: &str) -> Vec<Shape> {
-    SvgImporter::new(1.0, 0.0, 0.0)
-        .import_string(svg)
+    VectorImporter::new(1.0, 0.0, 0.0)
+        .import_bytes("test.svg", svg.as_bytes())
         .expect("svg import should succeed")
         .shapes
 }
 
 fn import_dxf(dxf: &str) -> Vec<Shape> {
-    DxfImporter::new(1.0, 0.0, 0.0)
-        .import_string(dxf)
+    VectorImporter::new(1.0, 0.0, 0.0)
+        .import_bytes("test.dxf", dxf.as_bytes())
         .expect("dxf import should succeed")
         .shapes
 }
 
 #[test]
 fn test_svg_nested_group_translate_and_scale() {
-    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
         <g transform="translate(10,20)">
             <g transform="scale(2)">
                 <rect x="1" y="1" width="5" height="3"/>
@@ -45,7 +46,7 @@ fn test_svg_nested_group_translate_and_scale() {
 
 #[test]
 fn test_svg_element_transforms_apply_to_every_element_type() {
-    let svg = r#"<svg width="100" height="100">
+    let svg = r#"<svg width="100mm" height="100mm" viewBox="0 0 100 100">
         <g transform="translate(50 0)">
             <circle cx="0" cy="10" r="2" transform="translate(5,0)"/>
             <ellipse cx="0" cy="10" rx="2" ry="1"/>
@@ -70,29 +71,18 @@ fn test_svg_element_transforms_apply_to_every_element_type() {
 
 #[test]
 fn test_svg_rotated_rect() {
-    let svg = r#"<svg width="100" height="100">
+    let svg = r#"<svg width="100mm" height="100mm" viewBox="0 0 100 100">
         <rect x="0" y="0" width="10" height="2" transform="rotate(90)"/>
     </svg>"#;
     let shapes = import_svg(svg);
     assert_eq!(shapes.len(), 1);
     // rotate(90) maps (x, y) to (-y, x).
     assert_bounds(shapes[0].bounds(), (-2.0, 0.0, 0.0, 10.0));
-    match &shapes[0] {
-        Shape::Rectangle(r) => {
-            assert!((r.width - 10.0).abs() < EPS && (r.height - 2.0).abs() < EPS);
-            assert!(
-                (r.rotation.abs() - 90.0).abs() < EPS,
-                "rotation {}",
-                r.rotation
-            );
-        }
-        other => panic!("expected a rectangle, got {other:?}"),
-    }
 }
 
 #[test]
 fn test_svg_skewed_rect_becomes_path() {
-    let svg = r#"<svg width="100" height="100">
+    let svg = r#"<svg width="100mm" height="100mm" viewBox="0 0 100 100">
         <rect x="0" y="0" width="10" height="10" transform="skewX(45)"/>
     </svg>"#;
     let shapes = import_svg(svg);
@@ -107,8 +97,8 @@ fn test_svg_viewbox_with_mm_width_scales_to_mm() {
     let svg = r#"<svg width="50mm" height="25mm" viewBox="0 0 100 50">
         <rect x="0" y="0" width="100" height="50"/>
     </svg>"#;
-    let design = SvgImporter::new(1.0, 0.0, 0.0)
-        .import_string(svg)
+    let design = VectorImporter::new(1.0, 0.0, 0.0)
+        .import_bytes("test.svg", svg.as_bytes())
         .expect("svg import should succeed");
     assert_eq!(design.shapes.len(), 1);
     assert_bounds(design.shapes[0].bounds(), (0.0, 0.0, 50.0, 25.0));
@@ -150,13 +140,14 @@ fn test_svg_viewbox_inch_and_px_units() {
 
 #[test]
 fn test_svg_defs_content_is_not_imported() {
-    let svg = r#"<svg width="100" height="100">
+    let svg = r#"<svg width="100mm" height="100mm" viewBox="0 0 100 100">
         <defs><rect id="r" x="0" y="0" width="5" height="5"/></defs>
         <circle cx="10" cy="10" r="3"/>
     </svg>"#;
     let shapes = import_svg(svg);
     assert_eq!(shapes.len(), 1);
-    assert!(matches!(shapes[0], Shape::Circle(_)));
+    assert!(matches!(shapes[0], Shape::Path(_)));
+    assert_bounds(shapes[0].bounds(), (7.0, 7.0, 13.0, 13.0));
 }
 
 fn dxf_with_units(insunits: i32, entities: &str) -> String {
@@ -200,12 +191,21 @@ fn test_dxf_without_header_is_millimetres() {
     assert!((line_length(&dxf) - 1.0).abs() < 1e-6);
 }
 
+/// The bounds of `entity` relative to the start of a reference LINE from (0,0) to (1,0)
+/// in the same drawing (millimetre units).
+fn bounds_from_reference(entity: &str) -> (f64, f64, f64, f64) {
+    let shapes = import_dxf(&dxf_with_units(4, &format!("{UNIT_LINE}{entity}")));
+    assert_eq!(shapes.len(), 2);
+    let (rx, ry, _, _) = shapes[0].bounds();
+    let (x1, y1, x2, y2) = shapes[1].bounds();
+    (x1 - rx, y1 - ry, x2 - rx, y2 - ry)
+}
+
 #[test]
 fn test_dxf_negative_extrusion_mirrors_circle_and_arc() {
     let circle =
         "0\nCIRCLE\n8\n0\n10\n10.0\n20\n5.0\n30\n0.0\n40\n2.0\n210\n0.0\n220\n0.0\n230\n-1.0\n";
-    let shapes = import_dxf(&dxf_with_units(4, circle));
-    let (x1, y1, x2, y2) = shapes[0].bounds();
+    let (x1, y1, x2, y2) = bounds_from_reference(circle);
     assert!(
         ((x1 + x2) / 2.0 + 10.0).abs() < 0.01,
         "centre x {}",
@@ -215,21 +215,18 @@ fn test_dxf_negative_extrusion_mirrors_circle_and_arc() {
 
     // OCS arc 0..90 degrees around the origin lies in world quadrant II after mirroring.
     let arc = "0\nARC\n8\n0\n10\n0.0\n20\n0.0\n30\n0.0\n40\n10.0\n50\n0.0\n51\n90.0\n230\n-1.0\n";
-    let shapes = import_dxf(&dxf_with_units(4, arc));
-    assert_bounds(shapes[0].bounds(), (-10.0, 0.0, 0.0, 10.0));
+    assert_bounds(bounds_from_reference(arc), (-10.0, 0.0, 0.0, 10.0));
 }
 
 #[test]
 fn test_dxf_negative_extrusion_mirrors_lwpolyline() {
     let poly = "0\nLWPOLYLINE\n8\n0\n90\n3\n70\n0\n10\n1.0\n20\n0.0\n10\n5.0\n20\n0.0\n10\n5.0\n20\n3.0\n210\n0.0\n220\n0.0\n230\n-1.0\n";
-    let shapes = import_dxf(&dxf_with_units(4, poly));
-    assert_bounds(shapes[0].bounds(), (-5.0, 0.0, -1.0, 3.0));
+    assert_bounds(bounds_from_reference(poly), (-5.0, 0.0, -1.0, 3.0));
 }
 
 #[test]
 fn test_dxf_positive_extrusion_is_unchanged() {
     let circle = "0\nCIRCLE\n8\n0\n10\n10.0\n20\n5.0\n40\n2.0\n230\n1.0\n";
-    let shapes = import_dxf(&dxf_with_units(4, circle));
-    let (x1, _, x2, _) = shapes[0].bounds();
+    let (x1, _, x2, _) = bounds_from_reference(circle);
     assert!(((x1 + x2) / 2.0 - 10.0).abs() < 0.01);
 }

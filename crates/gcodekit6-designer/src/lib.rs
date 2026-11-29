@@ -12,7 +12,7 @@
 //!   `PocketGenerator`), offset, fillet and chamfer (`ops`), and arrays
 //! - **G-code**: `ToolpathToGcode` turns toolpaths into a program
 //! - **State**: `DesignerState` holds the design, selection and undo/redo
-//! - **Import/export**: DXF, SVG and STL import, and design serialization
+//! - **Import/export**: SVG, DXF, PDF, EPS and STL import, and design serialization
 //! - **Spatial indexing**: efficient geometry queries
 //!
 //! ## Usage
@@ -33,7 +33,6 @@
 
 pub mod canvas;
 pub mod commands;
-pub mod dxf_parser;
 pub mod font_manager;
 pub mod gcode_gen;
 pub mod geometry;
@@ -63,9 +62,8 @@ pub mod image_importer;
 // Re-export all public types from submodules
 pub use canvas::{Canvas, CanvasPoint, DrawingMode};
 pub use commands::DesignerCommand;
-pub use dxf_parser::{DxfEntity, DxfFile, DxfHeader, DxfParser};
 pub use gcode_gen::ToolpathToGcode;
-pub use import::{DxfImporter, FileFormat, ImportedDesign, StlImporter, SvgImporter};
+pub use import::{FileFormat, ImportedDesign, StlImporter, VectorImporter, vector_extensions};
 pub use model::{
     DesignCircle as Circle, DesignEllipse as Ellipse, DesignLine as Line, DesignPath as PathShape,
     DesignRectangle as Rectangle, DesignText as TextShape, Point, Shape, ShapeType,

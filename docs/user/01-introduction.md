@@ -44,7 +44,7 @@ GCodeKit6 is a modern, cross-platform G-code sender and CNC machine controller w
 ### Designer (CAD)
 - Create shapes: rectangle, circle, ellipse, line, polyline, polygon, triangle, text
 - Parametric generators for gears and sprockets
-- Import SVG, DXF, and STL files
+- Import SVG, DXF, PDF, EPS and STL files
 - Non-destructive geometry operations (offset, fillet, chamfer)
 - Toolpath generation with pocket, contour, and V-carve operations
 - Layer management and shape alignment tools

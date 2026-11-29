@@ -196,15 +196,16 @@ impl FileFilter {
         extensions: &["gckd", "gck5"],
     };
 
-    /// The vector files the designer imports ("Supported Files").
+    /// The vector files the designer imports ("Supported Files"): the extensions of
+    /// `gcodekit6_designer::import::vector_extensions`.
     pub const IMPORT: Self = Self {
         name_msgid: n_!("Supported Files"),
-        extensions: &["svg", "dxf"],
+        extensions: &["svg", "svgz", "dxf", "pdf", "eps", "ps", "ai"],
     };
     /// "Supported Files" with STL import switched on in the settings.
     pub const IMPORT_WITH_STL: Self = Self {
         name_msgid: n_!("Supported Files"),
-        extensions: &["svg", "dxf", "stl"],
+        extensions: &["svg", "svgz", "dxf", "pdf", "eps", "ps", "ai", "stl"],
     };
     /// STL models (imported as their shadow, when the settings allow it).
     pub const STL: Self = Self {

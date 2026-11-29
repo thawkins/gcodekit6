@@ -2,7 +2,7 @@
 
 The designer has two distinct working modes: "Laser 2D" and "CNC 3D." You can access them in two ways: from the app's **File** menu by selecting "New 2D" (Ctrl+N) or "New 3D," or by changing modes using the Machine Mode selection in the left panel.
 
-In Laser 2D mode, the Z coordinate is disabled. This mode is primarily used for laser engraving and cutting. You can create and edit objects using the built-in tools and import vector designs such as DXF and SVG. You can also import JPG, PNG, and other image formats for engraving.
+In Laser 2D mode, the Z coordinate is disabled. This mode is primarily used for laser engraving and cutting. You can create and edit objects using the built-in tools and import vector designs such as SVG, DXF, PDF and EPS. You can also import JPG, PNG, and other image formats for engraving.
 
 <img src="../../help_images/designer.png" alt="Designer" width="700">
 
@@ -14,7 +14,7 @@ In Laser 2D mode, the Z coordinate is disabled. This mode is primarily used for 
 - Define global parameters for vector objects that do not require independent parameters
 - Independently define the parameters of each vector object using its properties
 - Reorder the objects in the Objects panel, which will be used for G-code generation
-- Import DXF and SVG files
+- Import SVG, DXF, PDF and EPS files (as paths)
 
 - Out of Bounds warning. If any point goes outside the work area, an Out of Bounds warning will appear in the G-code so the user can determine what to do
 - Export to G-code or SVG

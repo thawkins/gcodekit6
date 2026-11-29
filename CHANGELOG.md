@@ -7,6 +7,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Designer import now uses craft-libs `craft-file-import` (craft-svg, craft-dxf, craft-pdf,
+  craft-eps), replacing GCodeKit6's own SVG and DXF parsers (about 2,000 lines). File >
+  Import now also reads **SVGZ, PDF (first page), EPS, PostScript and Illustrator** files.
+  Behaviour that changes with it:
+  - Every imported shape is a path: SVG `rect`, `circle`, `ellipse` and `line` and DXF
+    circles are no longer imported as editable rectangles, circles or ellipses.
+  - SVG sizes without a unit are CSS pixels (96 per inch); they were 1 mm per unit.
+  - A DXF drawing is moved so its lower-left corner is at the origin; DXF elevation and
+    thickness are no longer imported (no automatic switch to CNC 3D), nor is DXF `TEXT`.
+  - DXF arcs are cubic Bezier curves, within 0.03 % of the radius (0.14 mm at r = 500 mm).
+  - What a file holds that cannot be imported is listed after the import ("Some content was
+    not imported:"), replacing the DXF entity and invalid-number notices.
+- The craft-libs `krilla`, `hayro-*` and `linesweeper` patches are replicated in the root
+  `[patch.crates-io]`, as craft-pdf needs them.
+
 ### Fixed
 - Settings files from before the Preferences > Machine page was removed keep their jog step,
   jog feed and X/Y/Z travel (`[machine]` `jog_increment`, `jog_feed_rate`,

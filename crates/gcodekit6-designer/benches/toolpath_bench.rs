@@ -2,7 +2,7 @@
 //! spatial index operations, and DXF parsing.
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use gcodekit6_designer::dxf_parser::DxfParser;
+use gcodekit6_designer::VectorImporter;
 use gcodekit6_designer::gcode_gen::ToolpathToGcode;
 use gcodekit6_designer::model::Point;
 use gcodekit6_designer::spatial_index::SpatialIndex;
@@ -177,7 +177,8 @@ fn bench_dxf_parse_small(c: &mut Criterion) {
     let content = make_dxf_content(10);
     c.bench_function("dxf_parse_10_entities", |b| {
         b.iter(|| {
-            let _ = DxfParser::parse(black_box(&content));
+            let _ = VectorImporter::new(1.0, 0.0, 0.0)
+                .import_bytes("bench.dxf", black_box(content.as_bytes()));
         });
     });
 }
@@ -186,7 +187,8 @@ fn bench_dxf_parse_medium(c: &mut Criterion) {
     let content = make_dxf_content(100);
     c.bench_function("dxf_parse_100_entities", |b| {
         b.iter(|| {
-            let _ = DxfParser::parse(black_box(&content));
+            let _ = VectorImporter::new(1.0, 0.0, 0.0)
+                .import_bytes("bench.dxf", black_box(content.as_bytes()));
         });
     });
 }
@@ -195,7 +197,8 @@ fn bench_dxf_parse_large(c: &mut Criterion) {
     let content = make_dxf_content(1000);
     c.bench_function("dxf_parse_1000_entities", |b| {
         b.iter(|| {
-            let _ = DxfParser::parse(black_box(&content));
+            let _ = VectorImporter::new(1.0, 0.0, 0.0)
+                .import_bytes("bench.dxf", black_box(content.as_bytes()));
         });
     });
 }

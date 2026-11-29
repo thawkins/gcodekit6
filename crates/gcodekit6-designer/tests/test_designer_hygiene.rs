@@ -6,7 +6,7 @@ use cavalier_contours::polyline::{PlineSource, PlineSourceMut, PlineVertex, Poly
 use gcodekit6_designer::ToolpathToGcode;
 use gcodekit6_designer::model::Point;
 use gcodekit6_designer::ops::safe_parallel_offset;
-use gcodekit6_designer::{DxfParser, Toolpath, ToolpathSegment, ToolpathSegmentType};
+use gcodekit6_designer::{Toolpath, ToolpathSegment, ToolpathSegmentType};
 
 /// A two-segment cutting toolpath.
 fn sample_toolpath() -> Toolpath {
@@ -78,37 +78,4 @@ fn test_safe_parallel_offset_matches_cavalier_offset() {
             }
         }
     }
-}
-
-/// A minimal DXF with the given HEADER body and one LINE entity.
-fn dxf(header: &str) -> String {
-    format!(
-        "0\nSECTION\n2\nHEADER\n{header}0\nENDSEC\n0\nSECTION\n2\nENTITIES\n\
-         0\nLINE\n8\n0\n10\n1\n20\n2\n11\n3\n21\n4\n0\nENDSEC\n0\nEOF\n"
-    )
-}
-
-#[test]
-fn test_dxf_header_extents_are_parsed() {
-    let content = dxf("9\n$EXTMIN\n10\n5.0\n20\n10.0\n30\n0.0\n\
-         9\n$EXTMAX\n10\n25.0\n20\n40.0\n30\n0.0\n");
-    let file = DxfParser::parse(&content).expect("dxf parses");
-    let (min, max) = file.bounds();
-    assert_eq!((min.x, min.y, max.x, max.y), (5.0, 10.0, 25.0, 40.0));
-    assert_eq!(file.entity_count(), 1);
-    assert_eq!(file.replaced_numbers, 0);
-}
-
-#[test]
-fn test_dxf_extents_default_when_missing_or_empty_drawing() {
-    let file = DxfParser::parse(&dxf("")).expect("dxf parses");
-    let (min, max) = file.bounds();
-    assert_eq!((min.x, min.y, max.x, max.y), (0.0, 0.0, 100.0, 100.0));
-
-    // An empty drawing stores an inverted box; keep the defaults.
-    let content = dxf("9\n$EXTMIN\n10\n1e20\n20\n1e20\n30\n1e20\n\
-         9\n$EXTMAX\n10\n-1e20\n20\n-1e20\n30\n-1e20\n");
-    let file = DxfParser::parse(&content).expect("dxf parses");
-    let (min, max) = file.bounds();
-    assert_eq!((min.x, min.y, max.x, max.y), (0.0, 0.0, 100.0, 100.0));
 }

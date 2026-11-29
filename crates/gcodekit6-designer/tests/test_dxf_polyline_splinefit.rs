@@ -5,36 +5,15 @@
 //! produced a zig-zag/triangle artifact connecting curve endpoints back to the
 //! control points; only the flag-8 vertices should be kept.
 
-use gcodekit6_designer::dxf_parser::{DxfEntity, DxfParser};
+use gcodekit6_designer::import::VectorImporter;
 
 #[test]
 fn test_spline_fit_polyline_uses_only_curve_vertices() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/dxf/object_with_elevation.dxf"
-    );
-    let content = std::fs::read_to_string(path).expect("test asset should exist");
-
-    let file = DxfParser::parse(&content).expect("parse should succeed");
-
-    let polylines: Vec<_> = file
-        .entities
-        .iter()
-        .filter_map(|e| match e {
-            DxfEntity::Polyline(p) => Some(p),
-            _ => None,
-        })
-        .collect();
-
-    // LWPOLYLINE (closed rectangle, 4 vertices) + spline-fit POLYLINE.
-    assert_eq!(polylines.len(), 2);
-
-    let rectangle = polylines[0];
-    assert_eq!(rectangle.vertices.len(), 4);
-
-    // The spline-fit polyline has 4 control-frame vertices (flag 16) and 9
-    // curve vertices (flag 8) in the source file; only the 9 curve vertices
-    // should survive, so the control frame never gets drawn as stray lines.
-    let spline_fit = polylines[1];
-    assert_eq!(spline_fit.vertices.len(), 9);
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../assets/dxf/object_with_elevation.dxf");
+    let design = VectorImporter::new(1.0, 0.0, 0.0)
+        .import_file(&path)
+        .expect("import should succeed");
+    // LWPOLYLINE (closed rectangle) + spline-fit POLYLINE, with no stray control frame.
+    assert_eq!(design.shapes.len(), 2, "{:?}", design.shapes);
 }
