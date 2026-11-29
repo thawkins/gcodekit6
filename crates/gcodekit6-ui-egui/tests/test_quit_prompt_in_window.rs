@@ -24,7 +24,7 @@ enum Via {
 }
 
 /// The app on the Designer page with one rectangle placed, no dialog override.
-fn app_with_a_shape() -> Harness<'static, GcodeKitApp> {
+pub fn app_with_a_shape() -> Harness<'static, GcodeKitApp> {
     let app = GcodeKitApp::from_state(default_state());
     let mut h = crate::machine_support::app_harness(app);
     h.state_mut().workspace_mut().show_pane(PaneId::Designer);
@@ -42,7 +42,7 @@ fn app_with_a_shape() -> Harness<'static, GcodeKitApp> {
 
 /// One frame as eframe runs it (logic, ui, then the native dialogs); returns the root
 /// viewport's commands.
-fn frame(h: &mut Harness<'_, GcodeKitApp>) -> Vec<ViewportCommand> {
+pub fn frame(h: &mut Harness<'_, GcodeKitApp>) -> Vec<ViewportCommand> {
     h.step();
     let commands = h
         .output()
@@ -56,7 +56,7 @@ fn frame(h: &mut Harness<'_, GcodeKitApp>) -> Vec<ViewportCommand> {
     commands
 }
 
-fn frames(h: &mut Harness<'_, GcodeKitApp>, n: usize) -> Vec<ViewportCommand> {
+pub fn frames(h: &mut Harness<'_, GcodeKitApp>, n: usize) -> Vec<ViewportCommand> {
     (0..n).flat_map(|_| frame(h)).collect()
 }
 
