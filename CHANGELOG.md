@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
-## [Unreleased]
+## [2.0.0-alpha.8] - 2026-11-29
 
 ### Added
 - Preferences > User Interface > **Startup Tab** is back: choose the page the app opens on

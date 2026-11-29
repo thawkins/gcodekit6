@@ -46,7 +46,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the crate dependency graph and data f
 
 ### Device Management
 - **Connections**: serial, TCP and WebSocket, with Auto Reconnect
-- **Device Manager**: machine profiles (CNC mill, CNC lathe, laser cutter, 3D printer and plotter)
+- **Device Manager**: machine profiles (CNC mill, CNC lathe, laser cutter, 3D printer and plotter), each with its own work area, jog step and jog feed; on first start the app asks you to choose the active profile
 - **Device Config**: read and edit GRBL settings, and read Repetier EEPROM parameters
 - **Console**: device communication log with command history
 
@@ -150,7 +150,7 @@ and the manual checks still pending before release, are listed in
 See the [User Guide](docs/user/README.md) for the full walkthrough.
 
 ### 1. Connect to Your CNC Controller
-1. Launch GCodeKit6
+1. Launch GCodeKit6; on first start choose your machine's device profile (or **Open Device Manager** to create one)
 2. Click **Refresh ports** to detect available serial devices
 3. Select your controller's port from the dropdown
 4. Choose baud rate (typically **115200** for GRBL)

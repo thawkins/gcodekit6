@@ -1,6 +1,6 @@
 # GCodeKit6 - Specification Document
 
-**Version**: 2.0.0-alpha.7
+**Version**: 2.0.0-alpha.8
 **Last Updated**: 2026-11-28
 **Status**: Alpha Release
 
@@ -136,6 +136,13 @@ The picker lists 9 tools (`crates/gcodekit6-ui-egui/src/panes/cam_tools/tools.rs
   `config/gcodekit5` and `data/gcodekit5` folders of the old sandbox
   (`~/.var/app/com.github.thawkins.gcodekit5`, granted read-only in the manifest) are copied
   the same way to the new config and data folders.
+- Preferences > User Interface > Startup Tab picks the page the app opens on (default Machine
+  Control). Jog step, jog feed and X/Y/Z travel are per machine in the device profile (Device
+  Manager); there is no Preferences > Machine page. Machine Control uses the active profile's
+  travel until the controller reports `$130`-`$132`.
+- On first start, or when `devices.json` names no valid active profile, a profile is made
+  active automatically and a "Choose a device profile" prompt (Set Active / Open Device Manager
+  / Not now) asks the user to confirm or change it.
 - Translations: `po/*.po` (de, es, fr, it, pt). The build script embeds the catalogs, so
   there is no gettext at run time.
 
