@@ -80,9 +80,9 @@ resumed after the reconnect.
 ## Dimensions and Jogging
 
 The **Dimensions** tab holds the machine's X, Y and Z travel (min and max). Machine Control
-uses each axis's travel (max - min) for the continuous-jog limit and the **Machine Limits**
-readout until the controller reports `$130`-`$132`; the Designer and the Visualizer use the
-same limits.
+uses each axis's travel (max - min) for the continuous-jog limit, and the **Machine Limits**
+readout shows each axis's min - max, until the controller reports `$130`-`$132` (then the
+readout shows 0 - travel); the Designer and the Visualizer use the same limits.
 
 The **Jogging** group on the **Capabilities** tab sets the **Jog Step** and **Jog Feed Rate**
 Machine Control starts with for this machine (defaults 1 mm and 1000 mm/min). Both must be

@@ -38,8 +38,8 @@ fn test_buffer_shown_from_status_report() {
 fn test_machine_limits_follow_grbl_travel() {
     let (mut harness, shared) = pane_app(Duration::from_millis(1), true);
     // A device profile's defaults until the controller reports its travel.
-    assert_eq!(harness.query_all_by_label("0 - 200.00 mm").count(), 2);
-    assert!(harness.query_by_label("0 - 100.00 mm").is_some());
+    assert_eq!(harness.query_all_by_label("0.00 - 200.00 mm").count(), 2);
+    assert!(harness.query_by_label("0.00 - 100.00 mm").is_some());
     shared.inject("$130=300.000\n");
     assert!(
         step_until(&mut harness, |app| app.state().machine.status().grbl_travel

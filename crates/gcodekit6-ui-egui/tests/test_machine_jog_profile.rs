@@ -134,16 +134,19 @@ fn test_jog_step_feed_and_travel_come_from_the_active_profile() {
         step_jog(&mut harness, &shared, "Jog X+"),
         "$J=G91 G21 X5.00 F2500"
     );
-    // Machine Limits: the profile's travel (max - min) until `$130`-`$132` are read.
+    // Machine Limits: the profile's min - max until `$130`-`$132` are read.
     assert!(
-        harness.query_by_label("0 - 400.00 mm").is_some(),
-        "X travel"
+        harness.query_by_label("-150.00 - 250.00 mm").is_some(),
+        "X range"
     );
     assert!(
-        harness.query_by_label("0 - 300.00 mm").is_some(),
-        "Y travel"
+        harness.query_by_label("0.00 - 300.00 mm").is_some(),
+        "Y range"
     );
-    assert!(harness.query_by_label("0 - 80.00 mm").is_some(), "Z travel");
+    assert!(
+        harness.query_by_label("-80.00 - 0.00 mm").is_some(),
+        "Z range"
+    );
     // A hold toward X- moves at most the travel left: 400 - 100 = 300 mm.
     assert_eq!(
         hold_jog(&mut harness, &shared, "Jog X-"),
@@ -159,8 +162,8 @@ fn test_jog_without_a_profile_uses_the_profile_defaults() {
         "$J=G91 G21 X1.00 F1000"
     );
     // DeviceProfile::default(): X 0..200, Y 0..200, Z 0..100.
-    assert_eq!(harness.query_all_by_label("0 - 200.00 mm").count(), 2);
-    assert!(harness.query_by_label("0 - 100.00 mm").is_some());
+    assert_eq!(harness.query_all_by_label("0.00 - 200.00 mm").count(), 2);
+    assert!(harness.query_by_label("0.00 - 100.00 mm").is_some());
 }
 
 #[test]

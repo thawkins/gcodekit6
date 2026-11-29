@@ -36,7 +36,7 @@ Set machine travel limits (X/Y/Z min/max). These are used across the app for:
 - Visualizer bounds overlays
 - Designer “fit to device” behaviors
 - CAM sanity checks
-- Machine Control's continuous-jog limit and Machine Limits readout (max - min), until the controller reports $130-$132
+- Machine Control's continuous-jog limit (max - min) and Machine Limits readout (min - max), until the controller reports $130-$132
 
 ### Capabilities
 Enable features that affect UI and toolpaths:

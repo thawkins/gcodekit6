@@ -218,15 +218,15 @@ pub(super) fn show_state(
     });
 }
 
-/// The configured travel the Machine Limits section falls back to: X, Y, Z in mm and A, B,
-/// C in degrees (X, Y, Z from the active device profile's min/max, Device Manager >
-/// Dimensions; `a_limit` .. `c_limit` only in the `[machine]` section of the settings file,
-/// `config.toml`).
-pub(super) type ConfiguredLimits = [f32; 6];
+/// The configured limits the Machine Limits section falls back to: X, Y, Z as `(min, max)`
+/// in mm from the active device profile (Device Manager > Dimensions), then the A, B, C
+/// limits in degrees (`a_limit` .. `c_limit`, only in the `[machine]` section of the
+/// settings file, `config.toml`).
+pub(super) type ConfiguredLimits = ([(f32, f32); 3], [f32; 3]);
 
-/// The Machine Limits rows as `(axis, text)`: X, Y and Z from the controller's max travel
-/// (`$130`-`$132`) once read, else the configured limit, in `units`; then each rotary axis
-/// the machine reports, from its configured limit in degrees.
+/// The Machine Limits rows as `(axis, text)`: X, Y and Z as "0 - travel" from the
+/// controller's max travel (`$130`-`$132`) once read, else the profile's "min - max", in
+/// `units`; then each rotary axis the machine reports, from its configured limit in degrees.
 ///
 /// # Arguments
 /// * `status` - The machine status.
@@ -242,14 +242,21 @@ pub(super) fn limit_rows(
         .into_iter()
         .enumerate()
         .map(|(i, axis)| {
-            let max = status.grbl_travel[i].unwrap_or(configured[i]);
-            (axis, format!("0 - {} {unit}", format_length(max, units)))
+            let text = match status.grbl_travel[i] {
+                Some(travel) => format!("0 - {} {unit}", format_length(travel, units)),
+                None => {
+                    let (min, max) = configured.0[i];
+                    let (min, max) = (format_length(min, units), format_length(max, units));
+                    format!("{min} - {max} {unit}")
+                }
+            };
+            (axis, text)
         })
         .collect();
     let reported = status.rotary_reported();
     for (i, axis) in ['A', 'B', 'C'].into_iter().enumerate() {
         if reported[i] {
-            rows.push((axis, format!("0 - {:.1}{DEGREES}", configured[3 + i])));
+            rows.push((axis, format!("0 - {:.1}{DEGREES}", configured.1[i])));
         }
     }
     rows
