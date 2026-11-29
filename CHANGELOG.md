@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
+## [Unreleased]
+
+### Fixed
+- Machine Control > **Machine Limits** shows the device profile's real range for X, Y and Z
+  (for example `-150.00 - 250.00 mm`) instead of `0 - (max - min)`. Once the controller
+  reports `$130`-`$132` it still shows `0 - travel`. The jog limit is unchanged.
+
 ## [2.0.0-alpha.8] - 2026-11-29
 
 ### Added

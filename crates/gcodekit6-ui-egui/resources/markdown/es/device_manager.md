@@ -36,7 +36,7 @@ Establecer los límites de recorrido de la máquina (X/Y/Z mín./máx.). Estas f
 - Superposiciones de límites del visualizador
 - Comportamientos de ajuste al dispositivo del diseñador
 - Comprobaciones de integridad de CAM
-- El límite del desplazamiento continuo y la lectura de Límites de la máquina en Control de la máquina (máx. - mín.), hasta que el controlador informa $130-$132
+- El límite del desplazamiento continuo (máx. - mín.) y la lectura de Límites de la máquina (mín. - máx.) en Control de la máquina, hasta que el controlador informa $130-$132
 
 ### Capacidades
 Habilite las funciones que afectan a la interfaz de usuario y las trayectorias de la herramienta:

@@ -161,8 +161,8 @@ pub struct MachineControlPane {
     units: MeasurementSystem,
     /// The units feeds are shown in.
     feed_units: FeedRateUnits,
-    /// The travel the Machine Limits section falls back to: X, Y, Z from the device profile,
-    /// A, B, C from the settings file.
+    /// The limits the Machine Limits section falls back to: X, Y, Z min/max from the device
+    /// profile, A, B, C from the settings file.
     limits: dro::ConfiguredLimits,
     /// The profile (id, `None` for none) and jog step and feed the jog section last took.
     jog_profile: Option<(Option<String>, f64, f64)>,
@@ -254,7 +254,7 @@ impl MachineControlPane {
             confirm: None,
             units: MeasurementSystem::Metric,
             feed_units: FeedRateUnits::MmPerMin,
-            limits: [200.0, 200.0, 100.0, 360.0, 360.0, 360.0],
+            limits: ([(0.0, 200.0), (0.0, 200.0), (0.0, 100.0)], [360.0; 3]),
             jog_profile: None,
             rotary_calibration: [0.0; 3],
             notice: None,
@@ -290,9 +290,7 @@ impl MachineControlPane {
             }));
         self.units = config.ui.measurement_system;
         self.feed_units = config.ui.feed_rate_units;
-        self.limits[3..].copy_from_slice(
-            &[machine.a_limit, machine.b_limit, machine.c_limit].map(|v| v as f32),
-        );
+        self.limits.1 = [machine.a_limit, machine.b_limit, machine.c_limit].map(|v| v as f32);
         self.rotary_calibration = ['A', 'B', 'C'].map(|axis| {
             machine
                 .rotary_calibration
@@ -1351,8 +1349,9 @@ impl Pane for MachineControlPane {
         // a profile's defaults without one; `$130`-`$132` still win once reported.
         let defaults = gcodekit6_devicedb::DeviceProfile::default();
         let p = profile.unwrap_or(&defaults);
-        let travel = [&p.x_axis, &p.y_axis, &p.z_axis].map(|a| (a.max - a.min).abs());
-        self.limits[..3].copy_from_slice(&travel.map(|v| v as f32));
+        let axes = [&p.x_axis, &p.y_axis, &p.z_axis];
+        let travel = axes.map(|a| (a.max - a.min).abs());
+        self.limits.0 = axes.map(|a| (a.min as f32, a.max as f32));
         // A step or feed the user picked stays until another profile, or new jog values, come.
         let jog = (
             profile.map(|p| p.id.clone()),
