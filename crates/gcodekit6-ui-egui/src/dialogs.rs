@@ -746,14 +746,20 @@ impl Dialogs {
         self.inner.queued() + usize::from(self.inner.is_open()) + self.in_window.len()
     }
 
-    /// Answers every request with `answer_with` instead of a native dialog (craft-dialogs'
-    /// hook for tests and automation); `None` shows native dialogs again.
+    /// Answers every request with `answer_with` instead of a native or in-window dialog
+    /// (craft-dialogs' hook for tests and automation), the confirmations already waiting in
+    /// the window included; `None` shows the dialogs again.
     ///
     /// # Arguments
-    /// * `answer_with` - The stand-in for the native dialogs.
+    /// * `answer_with` - The stand-in for the dialogs.
     pub fn set_override(&mut self, answer_with: Option<Override>) {
         self.overridden = answer_with.is_some();
         self.inner.set_override(answer_with);
+        if self.overridden {
+            for (message, then) in self.in_window.drain(..) {
+                self.inner.ask_message(message, then);
+            }
+        }
     }
 }
 
