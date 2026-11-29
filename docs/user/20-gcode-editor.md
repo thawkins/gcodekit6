@@ -46,7 +46,7 @@ While streaming a program to the machine:
 
 - **Ctrl+S** — Save to the current file
 - **Ctrl+Shift+S** — Save As with a new filename
-- Unsaved changes are marked with `*` after the file name under the text; you are asked to save before opening another file or quitting
+- Unsaved changes are marked with `*` after the file name under the text; you are asked to save before opening another file or quitting. A program from the Designer or a CAM tool that you have not edited is replaced by the next one without asking
 
 ## See Also
 

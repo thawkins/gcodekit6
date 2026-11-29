@@ -77,7 +77,7 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Ctx<'_>) {
             "",
             true,
         );
-        let font_label = ui.label(tr.tr("Font:"));
+        let font_label = builders::row_label(ui, &tr.tr("Font:"), true);
         let mut family = t.font_family.clone();
         let picked = font_combo(ui, "gcodekit6-properties-font", &mut family, font_label.id);
         ui.end_row();

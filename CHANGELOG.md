@@ -10,6 +10,12 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - **CAM Tools opens a tool on selection**: clicking a tool in the CAM Tools list, or pressing Enter or Space on the focused row, opens its page directly; the details panel and its **Open** button are gone, and the focused row is highlighted
 
+### Fixed
+- **Designer Inspector fields line up**: every Inspector section's label column is now the same width (longer labels wrap), so the fields of Position, Size, Rotation, Corner and the other sections sit in one column; checkboxes and the raster-fill hint sit in the field column
+- **Regenerating after a design change delivers the new program**: Generate G-Code or Frame after an earlier one asked about the editor's "unsaved changes" (the previous generated program) and, with that prompt not shown on Linux, kept the old program. A generated program nobody edited is now replaced without asking; one edited in the editor is still asked about
+- **Designer Generate G-Code and Frame show the Visualizer**: a delivered program now switches to the Visualizer, as the in-app help describes; before, the Designer stayed in front and only its notice changed. A refused request (an empty canvas, a job running) still stays on the Designer with its notice
+- **App closes with unsaved designer changes (Linux)**: the Save / Discard / Cancel prompt, and the other Yes / No confirmations, are now drawn inside the window on Linux and the BSDs. They were shown through the outside `zenity` program, which the Flatpak runtime and many desktops lack; rfd then answered Cancel without showing anything, so once a shape was on the Designer canvas neither the close button nor File > Exit could close the app (and New 2D/3D File or a second Generate G-Code silently did nothing). Where zenity ran, its unparented window could also open behind the main window. File dialogs are unchanged (desktop portal); macOS and Windows keep their native message boxes
+
 ## [2.0.0-alpha.7] - 2026-11-28
 
 ### Added

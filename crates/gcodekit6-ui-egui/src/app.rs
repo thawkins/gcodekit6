@@ -796,6 +796,7 @@ impl GcodeKitApp {
         self.deliver_machine_events();
         self.queue = queue;
         self.show_windows(&ctx);
+        self.dialogs.show_in_window(&ctx);
         for command in self.viewport_commands.drain(..) {
             ctx.send_viewport_cmd(command);
         }
