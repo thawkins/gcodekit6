@@ -239,3 +239,21 @@ fn test_snapshot_designer_page_dark() {
         panic!("{error}");
     }
 }
+
+/// The Inspector's fields line up in one column across its sections (Position, Size,
+/// Rotation, Corner): every section's label column has the same width.
+#[test]
+fn test_inspector_fields_line_up_across_sections() {
+    let harness = page_app(egui::vec2(1280.0, 800.0), 1.0, false);
+    let left = |label: &str| {
+        harness
+            .get_by_role_and_label(egui::accesskit::Role::TextInput, label)
+            .rect()
+            .left()
+    };
+    let x = left("X:");
+    for label in ["Y:", "Width:", "Height:", "Angle:", "Radius:"] {
+        let at = left(label);
+        assert!((at - x).abs() < 0.5, "{label} starts at {at}, X: at {x}");
+    }
+}

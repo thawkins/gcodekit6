@@ -552,12 +552,6 @@ msgstr ""
 "Routines de palpage pour le réglage du repère pièce : palpage Z, recherche "
 "d'arête, de coin, centre d'alésage/de bossage, longueur d'outil"
 
-msgid "Select a tool"
-msgstr "Sélectionner un outil"
-
-msgid "Choose a tool from the list to see details."
-msgstr "Choisissez un outil dans la liste pour voir les détails."
-
 msgid ""
 "Configure and run touch probe routines for work coordinate setup. Includes Z-"
 "touch, edge find, corner find, bore/boss center, and tool length measurement."

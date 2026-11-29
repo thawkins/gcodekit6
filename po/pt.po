@@ -545,12 +545,6 @@ msgstr ""
 "Rotinas de apalpação para definir o sistema de coordenadas: toque Z, deteção "
 "de aresta, de canto, centro de furo/ressalto, comprimento da ferramenta"
 
-msgid "Select a tool"
-msgstr "Selecionar uma ferramenta"
-
-msgid "Choose a tool from the list to see details."
-msgstr "Escolha uma ferramenta da lista para ver os detalhes."
-
 msgid ""
 "Configure and run touch probe routines for work coordinate setup. Includes Z-"
 "touch, edge find, corner find, bore/boss center, and tool length measurement."

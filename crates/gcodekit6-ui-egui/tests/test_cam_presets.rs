@@ -136,8 +136,6 @@ fn test_cam_preset_save_and_load_through_the_dialogs() -> std::io::Result<()> {
     let file = scratch("cam_preset")?.join("drill.json");
     let (mut h, script) = cam_app(default_state());
     h.get_by_label("Drill Press").click();
-    frames(&mut h, 1);
-    h.get_by_label("Open").click();
     frames(&mut h, 2);
     *pane(&h).drill_press_mut() = custom_drill();
     answer(&script, [path(&file)]);
@@ -162,8 +160,6 @@ fn test_cam_preset_malformed_file_shows_an_error_and_keeps_the_page() -> std::io
     let dir = scratch("cam_preset_bad")?;
     let (mut h, script) = cam_app(default_state());
     h.get_by_label("Spoilboard Surfacing").click();
-    frames(&mut h, 1);
-    h.get_by_label("Open").click();
     frames(&mut h, 2);
     for (name, text) in [("broken.json", "{\"width\": 5"), ("list.json", "[1, 2]")] {
         let file = dir.join(name);

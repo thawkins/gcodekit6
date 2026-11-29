@@ -8,7 +8,6 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-
 - Preferences > User Interface > **Startup Tab** is back: choose the page the app opens on
   (Machine Control by default). This reverses owner decision D-10 (a) for `ui.startup_tab`
   only. Settings files without the key load as Machine Control, and the GTK build's page names
@@ -19,14 +18,13 @@ All notable changes to this project are documented here. The format follows
   active profile's jog values change.
 
 ### Changed
-
+- **CAM Tools opens a tool on selection**: clicking a tool in the CAM Tools list, or pressing Enter or Space on the focused row, opens its page directly; the details panel and its **Open** button are gone, and the focused row is highlighted
 - Machine Control's continuous-jog travel and Machine Limits readout come from the active
   device profile's X/Y/Z min/max (max - min) until the controller reports `$130`-`$132`, and
   from a new profile's defaults without an active profile. The Designer's export limits
   without an active profile are a new profile's defaults too.
 
 ### Removed
-
 - Preferences > **Machine** page (Jog Step Size, Jog Feed Rate, X/Y/Z Axis Limit): those
   values are per machine in the device profile now. The `jog_increment`, `jog_feed_rate` and
   `x_limit`..`z_limit` keys of older `config.toml` / `config.json` files are ignored (not
@@ -34,7 +32,11 @@ All notable changes to this project are documented here. The format follows
   rotary calibration stay in the settings file as before.
 
 ### Fixed
-
+- **Disconnect always ends Auto Reconnect**: pressing Disconnect while a dropped connection waited to be retried could leave the status bar and Machine Control showing "Reconnecting… (n/m)" with Disconnect still offered, though the retries had stopped; the controller now checks whether the worker had already exited before telling it to shut down, so the Disconnect is always reported
+- **Designer Inspector fields line up**: every Inspector section's label column is now the same width (longer labels wrap), so the fields of Position, Size, Rotation, Corner and the other sections sit in one column; checkboxes and the raster-fill hint sit in the field column
+- **Regenerating after a design change delivers the new program**: Generate G-Code or Frame after an earlier one asked about the editor's "unsaved changes" (the previous generated program) and, with that prompt not shown on Linux, kept the old program. A generated program nobody edited is now replaced without asking; one edited in the editor is still asked about
+- **Designer Generate G-Code and Frame show the Visualizer**: a delivered program now switches to the Visualizer, as the in-app help describes; before, the Designer stayed in front and only its notice changed. A refused request (an empty canvas, a job running) still stays on the Designer with its notice
+- **App closes with unsaved designer changes (Linux)**: the Save / Discard / Cancel prompt, and the other Yes / No confirmations, are now drawn inside the window on Linux and the BSDs. They were shown through the outside `zenity` program, which the Flatpak runtime and many desktops lack; rfd then answered Cancel without showing anything, so once a shape was on the Designer canvas neither the close button nor File > Exit could close the app (and New 2D/3D File or a second Generate G-Code silently did nothing). Where zenity ran, its unparented window could also open behind the main window. File dialogs are unchanged (desktop portal); macOS and Windows keep their native message boxes
 - Device Manager: the Dimensions tab's Min/Max fields and the Capabilities tab's Max Feed
   Rate field were 40 px wide; they now take a fifth of the form's width, never less than
   room for `-10000.000`.

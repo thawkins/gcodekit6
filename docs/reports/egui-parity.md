@@ -218,7 +218,7 @@ Status values:
 | Layers: hide, lock, rename, reorder | 40-designer | Ported | `test_designer_layers::layer_visibility_hides_shape`, `test_designer_layers::locked_shape_is_drawn_but_not_pickable`, `test_designer_layers::move_buttons_reorder_one_undo_step_each` |
 | Import SVG and DXF | 40-designer | Ported | `test_designer_files::import_svg_adds_its_shapes`, `test_designer_files::import_dxf_adds_its_shapes` (still the gcodekit6 readers, not craft-libs: CHANGELOG known gap) |
 | Import STL | 40-designer | Ported | `test_designer_stl_import::test_stl_import_adds_the_models_shadow_when_enabled`, `test_designer_stl_import::test_stl_import_is_refused_when_disabled`, `test_designer_stl_import::test_import_dialog_offers_stl_only_when_enabled` (behind GTK's Settings switch "STL File Import", `ui.enable_stl_import`) |
-| Import images, engraving settings, Frame | 40-designer | Ported | `test_designer_files::import_image_in_laser_mode_only`, `test_designer_properties_cam::raster_image_engraving_settings`, `test_designer_files::generate_and_frame_hand_gcode_to_the_editor` |
+| Import images, engraving settings, Frame | 40-designer | Ported | `test_designer_files::import_image_in_laser_mode_only`, `test_designer_properties_cam::raster_image_engraving_settings`, `test_designer_files::generate_and_frame_hand_gcode_to_the_editor`, `test_designer_editor_handoff::test_generate_and_frame_show_the_visualizer` (as the in-app help says, the delivered program is shown in the Visualizer) |
 | Profile and pocket operations, per-shape CAM | 40-designer | Ported | `test_designer_properties_cam::cam_fields_follow_use_global_and_pocket`, `test_designer_toolpath::exported_gcode_cuts_what_the_preview_shows` |
 | Adaptive pocket strategy | 40-designer | Manual check needed | "Adaptive" strategy listed; no test selects it |
 | Multi-pass depth stepping | 40-designer | Ported | `test_designer_properties_cam::cam_rejects_unsafe_step_and_ramp_values` |
@@ -416,8 +416,9 @@ there is no screenshot of them. The lists below are what still differs.
 
 **CAM Tools** (no help image; compared with `ui/gtk/cam_tools/`):
 
-- The tool list matches GTK: a boxed list with GTK's icons, a title and a caption that
-  wraps (the row grows with it), and the details and Open beside it.
+- The tool list matches GTK's look: a boxed list with GTK's icons, a title and a caption
+  that wraps (the row grows with it). Unlike GTK there is no details panel or Open
+  button: a click (or Enter on the focused row) opens the tool's page (owner request).
 - A tool page matches GTK's layout:
   - GTK's header (back, title, help).
   - The description sidebar (40%; Speeds and Feeds: the results, 35%).

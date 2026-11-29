@@ -6,6 +6,7 @@
 use std::time::Duration;
 
 use craft_dialogs::{Answer, MessageResult};
+use gcodekit6_designer::model::{DesignRectangle, Shape};
 use gcodekit6_ui_egui::commands::Command;
 use gcodekit6_ui_egui::panes::designer::ToEditor;
 use gcodekit6_ui_egui::workspace::PaneId;
@@ -238,4 +239,71 @@ fn test_open_while_a_handoff_asks_is_refused_and_the_answer_goes_to_the_handoff(
     frames(&mut h, 3);
     assert_eq!(shown(&script), ["Unsaved changes"]);
     assert!(editor_text(&h).contains(GENERATED));
+}
+
+/// After a first Generate G-Code, a change to the design followed by Generate G-Code (or
+/// Frame) delivers the new program at once: the previous generated program, which nobody
+/// edited, is replaced without asking. An edit to it in the editor is asked about again.
+#[test]
+fn test_regenerate_after_a_design_change_delivers_the_new_program() {
+    let (mut h, script) = app(default_state());
+    add_rect(&mut h);
+    generate(&mut h);
+    assert!(editor_text(&h).contains(GENERATED));
+    // A second rectangle further right: its far corner is X140.
+    h.state()
+        .designer()
+        .borrow_mut()
+        .state_mut()
+        .add_shape_with_undo(Shape::Rectangle(DesignRectangle::new(
+            100.0, 20.0, 40.0, 30.0,
+        )));
+    generate(&mut h);
+    assert!(shown(&script).is_empty(), "{:?}", shown(&script));
+    assert!(editor_text(&h).contains("X140.000"), "{}", editor_text(&h));
+    h.state()
+        .designer()
+        .borrow_mut()
+        .request_to_editor(ToEditor::Frame);
+    frames(&mut h, 3);
+    assert!(shown(&script).is_empty());
+    assert!(editor_text(&h).contains("Laser Frame Start"));
+
+    // The user edits the program: the next delivery asks first (Cancel keeps the edit).
+    let edited = format!("{}\nG0 X1\n", editor_text(&h));
+    h.state()
+        .editor()
+        .borrow_mut()
+        .buffer_mut()
+        .set_text(edited.clone());
+    generate(&mut h);
+    assert_eq!(shown(&script), ["Unsaved changes"]);
+    assert_eq!(editor_text(&h), edited);
+}
+
+/// A delivered Generate G-Code or Frame brings the visualizer to the front, showing the new
+/// program; a refused one (an empty canvas) leaves the designer in front with its notice.
+#[test]
+fn test_generate_and_frame_show_the_visualizer() {
+    for what in [ToEditor::Generate, ToEditor::Frame] {
+        let (mut h, _script) = app(default_state());
+        add_rect(&mut h);
+        h.state().designer().borrow_mut().request_to_editor(what);
+        frames(&mut h, 3);
+        assert!(
+            h.state().workspace().is_drawn(PaneId::Visualizer),
+            "{what:?}"
+        );
+        assert!(
+            !h.state().workspace().is_drawn(PaneId::Designer),
+            "{what:?}"
+        );
+    }
+    let (mut h, _script) = app(default_state());
+    generate(&mut h);
+    assert!(h.state().workspace().is_drawn(PaneId::Designer));
+    assert_eq!(
+        h.state().designer().borrow().notice(),
+        Some("Nothing to export")
+    );
 }

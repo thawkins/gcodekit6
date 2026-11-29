@@ -527,12 +527,6 @@ msgid ""
 "boss center, tool length"
 msgstr ""
 
-msgid "Select a tool"
-msgstr ""
-
-msgid "Choose a tool from the list to see details."
-msgstr ""
-
 msgid ""
 "Configure and run touch probe routines for work coordinate setup. Includes Z-"
 "touch, edge find, corner find, bore/boss center, and tool length measurement."

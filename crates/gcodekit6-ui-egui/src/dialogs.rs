@@ -10,8 +10,17 @@
 //! prompt (whose answer is `gcodekit6_app::UnsavedChangesChoice`) and Yes / No
 //! confirmations.
 //!
-//! Dependencies: `craft-dialogs` (the queue and the native dialogs), `gcodekit6-app`
-//! (translations).
+//! On Linux and the BSDs the confirmations are drawn in the window
+//! ([`Dialogs::show_in_window`]): there rfd shows a message box only through the outside
+//! `zenity` program, which the Flatpak runtime and many desktops do not have, and rfd then
+//! answers Cancel without showing anything, so quitting or starting a new design with
+//! unsaved changes silently did nothing. Even where zenity runs it is a separate window with
+//! no parent, which can open behind the main window. File dialogs stay native (the desktop
+//! portal). With a dialog override installed (tests, automation) every request goes through
+//! craft-dialogs as before.
+//!
+//! Dependencies: `craft-dialogs` (the queue and the native dialogs), `egui` (the in-window
+//! prompt), `gcodekit6-app` (translations).
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -432,10 +441,18 @@ enum Then {
     },
 }
 
+/// Whether confirmations are drawn in the window instead of a native message box (see the
+/// module docs).
+const CONFIRM_IN_WINDOW: bool = cfg!(not(any(target_os = "macos", target_os = "windows")));
+
 /// The app's dialogs: requests waiting to be shown, the one on screen, and answers not yet
 /// polled.
 pub struct Dialogs {
     inner: craft_dialogs::Dialogs<Then>,
+    /// Confirmations drawn in the window, oldest first; the first is on screen.
+    in_window: VecDeque<(Message, Then)>,
+    /// Whether a dialog override answers every request (then nothing is drawn).
+    overridden: bool,
     translator: Translator,
     answers: VecDeque<DialogAnswer>,
     /// Preferences > General's default folder, as last seen ([`Dialogs::follow_folder`]).
@@ -464,6 +481,8 @@ impl Dialogs {
     pub fn new(translator: Translator, wake: Wake) -> Self {
         Self {
             inner: craft_dialogs::Dialogs::new(wake),
+            in_window: VecDeque::new(),
+            overridden: false,
             translator,
             answers: VecDeque::new(),
             configured_folder: PathBuf::new(),
@@ -627,15 +646,79 @@ impl Dialogs {
             },
             buttons,
         };
-        self.inner.ask_message(
-            message,
-            Then::Confirm {
-                asked,
-                request,
-                save,
-                discard,
-            },
-        );
+        let then = Then::Confirm {
+            asked,
+            request,
+            save,
+            discard,
+        };
+        if CONFIRM_IN_WINDOW && !self.overridden {
+            self.in_window.push_back((message, then));
+        } else {
+            self.inner.ask_message(message, then);
+        }
+    }
+
+    /// Draws the confirmation on screen, if any, as a modal over the window; its answer
+    /// comes back through [`Dialogs::poll`]. Escape or a click outside it is Cancel (No for
+    /// a Yes / No question). Call it every frame after the window's contents.
+    ///
+    /// # Arguments
+    /// * `ctx` - The egui context of the root window.
+    pub fn show_in_window(&mut self, ctx: &egui::Context) {
+        let Some((message, _)) = self.in_window.front() else {
+            return;
+        };
+        let tr = &self.translator;
+        let buttons: Vec<(String, MessageResult)> = match &message.buttons {
+            MessageButtons::YesNoCancelCustom(yes, no, cancel) => vec![
+                (yes.clone(), MessageResult::Custom(yes.clone())),
+                (no.clone(), MessageResult::Custom(no.clone())),
+                (cancel.clone(), MessageResult::Cancel),
+            ],
+            MessageButtons::YesNo => vec![
+                (tr.tr(n_!("Yes")).into_owned(), MessageResult::Yes),
+                (tr.tr(n_!("No")).into_owned(), MessageResult::No),
+            ],
+            // Not asked by `ask_confirm`; shown plainly should that change.
+            MessageButtons::Ok
+            | MessageButtons::OkCancel
+            | MessageButtons::YesNoCancel
+            | MessageButtons::OkCustom(_)
+            | MessageButtons::OkCancelCustom(_, _) => {
+                vec![(tr.tr(n_!("OK")).into_owned(), MessageResult::Ok)]
+            }
+        };
+        let dismissed = if matches!(message.buttons, MessageButtons::YesNo) {
+            MessageResult::No
+        } else {
+            MessageResult::Cancel
+        };
+        let mut picked = None;
+        let modal = egui::Modal::new(egui::Id::unique("gcodekit6-confirm")).show(ctx, |ui| {
+            ui.set_max_width(420.0);
+            crate::theme::section_heading(ui, &message.title);
+            ui.add(egui::Label::new(&message.description).wrap());
+            ui.add_space(8.0);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                // Right to left: the first button (Save, Yes) ends up rightmost.
+                for (label, result) in buttons.iter().rev() {
+                    if ui.button(label).clicked() {
+                        picked = Some(result.clone());
+                    }
+                }
+            });
+        });
+        if picked.is_none() && modal.should_close() {
+            picked = Some(dismissed);
+        }
+        if let Some(result) = picked
+            && let Some((_, then)) = self.in_window.pop_front()
+        {
+            self.answers
+                .push_back(convert(then, Answer::Message(result)));
+            ctx.request_repaint();
+        }
     }
 
     /// Shows the next queued request unless a dialog is open. Call it on the main thread at
@@ -660,16 +743,23 @@ impl Dialogs {
 
     /// Requests not answered yet: the one on screen and those queued behind it.
     pub fn waiting(&self) -> usize {
-        self.inner.queued() + usize::from(self.inner.is_open())
+        self.inner.queued() + usize::from(self.inner.is_open()) + self.in_window.len()
     }
 
-    /// Answers every request with `answer_with` instead of a native dialog (craft-dialogs'
-    /// hook for tests and automation); `None` shows native dialogs again.
+    /// Answers every request with `answer_with` instead of a native or in-window dialog
+    /// (craft-dialogs' hook for tests and automation), the confirmations already waiting in
+    /// the window included; `None` shows the dialogs again.
     ///
     /// # Arguments
-    /// * `answer_with` - The stand-in for the native dialogs.
+    /// * `answer_with` - The stand-in for the dialogs.
     pub fn set_override(&mut self, answer_with: Option<Override>) {
+        self.overridden = answer_with.is_some();
         self.inner.set_override(answer_with);
+        if self.overridden {
+            for (message, then) in self.in_window.drain(..) {
+                self.inner.ask_message(message, then);
+            }
+        }
     }
 }
 
@@ -777,6 +867,13 @@ pub fn msgids() -> Vec<&'static str> {
         .into_iter()
         .chain(filters)
         .chain(confirms)
-        .chain([n_!("Save"), n_!("Discard"), n_!("Cancel")])
+        .chain([
+            n_!("Save"),
+            n_!("Discard"),
+            n_!("Cancel"),
+            n_!("Yes"),
+            n_!("No"),
+            n_!("OK"),
+        ])
         .collect()
 }
