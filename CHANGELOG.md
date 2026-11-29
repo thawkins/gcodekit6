@@ -33,6 +33,13 @@ All notable changes to this project are documented here. The format follows
   (for example `-150.00 - 250.00 mm`) instead of `0 - (max - min)`. Once the controller
   reports `$130`-`$132` it still shows `0 - travel`. The jog limit is unchanged.
 
+### Security
+- `rustix` 1.1.4 -> 1.1.6 (RUSTSEC-2026-0486, unsound xattr functions).
+- The Designer's text no longer uses the unmaintained `rusttype` (RUSTSEC-2021-0140), which
+  also removes `ttf-parser` 0.15. Glyph layout, kerning and outlines now come from
+  `ttf-parser` 0.25 directly, and give the same points: a new test pins the canvas outline
+  and the G-code of a sample text in the bundled font.
+
 ## [2.0.0-alpha.8] - 2026-11-29
 
 ### Added

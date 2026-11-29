@@ -1,16 +1,16 @@
 //! # Font Manager
 //!
 //! Manages font loading, caching, and lookup for the designer's text tool.
-//! Uses `fontdb` for system font discovery and `rusttype` for glyph rendering.
-//! Fonts are cached in a global `OnceLock` for thread-safe reuse.
+//! Uses `fontdb` for system font discovery and `ttf-parser` for glyph metrics and
+//! outlines. Fonts are cached in a global `OnceLock` for thread-safe reuse.
 
 use fontdb::{Database, Family, Query, Stretch, Style, Weight};
-use rusttype::Font;
 use std::{
     collections::{HashMap, HashSet},
     fs,
     sync::{Mutex, OnceLock},
 };
+pub use ttf_parser::OutlineBuilder;
 
 #[derive(Clone, Eq, PartialEq, Hash)]
 struct FontKey {
@@ -19,13 +19,21 @@ struct FontKey {
     italic: bool,
 }
 
-fn default_font() -> &'static Font<'static> {
-    static FONT: OnceLock<Font<'static>> = OnceLock::new();
+/// A parsed font face whose data lives for the whole run.
+pub type Font = ttf_parser::Face<'static>;
+
+fn default_font() -> &'static Font {
+    static FONT: OnceLock<Font> = OnceLock::new();
     FONT.get_or_init(|| {
         let font_data = include_bytes!("../../../assets/fonts/fira-code/FiraCode-Regular.ttf");
-        Font::try_from_bytes(font_data as &[u8])
-            .unwrap_or_else(|| panic!("bundled FiraCode font is invalid"))
+        Font::parse(font_data, 0).unwrap_or_else(|_| panic!("bundled FiraCode font is invalid"))
     })
+}
+
+/// Parses `bytes` as the first face of a font file, keeping the bytes for the whole run.
+fn parse_owned(bytes: Vec<u8>) -> Option<Font> {
+    let data: &'static [u8] = Box::leak(bytes.into_boxed_slice());
+    Font::parse(data, 0).ok()
 }
 
 fn db() -> &'static Database {
@@ -49,8 +57,8 @@ pub fn list_font_families() -> Vec<String> {
     out
 }
 
-pub fn get_font_for(family: &str, bold: bool, italic: bool) -> &'static Font<'static> {
-    static CACHE: OnceLock<Mutex<HashMap<FontKey, &'static Font<'static>>>> = OnceLock::new();
+pub fn get_font_for(family: &str, bold: bool, italic: bool) -> &'static Font {
+    static CACHE: OnceLock<Mutex<HashMap<FontKey, &'static Font>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
 
     let key = FontKey {
@@ -64,7 +72,7 @@ pub fn get_font_for(family: &str, bold: bool, italic: bool) -> &'static Font<'st
     }
 
     let loaded = load_font_from_system(family, bold, italic);
-    let font_ref: &'static Font<'static> = match loaded {
+    let font_ref: &'static Font = match loaded {
         Some(font) => Box::leak(Box::new(font)),
         None => return default_font(),
     };
@@ -76,7 +84,7 @@ pub fn get_font_for(family: &str, bold: bool, italic: bool) -> &'static Font<'st
     font_ref
 }
 
-fn load_font_from_system(family: &str, bold: bool, italic: bool) -> Option<Font<'static>> {
+fn load_font_from_system(family: &str, bold: bool, italic: bool) -> Option<Font> {
     let families: Vec<Family<'_>> = match family.trim() {
         "" | "Sans" => vec![Family::SansSerif],
         "Serif" => vec![Family::Serif],
@@ -95,19 +103,13 @@ fn load_font_from_system(family: &str, bold: bool, italic: bool) -> Option<Font<
     let face = db().face(id)?;
 
     match &face.source {
-        fontdb::Source::File(path) => {
-            let bytes = fs::read(path).ok()?;
-            Font::try_from_vec(bytes)
-        }
-        fontdb::Source::SharedFile(path, _) => {
-            let bytes = fs::read(path).ok()?;
-            Font::try_from_vec(bytes)
-        }
-        fontdb::Source::Binary(bytes) => Font::try_from_vec(bytes.as_ref().as_ref().to_vec()),
+        fontdb::Source::File(path) => parse_owned(fs::read(path).ok()?),
+        fontdb::Source::SharedFile(path, _) => parse_owned(fs::read(path).ok()?),
+        fontdb::Source::Binary(bytes) => parse_owned(bytes.as_ref().as_ref().to_vec()),
     }
 }
 
 /// Backwards-compatible default font.
-pub fn get_font() -> &'static Font<'static> {
+pub fn get_font() -> &'static Font {
     default_font()
 }
