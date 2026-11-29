@@ -37,14 +37,14 @@ fn test_manager_save_reloads_through_manager_and_store() {
     let (mut config, error) = SettingsManager::load(&dirs);
     assert!(error.is_none(), "{error:?}");
     assert_eq!(config.ui.language, "fr", "legacy settings imported on load");
-    config.machine.jog_feed_rate = 2345.0;
+    config.machine.jog_increment_rotary = 2.5;
     SettingsManager::save(&dirs, &config).expect("save");
 
     let (reloaded, error) = SettingsManager::load(&dirs);
     assert!(error.is_none(), "{error:?}");
-    assert_eq!(reloaded.machine.jog_feed_rate, 2345.0);
+    assert_eq!(reloaded.machine.jog_increment_rotary, 2.5);
     let (store, _) = SettingsStore::<Config>::open_at(&dirs.config);
-    assert_eq!(store.get().machine.jog_feed_rate, 2345.0);
+    assert_eq!(store.get().machine.jog_increment_rotary, 2.5);
     assert_eq!(store.get(), &config);
 }
 

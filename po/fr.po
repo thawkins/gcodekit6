@@ -3134,20 +3134,23 @@ msgstr "Métrique"
 msgid "Imperial"
 msgstr "Impérial"
 
-msgid "Jog Step Size (Linear)"
-msgstr "Pas de déplacement (linéaire)"
+msgid "Jogging"
+msgstr "Déplacement"
 
-msgid "Jog Feed Rate"
-msgstr "Vitesse de déplacement"
+msgid "Jog Step:"
+msgstr "Pas de déplacement :"
 
-msgid "X Axis Limit"
-msgstr "Limite de l'axe X"
+msgid "Jog Feed Rate:"
+msgstr "Vitesse de déplacement :"
 
-msgid "Y Axis Limit"
-msgstr "Limite de l'axe Y"
+msgid "Invalid Jog Step"
+msgstr "Pas de déplacement invalide"
 
-msgid "Z Axis Limit"
-msgstr "Limite de l'axe Z"
+msgid "Invalid Jog Feed Rate"
+msgstr "Vitesse de déplacement invalide"
+
+msgid "Enter a number greater than 0"
+msgstr "Saisissez un nombre supérieur à 0"
 
 msgid "Light"
 msgstr "Clair"

@@ -161,8 +161,11 @@ pub struct MachineControlPane {
     units: MeasurementSystem,
     /// The units feeds are shown in.
     feed_units: FeedRateUnits,
-    /// The configured travel the Machine Limits section falls back to.
+    /// The travel the Machine Limits section falls back to: X, Y, Z from the device profile,
+    /// A, B, C from the settings file.
     limits: dro::ConfiguredLimits,
+    /// The profile (id, `None` for none) and jog step and feed the jog section last took.
+    jog_profile: Option<(Option<String>, f64, f64)>,
     /// The rotary calibration of A, B and C in degrees (`rotary_calibration` in the settings
     /// file, `config.toml`): the value a rotary Zero gives the current position.
     rotary_calibration: [f64; 3],
@@ -252,6 +255,7 @@ impl MachineControlPane {
             units: MeasurementSystem::Metric,
             feed_units: FeedRateUnits::MmPerMin,
             limits: [200.0, 200.0, 100.0, 360.0, 360.0, 360.0],
+            jog_profile: None,
             rotary_calibration: [0.0; 3],
             notice: None,
             pending_refusal: None,
@@ -268,7 +272,9 @@ impl MachineControlPane {
     }
 
     /// Takes the settings that change how the pane jogs and shows values: the measurement
-    /// system and feed units, the X/Y/Z travel and the per-axis jog inversion.
+    /// system and feed units, the rotary jog step, limits and calibration and the per-axis
+    /// jog inversion. The linear jog step, feed and travel are the device profile's
+    /// ([`Pane::set_device`]).
     ///
     /// # Arguments
     /// * `config` - The current settings.
@@ -284,16 +290,9 @@ impl MachineControlPane {
             }));
         self.units = config.ui.measurement_system;
         self.feed_units = config.ui.feed_rate_units;
-        let travel = [machine.x_limit, machine.y_limit, machine.z_limit];
-        self.limits = [
-            machine.x_limit,
-            machine.y_limit,
-            machine.z_limit,
-            machine.a_limit,
-            machine.b_limit,
-            machine.c_limit,
-        ]
-        .map(|v| v as f32);
+        self.limits[3..].copy_from_slice(
+            &[machine.a_limit, machine.b_limit, machine.c_limit].map(|v| v as f32),
+        );
         self.rotary_calibration = ['A', 'B', 'C'].map(|axis| {
             machine
                 .rotary_calibration
@@ -301,7 +300,7 @@ impl MachineControlPane {
                 .copied()
                 .unwrap_or(0.0)
         });
-        self.jog.configure(self.units, self.feed_units, travel);
+        self.jog.configure(self.units, self.feed_units);
         self.jog.configure_rotary(
             machine.jog_increment_rotary as f32,
             [machine.a_limit, machine.b_limit, machine.c_limit].map(|v| v as f32),
@@ -461,20 +460,6 @@ impl MachineControlPane {
     /// * `settings` - Connection type, port or host, baud rate.
     pub fn with_connection(mut self, settings: ConnectionSettings) -> Self {
         self.connection = connection::ConnectionForm::new(settings);
-        self
-    }
-
-    /// The same pane jogging by `step_mm` at `feed_mm_min`, and jogging continuously at most
-    /// `travel_mm` (X, Y, Z travel) in one hold.
-    ///
-    /// # Arguments
-    /// * `step_mm` - Jog step in mm.
-    /// * `feed_mm_min` - Jog feed in mm/min.
-    /// * `travel_mm` - Machine travel of X, Y and Z in mm.
-    pub fn with_jog(mut self, step_mm: f64, feed_mm_min: f64, travel_mm: [f64; 3]) -> Self {
-        let inverted = self.jog.inverted();
-        self.jog = jog::JogPanel::new(step_mm, feed_mm_min, travel_mm);
-        self.jog.set_inverted(inverted);
         self
     }
 
@@ -1362,6 +1347,25 @@ impl Pane for MachineControlPane {
         self.with_controller(|c| c.set_pen_mode(pen_mode));
         // The next connect uses the profile's network connection and Auto Reconnect.
         self.connection.apply_profile(profile);
+        // Jog step, feed and X/Y/Z travel (the Machine Limits readout too) are the profile's,
+        // a profile's defaults without one; `$130`-`$132` still win once reported.
+        let defaults = gcodekit6_devicedb::DeviceProfile::default();
+        let p = profile.unwrap_or(&defaults);
+        let travel = [&p.x_axis, &p.y_axis, &p.z_axis].map(|a| (a.max - a.min).abs());
+        self.limits[..3].copy_from_slice(&travel.map(|v| v as f32));
+        // A step or feed the user picked stays until another profile, or new jog values, come.
+        let jog = (
+            profile.map(|p| p.id.clone()),
+            p.jog_step_mm,
+            p.jog_feed_rate,
+        );
+        let (step, feed) = if self.jog_profile.as_ref() == Some(&jog) {
+            (self.jog.step_mm(), self.jog.feed_mm_min())
+        } else {
+            (p.jog_step_mm, p.jog_feed_rate)
+        };
+        self.jog.set_profile(step, feed, travel);
+        self.jog_profile = Some(jog);
     }
 
     fn take_confirm(&mut self) -> Option<ConfirmRequest> {

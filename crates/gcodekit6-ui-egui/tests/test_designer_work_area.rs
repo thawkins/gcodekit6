@@ -1,7 +1,7 @@
 //! The Designer canvas's device work area: the active device profile's X/Y limits (GTK's
 //! `compute_device_bbox`), outlined on the canvas, fitted by Fit to Device, and the limits
-//! exported G-code is checked against; without a profile, GTK's 250 x 250 mm area and the
-//! Preferences limits.
+//! exported G-code is checked against; without a profile, GTK's 250 x 250 mm area and a
+//! device profile's default limits.
 
 use gcodekit6_devicedb::{AxisLimits, DeviceProfile};
 use gcodekit6_settings::config::Config;
@@ -50,22 +50,20 @@ fn limits(pane: &DesignerPane) -> Option<(f64, f64, f64, f64)> {
 }
 
 #[test]
-fn test_export_limits_are_the_profiles_else_the_preferences() {
+fn test_export_limits_are_the_profiles_else_the_profile_defaults() {
     let mut pane = DesignerPane::new();
-    let mut config = Config::default();
-    config.machine.x_limit = 200.0;
-    config.machine.y_limit = 150.0;
-    pane.configure(&config);
-    let preferences = Some((0.0, 0.0, 200.0, 150.0));
-    assert_eq!(limits(&pane), preferences);
+    pane.configure(&Config::default());
+    // DeviceProfile::default(): X and Y 0 to 200 mm.
+    let defaults = Some((0.0, 0.0, 200.0, 200.0));
+    assert_eq!(limits(&pane), defaults);
     pane.set_device(Some(&profile()));
     let device = Some((-100.0, 0.0, 300.0, 300.0));
     assert_eq!(limits(&pane), device);
     // Settings applied later do not replace the profile's limits.
-    pane.configure(&config);
+    pane.configure(&Config::default());
     assert_eq!(limits(&pane), device);
     pane.set_device(None);
-    assert_eq!(limits(&pane), preferences);
+    assert_eq!(limits(&pane), defaults);
 }
 
 #[test]

@@ -4,11 +4,13 @@
 //! The rows are the settings
 //! `gcodekit6_settings::persistence` fills it with: those a
 //! [`Config`] field backs and that mean something to this front end: General (units, feed rate
-//! units, default folder), Machine (jog step, jog feed rate, X/Y/Z travel), User Interface
-//! (theme, language, About on startup, grid line widths, and "Use system title bar" where
+//! units, default folder), User Interface
+//! (theme, language, startup tab, About on startup, grid line widths, and "Use system title bar" where
 //! craft-window says it changes something), File Processing, Shortcuts and Advanced. A
 //! language or title-bar change takes effect after a restart; [`SettingsOutcome::Applied`] says
-//! when one is needed. There is no Controller page: it would have no rows.
+//! when one is needed. There is no Controller page: it would have no rows; and no Machine
+//! page: the jog step and feed and the machine's travel are the device profile's (Device
+//! Manager).
 //!
 //! The Shortcuts page (documented in `docs/user/70-settings.md`) lists
 //! every command with its keys: Change records the next key press in place of the chosen key
@@ -64,7 +66,6 @@ pub enum SettingsOutcome {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Page {
     General,
-    Machine,
     UserInterface,
     FileProcessing,
     Shortcuts,
@@ -72,9 +73,8 @@ enum Page {
 }
 
 impl Page {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 5] = [
         Self::General,
-        Self::Machine,
         Self::UserInterface,
         Self::FileProcessing,
         Self::Shortcuts,
@@ -84,7 +84,6 @@ impl Page {
     fn title_msgid(self) -> &'static str {
         match self {
             Self::General => n_!("General"),
-            Self::Machine => n_!("Machine"),
             Self::UserInterface => n_!("User Interface"),
             Self::FileProcessing => n_!("File Processing"),
             Self::Shortcuts => n_!("Shortcuts"),
@@ -256,7 +255,6 @@ impl SettingsWindow {
                                 .spacing([16.0, 8.0])
                                 .show(ui, |ui| match *page {
                                     Page::General => general_rows(ui, tr, draft),
-                                    Page::Machine => machine_rows(ui, tr, &mut draft.config),
                                     Page::UserInterface => {
                                         ui_rows(ui, tr, &mut draft.config.ui, title_bar_row);
                                     }
@@ -330,6 +328,7 @@ fn copy_edited(draft: &Config, config: &mut Config, title_bar_row: bool) {
     to.feed_rate_units = from.feed_rate_units;
     to.theme = from.theme;
     to.language.clone_from(&from.language);
+    to.startup_tab = from.startup_tab;
     to.show_about_on_startup = from.show_about_on_startup;
     to.grid_major_line_width = from.grid_major_line_width;
     to.grid_minor_line_width = from.grid_minor_line_width;
@@ -338,12 +337,6 @@ fn copy_edited(draft: &Config, config: &mut Config, title_bar_row: bool) {
     if title_bar_row {
         to.use_system_title_bar = from.use_system_title_bar;
     }
-    let (from, to) = (&draft.machine, &mut config.machine);
-    to.jog_increment = from.jog_increment;
-    to.jog_feed_rate = from.jog_feed_rate;
-    to.x_limit = from.x_limit;
-    to.y_limit = from.y_limit;
-    to.z_limit = from.z_limit;
     let (from, to) = (&draft.file_processing, &mut config.file_processing);
     to.preserve_comments = from.preserve_comments;
     to.arc_segment_length = from.arc_segment_length;
@@ -444,50 +437,6 @@ fn general_rows(ui: &mut egui::Ui, tr: &Translator, draft: &mut Draft) {
     ui.end_row();
 }
 
-fn machine_rows(ui: &mut egui::Ui, tr: &Translator, config: &mut Config) {
-    let machine = &mut config.machine;
-    number_row(
-        ui,
-        tr,
-        n_!("Jog Step Size (Linear)"),
-        &mut machine.jog_increment,
-        0.01..=1000.0,
-        " mm",
-    );
-    number_row(
-        ui,
-        tr,
-        n_!("Jog Feed Rate"),
-        &mut machine.jog_feed_rate,
-        1.0..=100_000.0,
-        " mm/min",
-    );
-    number_row(
-        ui,
-        tr,
-        n_!("X Axis Limit"),
-        &mut machine.x_limit,
-        0.0..=100_000.0,
-        " mm",
-    );
-    number_row(
-        ui,
-        tr,
-        n_!("Y Axis Limit"),
-        &mut machine.y_limit,
-        0.0..=100_000.0,
-        " mm",
-    );
-    number_row(
-        ui,
-        tr,
-        n_!("Z Axis Limit"),
-        &mut machine.z_limit,
-        0.0..=100_000.0,
-        " mm",
-    );
-}
-
 fn ui_rows(ui: &mut egui::Ui, tr: &Translator, settings: &mut UiSettings, title_bar_row: bool) {
     combo_row(
         ui,
@@ -527,6 +476,17 @@ fn ui_rows(ui: &mut egui::Ui, tr: &Translator, settings: &mut UiSettings, title_
         .response
         .labelled_by(label);
     ui.end_row();
+    let pages: Vec<_> = crate::workspace::Page::ALL
+        .into_iter()
+        .map(|page| (page.startup_tab(), tr.tr(page.title_msgid()).into_owned()))
+        .collect();
+    combo_row(
+        ui,
+        tr,
+        n_!("Startup Tab"),
+        &mut settings.startup_tab,
+        &pages,
+    );
     check_row(
         ui,
         tr,
@@ -836,16 +796,12 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Imperial"),
         n_!("Feed Rate Units"),
         n_!("Default Directory"),
-        n_!("Jog Step Size (Linear)"),
-        n_!("Jog Feed Rate"),
-        n_!("X Axis Limit"),
-        n_!("Y Axis Limit"),
-        n_!("Z Axis Limit"),
         n_!("Theme"),
         n_!("System"),
         n_!("Light"),
         n_!("Dark"),
         n_!("Language"),
+        n_!("Startup Tab"),
         n_!("Show About on Startup"),
         n_!("Grid Major Line Width (px)"),
         n_!("Grid Minor Line Width (px)"),

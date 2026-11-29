@@ -490,7 +490,8 @@ impl GcodeKitApp {
                 }
             }));
         }
-        Self {
+        let start = Page::of_startup_tab(state.config().ui.startup_tab);
+        let mut app = Self {
             state,
             workspace,
             system_theme: None,
@@ -520,7 +521,10 @@ impl GcodeKitApp {
             panel_visibility,
             #[cfg(target_os = "macos")]
             movable: None,
-        }
+        };
+        // Preferences > User Interface > Startup Tab.
+        app.show_page(start);
+        app
     }
 
     /// The frame's quit and dialog logic, run before [`GcodeKitApp::ui`] and also while the
@@ -1705,18 +1709,11 @@ fn is_gcode_path(path: &Path) -> bool {
         })
 }
 
-/// The Machine Control pane over `state`'s controller, with the configured connection and jog
-/// settings.
+/// The Machine Control pane over `state`'s controller, with the configured connection; its
+/// jog settings come from the active device profile ([`Workspace::set_device`]).
 fn machine_control_pane(state: &AppState) -> MachineControlPane {
-    let config = state.config();
-    let m = &config.machine;
     MachineControlPane::new(Arc::clone(state.machine.controller()))
-        .with_connection(config.connection.clone())
-        .with_jog(
-            m.jog_increment,
-            m.jog_feed_rate,
-            [m.x_limit, m.y_limit, m.z_limit],
-        )
+        .with_connection(state.config().connection.clone())
 }
 
 impl eframe::App for GcodeKitApp {

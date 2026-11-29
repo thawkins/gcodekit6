@@ -148,6 +148,8 @@ mod test_library_notice;
 mod test_machine_control_layout;
 #[path = "test_machine_jog.rs"]
 mod test_machine_jog;
+#[path = "test_machine_jog_profile.rs"]
+mod test_machine_jog_profile;
 #[path = "test_machine_keyboard_jog.rs"]
 mod test_machine_keyboard_jog;
 #[path = "test_machine_limits_buffer.rs"]
@@ -192,6 +194,8 @@ mod test_settings_window;
 mod test_shortcut_rules;
 #[path = "test_smoke.rs"]
 mod test_smoke;
+#[path = "test_startup_tab.rs"]
+mod test_startup_tab;
 #[path = "test_status_bar.rs"]
 mod test_status_bar;
 #[path = "test_theme.rs"]

@@ -23,7 +23,7 @@
 use craft_ui::tabs::Tab;
 use gcodekit6_app::i18n::Translator;
 use gcodekit6_app::machine::MachineEvent;
-use gcodekit6_settings::config::Config;
+use gcodekit6_settings::config::{Config, StartupTab};
 
 use crate::commands::{Command, DESIGNER_SCOPE, MACHINE_CONTROL_SCOPE, VISUALIZER_SCOPE};
 use crate::dialogs::{ConfirmChoice, ConfirmRequest};
@@ -170,6 +170,37 @@ impl Page {
                 Page::Designer
             }
             PaneId::CamTools => Page::CamTools,
+        }
+    }
+
+    /// The page the Startup Tab setting `tab` opens.
+    ///
+    /// # Arguments
+    /// * `tab` - The setting.
+    pub fn of_startup_tab(tab: StartupTab) -> Page {
+        match tab {
+            StartupTab::Machine => Page::MachineControl,
+            StartupTab::Visualizer => Page::Visualizer,
+            StartupTab::CamTools => Page::CamTools,
+            StartupTab::Designer => Page::Designer,
+            StartupTab::Config => Page::DeviceConfig,
+            StartupTab::Devices => Page::DeviceManager,
+            StartupTab::Tools => Page::CncTools,
+            StartupTab::Materials => Page::Materials,
+        }
+    }
+
+    /// The Startup Tab setting that opens this page.
+    pub fn startup_tab(self) -> StartupTab {
+        match self {
+            Page::MachineControl => StartupTab::Machine,
+            Page::Visualizer => StartupTab::Visualizer,
+            Page::CamTools => StartupTab::CamTools,
+            Page::Designer => StartupTab::Designer,
+            Page::DeviceConfig => StartupTab::Config,
+            Page::DeviceManager => StartupTab::Devices,
+            Page::CncTools => StartupTab::Tools,
+            Page::Materials => StartupTab::Materials,
         }
     }
 

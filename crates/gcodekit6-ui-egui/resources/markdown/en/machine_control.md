@@ -22,7 +22,7 @@ If you have connection problems:
 ## Manual Movement
 - Use the on-screen control panel.
 - Use manual keyboard control (if enabled) for quick positioning.
-- Configure the **Step** and **Jog Feed:** to control the movement.
+- Configure the **Step** and **Jog Feed:** to control the movement. They start from the active device profile's Jog Step and Jog Feed Rate ([Device Manager](help:device_manager)).
 
 ---
 ## Home / Unlock / Reset

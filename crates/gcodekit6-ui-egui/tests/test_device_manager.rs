@@ -186,8 +186,38 @@ fn test_device_manager_gtk_file_loads_and_round_trips() {
             .and_then(|a| a.iter().find(|p| p["id"] == id).cloned())
     };
     for id in ["a-router", "b-laser"] {
-        assert_eq!(by_id(&after, id), by_id(&before, id), "{id} changed");
+        // The GTK file has no jog keys: they are saved with the defaults (Preferences >
+        // Machine's former defaults), every other key unchanged.
+        let mut saved = by_id(&after, id).expect("saved profile");
+        let fields = saved.as_object_mut().expect("profile object");
+        assert_eq!(fields.remove("jog_step_mm"), Some(serde_json::json!(1.0)));
+        assert_eq!(
+            fields.remove("jog_feed_rate"),
+            Some(serde_json::json!(1000.0))
+        );
+        assert_eq!(Some(saved), by_id(&before, id), "{id} changed");
     }
+}
+
+#[test]
+fn test_device_manager_jog_step_and_feed_saved_in_the_profile() {
+    let file = devices_file("jogging", Some(GTK_DEVICES));
+    let mut h = app_with(&file);
+    click(&mut h, "Router 4040");
+    click(&mut h, "Capabilities");
+    set_field(&mut h, "Jog Step:", "0");
+    click(&mut h, "Save");
+    assert!(notice(&h).contains("Invalid Jog Step"), "{}", notice(&h));
+    set_field(&mut h, "Jog Step:", "2.5");
+    set_field(&mut h, "Jog Feed Rate:", "1500");
+    click(&mut h, "Save");
+    assert!(notice(&h).contains("Device saved"), "{}", notice(&h));
+    let (profiles, _) = stored(&file);
+    let router = profiles
+        .iter()
+        .find(|p| p.name == "Router 4040")
+        .expect("router");
+    assert_eq!((router.jog_step_mm, router.jog_feed_rate), (2.5, 1500.0));
 }
 
 #[test]
@@ -700,4 +730,49 @@ fn test_device_manager_quit_cancel_ends_keyboard_jog() {
     tap(&mut h, egui::Key::Num8);
     assert_eq!(settled_jogs(&h, &shared).len(), 1, "{:?}", shared.log());
     assert_eq!(cancels(&shared), 1);
+}
+
+/// The Dimensions tab's fields are wide enough for a large value with three decimals.
+#[test]
+fn test_device_manager_dimension_fields_fit_a_large_value() {
+    let file = devices_file("dimension-width", Some(GTK_DEVICES));
+    let mut h = app_with(&file);
+    click(&mut h, "Router 4040");
+    click(&mut h, "Dimensions");
+    let value = "-10000.000";
+    set_field(&mut h, "X Axis: Min:", value);
+    h.run_steps(2);
+    let style = h.ctx.global_style();
+    let font = egui::TextStyle::Body.resolve(&style);
+    let text = h.ctx.fonts_mut(|f| {
+        f.layout_no_wrap(value.to_string(), font, egui::Color32::WHITE)
+            .size()
+            .x
+    });
+    let needed = text + style.spacing.button_padding.x * 2.0;
+    for label in [
+        "X Axis: Min:",
+        "X Axis: Max:",
+        "Z Axis: Min:",
+        "Z Axis: Max:",
+    ] {
+        let width = h
+            .get_by_role_and_label(Role::TextInput, label)
+            .rect()
+            .width();
+        assert!(
+            width >= needed,
+            "{label}: {width} wide, {value} needs {needed}"
+        );
+    }
+    // The Capabilities tab's Max Feed Rate field is drawn by the same helper.
+    click(&mut h, "Capabilities");
+    let width = h
+        .get_by_role_and_label(Role::TextInput, "Max Feed Rate:")
+        .rect()
+        .width();
+    assert!(
+        width >= needed,
+        "Max Feed Rate: {width} wide, needs {needed}"
+    );
 }

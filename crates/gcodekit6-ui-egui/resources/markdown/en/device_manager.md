@@ -36,12 +36,14 @@ Set machine travel limits (X/Y/Z min/max). These are used across the app for:
 - Visualizer bounds overlays
 - Designer “fit to device” behaviors
 - CAM sanity checks
+- Machine Control's continuous-jog limit and Machine Limits readout (max - min), until the controller reports $130-$132
 
 ### Capabilities
 Enable features that affect UI and toolpaths:
 - **Has Spindle** -> enables spindle power + max spindle speed fields
 - **Has Laser** -> enables laser power fields
 - Coolant support (if your controller/machine uses it)
+- **Jogging** -> **Jog Step** and **Jog Feed Rate**: the step and feed Machine Control starts with for this machine (defaults 1 mm and 1000 mm/min)
 
 ## Workflow tips
 - Keep one profile marked **Active** as your default machine.

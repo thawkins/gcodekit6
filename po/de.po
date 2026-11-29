@@ -3127,20 +3127,23 @@ msgstr "Metrisch"
 msgid "Imperial"
 msgstr "Zöllig"
 
-msgid "Jog Step Size (Linear)"
-msgstr "Jog-Schrittweite (linear)"
+msgid "Jogging"
+msgstr "Joggen"
 
-msgid "Jog Feed Rate"
-msgstr "Jog-Vorschub"
+msgid "Jog Step:"
+msgstr "Jog-Schrittweite:"
 
-msgid "X Axis Limit"
-msgstr "Grenze X-Achse"
+msgid "Jog Feed Rate:"
+msgstr "Jog-Vorschub:"
 
-msgid "Y Axis Limit"
-msgstr "Grenze Y-Achse"
+msgid "Invalid Jog Step"
+msgstr "Ungültige Jog-Schrittweite"
 
-msgid "Z Axis Limit"
-msgstr "Grenze Z-Achse"
+msgid "Invalid Jog Feed Rate"
+msgstr "Ungültiger Jog-Vorschub"
+
+msgid "Enter a number greater than 0"
+msgstr "Geben Sie eine Zahl größer als 0 ein"
 
 msgid "Light"
 msgstr "Hell"

@@ -1,5 +1,5 @@
 //! The Machine Limits section and the Buffer readout of the Machine Control pane: limits from
-//! the controller's `$130`-`$132` (else Preferences), rotary limits once the machine reports
+//! the controller's `$130`-`$132` (else the device profile's), rotary limits once the machine reports
 //! the axis, and the buffer from the status report's `Bf:` field, else "-".
 
 use std::time::Duration;
@@ -37,7 +37,7 @@ fn test_buffer_shown_from_status_report() {
 #[test]
 fn test_machine_limits_follow_grbl_travel() {
     let (mut harness, shared) = pane_app(Duration::from_millis(1), true);
-    // Preferences' defaults until the controller reports its travel.
+    // A device profile's defaults until the controller reports its travel.
     assert_eq!(harness.query_all_by_label("0 - 200.00 mm").count(), 2);
     assert!(harness.query_by_label("0 - 100.00 mm").is_some());
     shared.inject("$130=300.000\n");

@@ -71,6 +71,17 @@ pub fn msgids() -> Vec<&'static str> {
     ids
 }
 
+/// The export limits while no device profile is active: a device profile's default X/Y.
+fn default_limits() -> MachineLimits {
+    let p = DeviceProfile::default();
+    MachineLimits {
+        x_min: p.x_axis.min.min(p.x_axis.max),
+        x_max: p.x_axis.min.max(p.x_axis.max),
+        y_min: p.y_axis.min.min(p.y_axis.max),
+        y_max: p.y_axis.min.max(p.y_axis.max),
+    }
+}
+
 /// The Designer pane.
 pub struct DesignerPane {
     state: DesignerState,
@@ -100,10 +111,8 @@ pub struct DesignerPane {
     /// G-code for the editor (Generate G-Code, Frame), until the app takes it.
     editor_gcode: Option<String>,
     /// The machine's working area for the out-of-limits check: the device profile's, else
-    /// the Preferences limits ([`DesignerPane::machine_limits`]).
+    /// a profile's defaults ([`DesignerPane::machine_limits`]).
     limits: Option<MachineLimits>,
-    /// The Preferences limits, used while no device profile is active.
-    config_limits: Option<MachineLimits>,
     /// The active device profile's X/Y area (mm), if any.
     device: Option<editing::Bounds>,
     /// Whether Import reads STL files (Settings' "STL File Import").
@@ -162,8 +171,7 @@ impl DesignerPane {
             toolpaths: ToolpathPreview::default(),
             notice: None,
             editor_gcode: None,
-            limits: None,
-            config_limits: None,
+            limits: Some(default_limits()),
             device: None,
             stl_import: false,
             editor_request: None,
@@ -366,22 +374,22 @@ impl DesignerPane {
     }
 
     /// The XY limits exported G-code is checked against: the active device profile's, else
-    /// Preferences > Machine's X/Y limits from 0, if set.
+    /// a device profile's default X/Y limits.
     pub fn machine_limits(&self) -> Option<&MachineLimits> {
         self.limits.as_ref()
     }
 
-    /// Recomputes [`DesignerPane::machine_limits`] from the device and the settings.
+    /// Recomputes [`DesignerPane::machine_limits`] from the device.
     fn update_limits(&mut self) {
-        self.limits = match self.device {
-            Some((x_min, y_min, x_max, y_max)) => Some(MachineLimits {
+        self.limits = Some(match self.device {
+            Some((x_min, y_min, x_max, y_max)) => MachineLimits {
                 x_min,
                 x_max,
                 y_min,
                 y_max,
-            }),
-            None => self.config_limits.clone(),
-        };
+            },
+            None => default_limits(),
+        });
     }
 
     /// The canvas's view on the last frame: maps screen points to world millimetres.
@@ -768,16 +776,6 @@ impl Pane for DesignerPane {
     fn configure(&mut self, config: &Config) {
         self.units = config.ui.measurement_system;
         self.stl_import = config.ui.enable_stl_import;
-        // The fallback when no device profile is active: the Preferences limits.
-        let machine = &config.machine;
-        self.config_limits =
-            (machine.x_limit > 0.0 && machine.y_limit > 0.0).then_some(MachineLimits {
-                x_min: 0.0,
-                x_max: machine.x_limit,
-                y_min: 0.0,
-                y_max: machine.y_limit,
-            });
-        self.update_limits();
         self.widths = LineWidths {
             grid_major: config.ui.grid_major_line_width as f32,
             grid_minor: config.ui.grid_minor_line_width as f32,
