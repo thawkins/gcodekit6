@@ -236,3 +236,23 @@ fn test_machine_reconnect_drop_mid_stream_stops_job() {
     );
     controller.disconnect();
 }
+
+#[test]
+fn test_machine_reconnect_disconnect_always_reports_disconnected() {
+    // The worker waiting to retry exits as soon as it reads the Shutdown, which can be before
+    // `disconnect` looks at it; either way the Disconnect must be reported, every time.
+    let shared = Arc::new(LoopbackShared::default());
+    let mut controller = loopback_controller(&shared, Duration::from_millis(1));
+    for round in 0..200 {
+        shared.link_down.store(false, Ordering::SeqCst);
+        connect(&mut controller, &reconnect_settings(true));
+        shared.link_down.store(true, Ordering::SeqCst);
+        events_until(&mut controller, is_reconnecting);
+        controller.disconnect();
+        let seen = controller.poll();
+        assert!(
+            seen.contains(&MachineEvent::Disconnected),
+            "round {round}: {seen:?}"
+        );
+    }
+}

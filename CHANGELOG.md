@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
+## [Unreleased]
+
+### Fixed
+- **Disconnect always ends Auto Reconnect**: pressing Disconnect while a dropped connection waited to be retried could leave the status bar and Machine Control showing "Reconnecting… (n/m)" with Disconnect still offered, though the retries had stopped; the controller now checks whether the worker had already exited before telling it to shut down, so the Disconnect is always reported
+
 ## [2.0.0-alpha.7] - 2026-11-28
 
 ### Added
