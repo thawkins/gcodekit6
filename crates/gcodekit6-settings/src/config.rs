@@ -288,8 +288,8 @@ impl Default for FileProcessingSettings {
 
 /// Machine preference settings: the rotary jog and limits and the axis inversion, kept in
 /// the settings file only. The linear jog step and feed and the X/Y/Z travel are the active
-/// device profile's; the `jog_increment`, `jog_feed_rate` and `x_limit`..`z_limit` keys of
-/// older files are ignored.
+/// device profile's; older files' `jog_increment`, `jog_feed_rate` and `x_limit`..`z_limit`
+/// keys are read into [`MachineSettings::legacy`] for the app to copy into a profile once.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MachineSettings {
@@ -305,6 +305,41 @@ pub struct MachineSettings {
     pub axis_direction_invert: HashMap<String, bool>,
     /// Rotary axis calibration offsets (degrees)
     pub rotary_calibration: HashMap<String, f64>,
+    /// The linear jog and travel keys of older settings files.
+    #[serde(flatten)]
+    pub legacy: LegacyMachineKeys,
+    /// Whether [`MachineSettings::legacy`] was already copied into a device profile.
+    pub legacy_jog_moved: bool,
+}
+
+/// The `[machine]` keys of settings files written before the linear jog step and feed and
+/// the X/Y/Z travel moved to the device profile, written back only while set (an import of
+/// the legacy `config.json` keeps them). The settings store never deletes a key, so
+/// [`MachineSettings::legacy_jog_moved`] marks them as copied.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct LegacyMachineKeys {
+    /// The jog step in mm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jog_increment: Option<f64>,
+    /// The jog feed rate in mm/min.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jog_feed_rate: Option<f64>,
+    /// The X travel in mm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x_limit: Option<f64>,
+    /// The Y travel in mm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub y_limit: Option<f64>,
+    /// The Z travel in mm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub z_limit: Option<f64>,
+}
+
+impl LegacyMachineKeys {
+    /// Whether no legacy key is set.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 impl Default for MachineSettings {
@@ -329,6 +364,8 @@ impl Default for MachineSettings {
             c_limit: 360.0,
             axis_direction_invert: direction_invert,
             rotary_calibration: rotary_cal,
+            legacy: LegacyMachineKeys::default(),
+            legacy_jog_moved: false,
         }
     }
 }

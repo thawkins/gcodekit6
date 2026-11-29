@@ -12,7 +12,7 @@ pub mod migrate;
 pub mod rename;
 
 pub use config::{
-    Config, ConnectionSettings, ConnectionType, FileProcessingSettings, MachineSettings,
-    StartupTab, Theme, UiSettings,
+    Config, ConnectionSettings, ConnectionType, FileProcessingSettings, LegacyMachineKeys,
+    MachineSettings, StartupTab, Theme, UiSettings,
 };
 pub use manager::SettingsManager;

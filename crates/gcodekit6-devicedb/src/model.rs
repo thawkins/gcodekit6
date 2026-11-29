@@ -150,6 +150,46 @@ pub struct DeviceProfile {
 }
 
 impl DeviceProfile {
+    /// Takes the linear jog step and feed and the X/Y/Z travel of an older settings file's
+    /// Preferences > Machine page, each only where this profile still holds the default
+    /// ([`DeviceProfile::default`]) and the value is positive; a travel becomes 0 .. travel.
+    ///
+    /// # Arguments
+    /// * `step` - The jog step in mm.
+    /// * `feed` - The jog feed rate in mm/min.
+    /// * `travel` - The X, Y and Z travel in mm.
+    ///
+    /// # Returns
+    /// Whether any field changed.
+    pub fn adopt_legacy_jog(
+        &mut self,
+        step: Option<f64>,
+        feed: Option<f64>,
+        travel: [Option<f64>; 3],
+    ) -> bool {
+        let defaults = Self::default();
+        let mut changed = false;
+        let mut take = |field: &mut f64, default: f64, value: Option<f64>| {
+            if let Some(value) = value.filter(|v| *v > 0.0)
+                && *field == default
+                && value != default
+            {
+                *field = value;
+                changed = true;
+            }
+        };
+        take(&mut self.jog_step_mm, defaults.jog_step_mm, step);
+        take(&mut self.jog_feed_rate, defaults.jog_feed_rate, feed);
+        let axes = [&mut self.x_axis, &mut self.y_axis, &mut self.z_axis];
+        let default_axes = [defaults.x_axis, defaults.y_axis, defaults.z_axis];
+        for ((axis, default), value) in axes.into_iter().zip(default_axes).zip(travel) {
+            if axis.min == default.min {
+                take(&mut axis.max, default.max, value);
+            }
+        }
+        changed
+    }
+
     /// Returns the number of enabled axes based on axis configuration
     pub fn axis_count(&self) -> u8 {
         let mut count = 3; // X, Y, Z are always present

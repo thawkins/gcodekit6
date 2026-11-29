@@ -196,6 +196,35 @@ impl GcodeKitApp {
         }
     }
 
+    /// Copies an older settings file's jog step, jog feed and X/Y/Z travel into the active
+    /// profile, into the fields that still hold the defaults, then records the move in the
+    /// settings so it happens once. Waits for the startup profile prompt to be answered; runs
+    /// at most once per run.
+    pub(super) fn move_legacy_jog(&mut self) {
+        if self.legacy_jog_checked || self.profile_prompt.is_some() {
+            return;
+        }
+        self.legacy_jog_checked = true;
+        let machine = &self.state.settings.config().machine;
+        if machine.legacy_jog_moved || machine.legacy.is_empty() {
+            return;
+        }
+        let Some(mut profile) = self.managers.device_manager.active_profile() else {
+            return;
+        };
+        let old = machine.legacy.clone();
+        let travel = [old.x_limit, old.y_limit, old.z_limit];
+        if profile.adopt_legacy_jog(old.jog_increment, old.jog_feed_rate, travel) {
+            let tr = &self.state.translator;
+            self.managers.device_manager.save_changed(profile, tr);
+        }
+        let mut config = self.state.settings.config().clone();
+        config.machine.legacy_jog_moved = true;
+        if let Err(error) = self.state.settings.apply(config) {
+            tracing::warn!(%error, "old jog values moved, but the settings were not saved");
+        }
+    }
+
     /// Gives the CAM tools the active device again once it changed.
     fn sync_active_device(&mut self) {
         if self.managers.device_manager.take_changed() {
@@ -261,6 +290,7 @@ impl GcodeKitApp {
                 .device_manager
                 .sync_from(&reported, connected, tr);
         }
+        self.move_legacy_jog();
         self.sync_active_device();
         match self.managers.firmware_settings.take_file_request() {
             Some(FileRequest::Save) => self.dialogs.save_file_named(

@@ -152,6 +152,8 @@ mod test_machine_jog;
 mod test_machine_jog_profile;
 #[path = "test_machine_keyboard_jog.rs"]
 mod test_machine_keyboard_jog;
+#[path = "test_machine_legacy_jog.rs"]
+mod test_machine_legacy_jog;
 #[path = "test_machine_limits_buffer.rs"]
 mod test_machine_limits_buffer;
 #[path = "test_machine_override_target.rs"]

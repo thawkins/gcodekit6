@@ -23,6 +23,8 @@ mod config_regression_tests;
 mod test_settings_dropped_keys;
 #[path = "test_settings_keyboard_shortcuts.rs"]
 mod test_settings_keyboard_shortcuts;
+#[path = "test_settings_legacy_jog.rs"]
+mod test_settings_legacy_jog;
 #[path = "test_settings_manager_store.rs"]
 mod test_settings_manager_store;
 #[path = "test_settings_migrate.rs"]

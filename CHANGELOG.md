@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- Settings files from before the Preferences > Machine page was removed keep their jog step,
+  jog feed and X/Y/Z travel (`[machine]` `jog_increment`, `jog_feed_rate`,
+  `x_limit`..`z_limit`). On the first start, the app copies them once into the active device
+  profile, into fields that still hold the defaults (a travel becomes min 0, max travel).
+  `machine.legacy_jog_moved` records that the copy was made.
 - Machine Control > **Machine Limits** shows the device profile's real range for X, Y and Z
   (for example `-150.00 - 250.00 mm`) instead of `0 - (max - min)`. Once the controller
   reports `$130`-`$132` it still shows `0 - travel`. The jog limit is unchanged.
