@@ -1,6 +1,10 @@
 //! The panel's widgets: a titled section with a label / field / unit grid, text fields that
 //! apply on commit, checkboxes and drop-downs, and the length formatting.
 //!
+//! Every section's label column has the same width ([`LABEL_WIDTH`], longer labels wrap),
+//! so the fields of all sections line up in one column; checkboxes and hints sit in the
+//! field column.
+//!
 //! A field applies when the user commits it: Enter, or
 //! moving the focus away. Typing changes nothing in the design, so one edit is one undo
 //! step. The panel commits a finished [`Edit`] to the shapes that were selected when the
@@ -18,6 +22,9 @@ use gcodekit6_core::units::{self, MeasurementSystem};
 use gcodekit6_designer::designer_state::MachineMode;
 
 use crate::panes::designer::toolbox::settings::{Kind, to_display};
+
+/// The width of every section's label column, points.
+pub const LABEL_WIDTH: f32 = 110.0;
 
 /// The text shown for a value the selected shapes do not share.
 pub const MIXED: &str = "---";
@@ -156,6 +163,28 @@ pub fn section(
         .response
 }
 
+/// A row's label in the label column: [`LABEL_WIDTH`] wide whatever its text, so the
+/// fields of every section line up.
+///
+/// # Arguments
+/// * `ui` - The section's grid.
+/// * `text` - The translated label.
+/// * `enabled` - Whether the row can be edited.
+///
+/// # Returns
+/// The label's response (it names the row's field).
+pub fn row_label(ui: &mut egui::Ui, text: &str, enabled: bool) -> egui::Response {
+    ui.allocate_ui_with_layout(
+        egui::vec2(LABEL_WIDTH, ui.spacing().interact_size.y),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.set_width(LABEL_WIDTH);
+            ui.add_enabled(enabled, egui::Label::new(text).wrap())
+        },
+    )
+    .inner
+}
+
 /// A labelled text field row that applies on commit, with its inline error below.
 ///
 /// # Arguments
@@ -176,7 +205,7 @@ pub fn entry(
     unit: &str,
     enabled: bool,
 ) -> FieldEvent {
-    let label = ui.add_enabled(enabled, egui::Label::new(label));
+    let label = row_label(ui, label, enabled);
     let event = text_field(ui, fields, key, shown, enabled, 110.0, label.id);
     ui.add_enabled(enabled, egui::Label::new(unit));
     ui.end_row();
@@ -247,7 +276,7 @@ pub fn text_field(
     event
 }
 
-/// A labelled checkbox row; returns the new value when the user toggled it.
+/// A checkbox row, in the field column; returns the new value when the user toggled it.
 ///
 /// # Arguments
 /// * `ui` - The section's grid.
@@ -256,6 +285,7 @@ pub fn text_field(
 /// * `enabled` - Whether it can be toggled.
 pub fn check(ui: &mut egui::Ui, label: &str, value: bool, enabled: bool) -> Option<bool> {
     let mut v = value;
+    ui.label("");
     let changed = crate::theme::checked_scope(ui, value, |ui| {
         ui.add_enabled(enabled, egui::Checkbox::new(&mut v, label))
     })
@@ -279,7 +309,7 @@ pub fn combo(
     selected: usize,
     enabled: bool,
 ) -> Option<usize> {
-    let label_id = ui.add_enabled(enabled, egui::Label::new(label)).id;
+    let label_id = row_label(ui, label, enabled).id;
     let mut picked = None;
     ui.add_enabled_ui(enabled, |ui| {
         egui::ComboBox::from_id_salt(("gcodekit6-property-combo", label))
