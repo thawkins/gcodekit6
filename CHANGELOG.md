@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
-## [Unreleased]
+## [2.0.0-alpha.9] - 2026-11-30
 
 ### Changed
 - Designer import now uses craft-libs `craft-file-import` (craft-svg, craft-dxf, craft-pdf,

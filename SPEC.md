@@ -1,6 +1,6 @@
 # GCodeKit6 - Specification Document
 
-**Version**: 2.0.0-alpha.8
+**Version**: 2.0.0-alpha.9
 **Last Updated**: 2026-11-28
 **Status**: Alpha Release
 

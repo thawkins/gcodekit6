@@ -2494,7 +2494,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-app"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "anyhow",
  "dirs",
@@ -2513,7 +2513,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-camtools"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "anyhow",
  "cavalier_contours",
@@ -2535,7 +2535,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-communication"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "anyhow",
  "gcodekit6-core",
@@ -2549,7 +2549,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-core"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "chrono",
  "criterion",
@@ -2563,7 +2563,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-design"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "anyhow",
  "dirs",
@@ -2575,7 +2575,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-designer"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "anyhow",
  "cavalier_contours",
@@ -2602,7 +2602,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-devicedb"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2616,7 +2616,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-settings"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "craft-settings",
  "dirs",
@@ -2631,7 +2631,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-ui-egui"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -2667,7 +2667,7 @@ dependencies = [
 
 [[package]]
 name = "gcodekit6-visualizer"
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 dependencies = [
  "gcodekit6-camtools",
  "gcodekit6-core",
