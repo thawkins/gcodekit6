@@ -2,7 +2,7 @@
 
 El diseñador tiene dos modos diferenciados de trabajo: "Láser 2D" y "CNC 3D". Se puede entrar en ellos de dos formas, una desde el menú **Archivo** de la aplicación, haciendo "Nuevo 2D" (Ctrl+N) o "Nuevo 3D". También se puede cambiar de modo mediante la selección de Tipo de Máquina del panel izquierdo.
 
-En el modo Láser 2D no existe la coordenada Z por lo que está inhabilitada. Este modo se usa principalmente para grabado y corte por láser. En él se puede crear y editar objetos mediante las herramientas propias e importar diseños vectoriales como DXF y SVG. También se pueden importar Imágenes jpg, png etc para el grabado.
+En el modo Láser 2D no existe la coordenada Z por lo que está inhabilitada. Este modo se usa principalmente para grabado y corte por láser. En él se puede crear y editar objetos mediante las herramientas propias e importar diseños vectoriales como SVG, DXF, PDF y EPS. También se pueden importar Imágenes jpg, png etc para el grabado.
 
   <img src="../../help_images/designer.png" alt="Diseñador" width="700">
 
@@ -14,7 +14,7 @@ En el modo Láser 2D no existe la coordenada Z por lo que está inhabilitada. Es
 - Definir parámetros globales para aquellos objetos vectoriales que no precisen parámetros independientes
 - Definir independientemente los parámetros de cada objeto vectoriales mediante sus propiedades
 - Reordenar los Objetos en el panel de Objetos que se utilizará para la generación del G-code
-- Importar archivos DXF y SVG.
+- Importar archivos SVG, DXF, PDF y EPS (como trayectos).
 - Advertencia de Fuera de Límites. Si algún punto sale fuera del área de trabajo, aparecerá en el G-code una advertencia de Fuera de Límites para que el usuario determine que hacer
 - Exportar a G-code o SVG
 - Generar el "Frame" para ajuste del material en máquina

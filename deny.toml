@@ -29,6 +29,8 @@ exceptions = [
     { allow = ["bzip2-1.0.6"], crate = "libbz2-rs-sys" },
     # Bundled egui fonts (Hack/Ubuntu/Noto Emoji); font licences OFL-1.1 and Ubuntu-font-1.0.
     { allow = ["OFL-1.1", "Ubuntu-font-1.0"], crate = "epaint_default_fonts" },
+    # JPEG encoder in craft-image-codecs (via craft-file-import); the IJG licence is permissive.
+    { allow = ["IJG"], crate = "jpeg-encoder" },
 ]
 
 [licenses.private]
@@ -58,6 +60,8 @@ allow-git = [
     # egui and winit forks that craft-libs requires (ADR-011); audited via the egui feature.
     "https://github.com/storytold/egui",
     "https://github.com/storytold/winit",
+    # vectorcraft-geom, which craft-svg (craft-file-import) uses for its path geometry.
+    "https://github.com/storytold/vectorcraft",
 ]
 
 [sources.allow-org]

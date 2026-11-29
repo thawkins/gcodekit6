@@ -78,7 +78,7 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
 - Drawing tools: Select, Rectangle, Circle, Line, Ellipse, Polyline, Text, Triangle, Polygon,
   Gear, Sprocket and Pan. Raster images can be imported in Laser 2D mode.
 - Machine modes: Laser 2D and CNC 3D.
-- Import SVG and DXF; export G-code and SVG.
+- Import SVG, SVGZ, DXF, PDF, EPS, PS and AI as paths (craft-libs `craft-file-import`); export G-code and SVG.
 - Undo/redo, copy/paste, group/ungroup, align (left, right, top, bottom, centre X/Y),
   arrays (Linear, Grid, Circular), Convert to Path and Convert to Rectangle.
 - Geometry operations on a shape: Offset and Chamfer.
@@ -173,6 +173,6 @@ words. Other words do not change the preview.
 - **Connections**: device profiles carry a TCP host and port; connecting with a TCP or WebSocket profile opens a TCP stream or a `ws://` WebSocket through the same communicator as serial. Auto Reconnect reopens a dropped connection (see section 4).
 - **Machine Control**: rotary A/B/C axes shown from the profile/status; Pause/Resume/Stop only during a job; inch jog presets (0.0001–1 in); probe failures restore G90 once idle.
 - **Stop and busy guard**: Stop sends feed hold (`!`), waits for `Hold:0` (up to 10 s), then soft-resets (0x18), so the position is kept; E-Stop still resets at once. While a job streams, console lines (except `!`, `~`, `?`) and `$$`/`$n=v` are refused with a message; `$` commands also need Idle or Alarm. Pause state clears when the machine reports Run/Jog
-- **Designer**: property fields commit on Enter/focus-out (one undo step per edit); every property edit is undoable; unsaved-changes prompt (Save / Discard / Cancel) on New/Open/quit/language restart; the same prompt guards hand edits in the G-code editor (New/Open/quit/language restart) and unsaved tool edits in the Tools Manager; SVG transforms and viewBox units; DXF `$INSUNITS`.
+- **Designer**: property fields commit on Enter/focus-out (one undo step per edit); every property edit is undoable; unsaved-changes prompt (Save / Discard / Cancel) on New/Open/quit/language restart; the same prompt guards hand edits in the G-code editor (New/Open/quit/language restart) and unsaved tool edits in the Tools Manager; SVG transforms and viewBox units; DXF `$INSUNITS`; PDF, EPS and SVGZ import.
 - **CAM probe tool**: routines use relative (G91) moves from the current position with probe depth, tip-radius and plate-thickness compensation; "Probe" runs the routine and reports the result; "Apply to WCS" sends `G10 L2` (or `G43.1` for tool length).
 - **Bitmap engraving**: dark pixels receive more power by default; the Invert option engraves light areas.

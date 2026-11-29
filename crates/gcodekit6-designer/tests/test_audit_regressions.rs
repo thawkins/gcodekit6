@@ -11,8 +11,8 @@ use gcodekit6_designer::model::{
 };
 use gcodekit6_designer::serialization::DesignFile;
 use gcodekit6_designer::{
-    DesignerState, DxfImporter, SvgImporter, Toolpath, ToolpathGenerator, ToolpathSegment,
-    ToolpathSegmentType, ToolpathToGcode,
+    DesignerState, Toolpath, ToolpathGenerator, ToolpathSegment, ToolpathSegmentType,
+    ToolpathToGcode, VectorImporter,
 };
 
 fn bounds_center(b: (f64, f64, f64, f64)) -> (f64, f64) {
@@ -335,34 +335,29 @@ fn test_cnc_gcode_uses_tool_settings_feed() {
 
 #[test]
 fn test_svg_import_attribute_and_tag_matching() {
-    let svg = r#"<svg width="100" height="100">
+    let svg = r#"<svg width="100mm" height="100mm" viewBox="0 0 100 100">
         <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"></linearGradient>
         <rect rx="2" x="10" y="10" stroke-width="3" width="20" height="5"/>
         <path id="p1" d="M 0 0 L 10 0 L 10 10 Z"/>
     </svg>"#;
-    let design = SvgImporter::new(1.0, 0.0, 0.0)
-        .import_string(svg)
+    let design = VectorImporter::new(1.0, 0.0, 0.0)
+        .import_bytes("t.svg", svg.as_bytes())
         .expect("regression test setup should succeed");
-    // No phantom line from <linearGradient>; rect and path both imported.
+    // No phantom line from <linearGradient>; rect and path both imported (as paths).
     assert_eq!(design.shapes.len(), 2, "{:?}", design.shapes);
-    let rect = design
-        .shapes
-        .iter()
-        .find_map(|s| match s {
-            Shape::Rectangle(r) => Some(r.clone()),
-            _ => None,
-        })
-        .expect("rect imported");
-    assert!((rect.width - 20.0).abs() < 1e-9);
-    assert!(design.shapes.iter().any(|s| matches!(s, Shape::Path(_))));
+    assert!(design.shapes.iter().all(|s| matches!(s, Shape::Path(_))));
+    assert!(design.shapes.iter().any(|s| {
+        let (x0, _, x1, _) = s.bounds();
+        (x1 - x0 - 20.0).abs() < 0.01
+    }));
 }
 
 #[test]
 fn test_dxf_closed_lwpolyline_closing_bulge() {
     // Closed polyline (0,0)->(10,0) with a semicircular bulge on the closing segment.
     let dxf = "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\n0\n90\n2\n70\n1\n10\n0.0\n20\n0.0\n10\n10.0\n20\n0.0\n42\n1.0\n0\nENDSEC\n0\nEOF\n";
-    let design = DxfImporter::new(1.0, 0.0, 0.0)
-        .import_string(dxf)
+    let design = VectorImporter::new(1.0, 0.0, 0.0)
+        .import_bytes("t.dxf", dxf.as_bytes())
         .expect("regression test setup should succeed");
     assert_eq!(design.shapes.len(), 1);
     let (_, y1, _, y2) = design.shapes[0].bounds();
@@ -467,31 +462,23 @@ fn test_stl_shadow_is_the_outline_and_fast() {
 }
 
 #[test]
-fn test_dxf_malformed_numbers_are_reported() {
-    // Audit C-08: a bad value silently became 0.
-    let dxf = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n1.0\n20\nabc\n11\n5.0\n21\nNaN\n0\nENDSEC\n0\nEOF\n";
-    let design = DxfImporter::new(1.0, 0.0, 0.0)
-        .import_string(dxf)
-        .expect("import");
-    assert_eq!(design.replaced_numbers, 2);
-    // #90 review: they are not reported as discarded solids.
-    assert!(design.unsupported_entities.is_empty());
-}
-
-#[test]
-fn test_dxf_malformed_bulge_is_reported_and_straight() {
-    // #90 review: bulges bypassed the bad-number counter.
-    for bulge in ["abc", "NaN", "inf"] {
-        let dxf = format!(
+fn test_dxf_malformed_numbers_never_give_non_finite_geometry() {
+    // Audit C-08 and #90: bad numbers (including bulges) must not reach the design as NaN
+    // or infinity; the reader either rejects the file or imports finite geometry.
+    let line = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n1.0\n20\nabc\n11\n5.0\n21\nNaN\n0\nENDSEC\n0\nEOF\n".to_string();
+    let bulges = ["abc", "NaN", "inf"].map(|bulge| {
+        format!(
             "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\n0\n90\n2\n70\n0\n10\n0.0\n20\n0.0\n42\n{bulge}\n10\n10.0\n20\n0.0\n0\nENDSEC\n0\nEOF\n"
-        );
-        let design = DxfImporter::new(1.0, 0.0, 0.0)
-            .import_string(&dxf)
-            .expect("import");
-        assert_eq!(design.replaced_numbers, 1, "{bulge}");
+        )
+    });
+    for dxf in std::iter::once(line).chain(bulges) {
+        let Ok(design) = VectorImporter::new(1.0, 0.0, 0.0).import_bytes("t.dxf", dxf.as_bytes())
+        else {
+            continue;
+        };
         for shape in &design.shapes {
             let (x0, y0, x1, y1) = shape.bounds();
-            assert!([x0, y0, x1, y1].iter().all(|v| v.is_finite()), "{bulge}");
+            assert!([x0, y0, x1, y1].iter().all(|v| v.is_finite()), "{dxf}");
         }
     }
 }

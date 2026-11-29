@@ -39,14 +39,14 @@ mod test_dxf_import_fidelity;
 mod test_dxf_polyline_splinefit;
 #[path = "test_dxf_spline_import.rs"]
 mod test_dxf_spline_import;
-#[path = "test_dxf_z_metadata.rs"]
-mod test_dxf_z_metadata;
 #[path = "test_gcode_converter.rs"]
 mod test_gcode_converter;
 #[path = "test_geometry_helpers.rs"]
 mod test_geometry_helpers;
 #[path = "test_image_engraver_camtools.rs"]
 mod test_image_engraver_camtools;
+#[path = "test_import_pdf_eps.rs"]
+mod test_import_pdf_eps;
 #[path = "test_import_svg_rect_radius_units.rs"]
 mod test_import_svg_rect_radius_units;
 #[path = "test_import_transforms_units.rs"]

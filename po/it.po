@@ -1263,29 +1263,8 @@ msgstr "File supportati"
 msgid "Imported:"
 msgstr "Importato:"
 
-msgid "3D depth detected"
-msgstr "Profondità 3D rilevata"
-
-msgid "Object with depth: Switching to CNC 3D mode."
-msgstr "Oggetto con profondità: passaggio alla modalità CNC 3D."
-
-msgid "Unsupported DXF entities discarded"
-msgstr "Entità DXF non supportate scartate"
-
-msgid ""
-"This DXF file contains entity types that are not supported and were "
-"discarded:"
-msgstr "Questo file DXF contiene tipi di entità non supportati che sono stati scartati:"
-
-msgid "Invalid numbers replaced"
-msgstr "Numeri non validi sostituiti"
-
-msgid ""
-"values in this DXF file were not numbers and were replaced by defaults, so "
-"some geometry may be wrong."
-msgstr ""
-"valori in questo file DXF non erano numeri e sono stati sostituiti con "
-"valori predefiniti, quindi parte della geometria potrebbe essere errata."
+msgid "Some content was not imported:"
+msgstr "Alcuni contenuti non sono stati importati:"
 
 msgid "Error importing file:"
 msgstr "Errore durante l'importazione del file:"

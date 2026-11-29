@@ -93,7 +93,16 @@ fn test_import_dialog_offers_stl_only_when_enabled() {
         .collect();
     assert!(!off.contains(&"stl"), "{off:?}");
     let on = import_design_filters(true);
-    assert_eq!(on[0].extensions, ["svg", "dxf", "stl"], "Supported Files");
+    assert_eq!(
+        on[0].extensions,
+        ["svg", "svgz", "dxf", "pdf", "eps", "ps", "ai", "stl"],
+        "Supported Files"
+    );
+    // "Supported Files" lists exactly what the vector importer reads.
+    assert_eq!(
+        FileFilter::IMPORT.extensions,
+        gcodekit6_designer::import::vector_extensions().as_slice()
+    );
     assert!(on.contains(&FileFilter::STL));
     assert_eq!(FileFilter::STL.name_msgid, "STL Files");
 }

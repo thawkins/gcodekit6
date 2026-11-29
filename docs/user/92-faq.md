@@ -47,7 +47,8 @@ Yes. GCodeKit6 supports up to 6 axes (X, Y, Z, A, B, C). The DRO automatically d
 
 ### Can I import SVG or DXF files?
 
-Yes. The Designer can import **SVG**, **DXF**, and **STL** files. Import via **File → Import** and select the file type.
+Yes. The Designer can import **SVG**, **DXF**, **PDF**, **EPS** (and PostScript and
+Illustrator) and **STL** files. Import via **File → Import** and select the file type.
 
 ### Can I make PCBs with GCodeKit6?
 

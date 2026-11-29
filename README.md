@@ -53,7 +53,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the crate dependency graph and data f
 ### 2D/3D CAD/CAM Designer
 - **Drawing tools**: rectangles, circles, ellipses, lines, polylines, triangles, polygons, and parametric pinions, gears, sprockets and timing pulleys from the Shape Gallery
 - **Chain sprockets**: enter the pitch and number of teeth; the roller diameter is derived from the pitch
-- **Import**: SVG and DXF vector files (DXF as updated to AutoCAD 2018, with splines; AutoCAD ACIS objects cannot be imported), and raster images (`Import Image...`)
+- **Import**: SVG, SVGZ, DXF (with splines), PDF, EPS, PostScript and Illustrator vector files, read by craft-libs `craft-file-import` as paths, and raster images (`Import Image...`)
 - **Editing**: zoom, pan (Pan tool or middle mouse drag), grid snap, arrays, alignment (Align Left/Right/Top/...), grouping, undo/redo, copy/paste
 - **Per-object properties**: each object can use the global laser or CAM settings, or its own values (untick "Use global values")
 - **Images and vectors together**: several images and vector objects on one canvas, cut in the order set in the object list; each image has its own engraving settings; images are saved in the `.gckd` file

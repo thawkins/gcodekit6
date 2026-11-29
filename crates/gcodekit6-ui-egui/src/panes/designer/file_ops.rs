@@ -36,7 +36,7 @@ use gcodekit6_designer::DesignerState;
 use gcodekit6_designer::commands::{DesignerCommand, PasteShapes};
 use gcodekit6_designer::designer_state::{MachineMode, ShapeLoadIssue};
 use gcodekit6_designer::image_importer::ImageImporter;
-use gcodekit6_designer::import::{DxfImporter, ImportedDesign, StlImporter, SvgImporter};
+use gcodekit6_designer::import::{ImportedDesign, StlImporter, VectorImporter};
 
 use super::DesignerPane;
 use super::canvas::editing;
@@ -58,14 +58,7 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Save Failed"),
         n_!("Imported:"),
         n_!("Error importing file:"),
-        n_!("3D depth detected"),
-        n_!("Object with depth: Switching to CNC 3D mode."),
-        n_!("Unsupported DXF entities discarded"),
-        n_!("This DXF file contains entity types that are not supported and were discarded:"),
-        n_!("Invalid numbers replaced"),
-        n_!(
-            "values in this DXF file were not numbers and were replaced by defaults, so some geometry may be wrong."
-        ),
+        n_!("Some content was not imported:"),
         n_!("Raster image import is only available in 2D mode"),
         n_!("Image imported successfully"),
         n_!("Import error"),
@@ -223,7 +216,8 @@ impl DesignerPane {
         }
     }
 
-    /// Imports the shapes of the SVG or DXF file `path` into the design.
+    /// Imports the shapes of the vector file `path` (SVG, SVGZ, DXF, PDF, EPS, PostScript or
+    /// Illustrator; STL when allowed) into the design.
     ///
     /// # Arguments
     /// * `path` - The file; its extension picks the importer.
@@ -240,10 +234,9 @@ impl DesignerPane {
             .and_then(|e| e.to_str())
             .map(str::to_lowercase);
         let result = match extension.as_deref() {
-            Some("svg") => std::fs::read_to_string(path)
-                .map_err(|e| anyhow::anyhow!("Failed to read file: {e}"))
-                .and_then(|content| SvgImporter::new(1.0, 0.0, 0.0).import_string(&content)),
-            Some("dxf") => DxfImporter::new(1.0, 0.0, 0.0).import_file(&path.to_string_lossy()),
+            Some(ext) if gcodekit6_designer::import::vector_extensions().contains(&ext) => {
+                VectorImporter::new(1.0, 0.0, 0.0).import_file(path)
+            }
             // The model's shadow, unscaled and where the model is, only when the
             // settings allow STL import.
             Some("stl") if self.stl_import => StlImporter::new()
@@ -285,30 +278,19 @@ impl DesignerPane {
         }
     }
 
-    /// Adds the imported shapes, with their depth, then fits the view.
+    /// Adds the imported shapes as one undo step, then fits the view.
     ///
     /// # Returns
-    /// The warnings to show: CNC mode switched on, unsupported DXF entities discarded, numbers replaced.
-    fn add_imported(&mut self, mut design: ImportedDesign, tr: &Translator) -> Vec<String> {
-        let unsupported = std::mem::take(&mut design.unsupported_entities);
-        let mut z = std::mem::take(&mut design.z_metadata);
-        if z.len() != design.shapes.len() {
-            z = vec![(0.0, 0.0); design.shapes.len()];
-        }
-        // The model gives a new shape its mode defaults only through `add_shape_with_undo*`,
+    /// The reader's warnings to show (what it left out), under one heading.
+    fn add_imported(&mut self, design: ImportedDesign, tr: &Translator) -> Vec<String> {
+        // The model gives a new shape its mode defaults only through `add_shape_with_undo`,
         // so each shape is made in a scratch design with the same defaults, then every
         // shape is added here with one `PasteShapes` command: one import is one undo step.
         let mut scratch = DesignerState::new();
         scratch.default_properties_shape = self.state.default_properties_shape.clone();
-        let mut with_depth = false;
         let mut objects = Vec::new();
-        for (shape, (elevation, thickness)) in design.shapes.into_iter().zip(z) {
-            let id = if elevation.abs() > f64::EPSILON || thickness.abs() > f64::EPSILON {
-                with_depth = true;
-                scratch.add_shape_with_undo_and_depth(shape, elevation, thickness.abs())
-            } else {
-                scratch.add_shape_with_undo(shape)
-            };
+        for shape in design.shapes {
+            let id = scratch.add_shape_with_undo(shape);
             if let Some(mut obj) = scratch.canvas.get_shape(id).cloned() {
                 obj.id = self.state.canvas.generate_id();
                 objects.push(obj);
@@ -322,37 +304,9 @@ impl DesignerPane {
                 }));
         }
         let mut messages = Vec::new();
-        // Laser 2D ignores per-shape Z, so geometry with depth switches to CNC 3D. The model
-        // has no undoable machine-mode command, so undo removes the shapes and keeps the mode.
-        if with_depth && self.state.machine_mode() != MachineMode::Cnc3D {
-            self.state.set_machine_mode(MachineMode::Cnc3D);
-            messages.push(format!(
-                "{}: {}",
-                tr.tr("3D depth detected"),
-                tr.tr("Object with depth: Switching to CNC 3D mode.")
-            ));
-        }
-        if !unsupported.is_empty() {
-            let details: Vec<String> = unsupported
-                .iter()
-                .map(|(name, count)| format!("{name} (x{count})"))
-                .collect();
-            messages.push(format!(
-                "{}: {} {}",
-                tr.tr("Unsupported DXF entities discarded"),
-                tr.tr(
-                    "This DXF file contains entity types that are not supported and were discarded:"
-                ),
-                details.join(", ")
-            ));
-        }
-        if design.replaced_numbers > 0 {
-            messages.push(format!(
-                "{}: {} {}",
-                tr.tr("Invalid numbers replaced"),
-                design.replaced_numbers,
-                tr.tr("values in this DXF file were not numbers and were replaced by defaults, so some geometry may be wrong.")
-            ));
+        if !design.warnings.is_empty() {
+            messages.push(tr.tr(n_!("Some content was not imported:")).into_owned());
+            messages.extend(design.warnings);
         }
         let area = self.work_area();
         editing::zoom_fit(&mut self.state, area);

@@ -85,11 +85,16 @@ The Layers pane lists the design's shapes in drawing order (there are no separat
 
 | Format | Description |
 |--------|-------------|
-| **SVG** | Scalable Vector Graphics — paths, circles, rectangles, ellipses |
-| **DXF** | Drawing Exchange Format — lines, circles, arcs, polylines |
+| **SVG**, **SVGZ** | Scalable Vector Graphics, plain or compressed |
+| **DXF** | Drawing Exchange Format — lines, circles, arcs, ellipses, polylines, splines |
+| **PDF** | The first page's paths |
+| **EPS**, **PS**, **AI** | Encapsulated PostScript, PostScript and Illustrator |
 | **STL** | 3D models for CAM processing |
 
-Imported geometry is scaled correctly to millimeters.
+Every vector shape is imported as a path, scaled to millimetres. SVG sizes without a unit
+are CSS pixels (96 per inch). A DXF drawing is moved so its lower-left corner is at the
+origin, and its elevation and thickness are not imported. What a file holds that cannot be
+imported (text, block references and the like) is listed after the import.
 
 STL import is offered only when **Preferences > Advanced > STL File Import** is on.
 
