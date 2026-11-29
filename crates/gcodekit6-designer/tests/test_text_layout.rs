@@ -3,7 +3,6 @@
 
 use gcodekit6_designer::font_manager;
 use gcodekit6_designer::model::{DesignText, DesignerShape};
-use rusttype::Scale;
 
 /// A text in the bundled fallback font, the same on every machine.
 fn text(s: &str) -> DesignText {
@@ -29,8 +28,9 @@ fn test_text_layout_newline_starts_a_lower_line() {
     let layout = text("H\nH").layout().expect("glyphs");
     // The newline is a line break, not a glyph.
     assert_eq!(layout.glyphs.len(), 2);
-    let v = font_manager::get_font().v_metrics(Scale::uniform(10.0));
-    let advance = f64::from(v.ascent - v.descent + v.line_gap);
+    let font = font_manager::get_font();
+    let (a, d, g) = (font.ascender(), font.descender(), font.line_gap());
+    let advance = 10.0 * f64::from(a - d + g) / f64::from(a - d);
     let (a, b) = (
         layout.glyph_origin(&layout.glyphs[0]),
         layout.glyph_origin(&layout.glyphs[1]),

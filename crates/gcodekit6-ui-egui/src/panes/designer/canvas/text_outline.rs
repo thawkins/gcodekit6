@@ -6,12 +6,13 @@
 //! generator also use: the glyphs' box is centred on the text's point, then rotated about
 //! it (counter-clockwise positive).
 //!
-//! Dependencies: `rusttype` (glyph outlines), `lyon` (path), `gcodekit6-designer` (model).
+//! Dependencies: `ttf-parser` (glyph outlines, through the designer's font manager), `lyon`
+//! (path), `gcodekit6-designer` (model).
 
+use gcodekit6_designer::font_manager::OutlineBuilder;
 use gcodekit6_designer::model::DesignText;
 use lyon::math::{Point as LyonPoint, point};
 use lyon::path::Path;
-use rusttype::OutlineBuilder;
 
 /// Collects glyph outlines into a lyon path, mapping each layout point to world mm.
 struct Outline<F: Fn(f32, f32) -> LyonPoint> {
@@ -62,16 +63,16 @@ pub fn text_path(text: &DesignText) -> Option<Path> {
     let layout = text.layout()?;
     let mut path = Path::builder();
     for glyph in &layout.glyphs {
-        let p = glyph.position();
+        let (px, py) = glyph.position();
         let mut outline = Outline {
             builder: path,
             map: |x: f32, y: f32| {
-                let w = layout.to_world(f64::from(p.x + x), f64::from(p.y + y));
+                let w = layout.to_world(f64::from(px + x), f64::from(py + y));
                 point(w.x as f32, w.y as f32)
             },
             open: false,
         };
-        glyph.unpositioned().build_outline(&mut outline);
+        glyph.build_outline(&mut outline);
         if outline.open {
             outline.builder.end(true);
         }

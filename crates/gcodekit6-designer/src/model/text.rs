@@ -11,10 +11,130 @@ use serde::{Deserialize, Serialize};
 use csgrs::sketch::Sketch;
 use csgrs::traits::CSG;
 use nalgebra::{Matrix4, Vector3};
-use rusttype::{PositionedGlyph, Scale, point as rt_point};
+use ttf_parser::GlyphId;
 
 use super::{DesignerShape, LaserParams, Point, Property, PropertyValue};
-use crate::font_manager;
+use crate::font_manager::{self, Font, OutlineBuilder};
+
+/// One laid-out glyph: its font, its glyph id and its origin (pen position on the baseline)
+/// in layout space, at the text's scale.
+#[derive(Debug, Clone, Copy)]
+pub struct PositionedGlyph {
+    font: &'static Font,
+    id: GlyphId,
+    position: (f32, f32),
+    /// Layout mm per font unit.
+    scale: f32,
+}
+
+impl PositionedGlyph {
+    /// The glyph's origin in layout space (mm, Y down).
+    pub fn position(&self) -> (f32, f32) {
+        self.position
+    }
+
+    /// Builds the glyph's outline in mm relative to its origin, Y down.
+    ///
+    /// # Arguments
+    /// * `builder` - Receives the outline.
+    ///
+    /// # Returns
+    /// `false` when the glyph has no outline (a space) or a malformed one.
+    pub fn build_outline(&self, builder: &mut impl OutlineBuilder) -> bool {
+        let mut scaled = Scaled {
+            inner: builder,
+            sx: self.scale,
+            sy: -self.scale,
+        };
+        self.font.outline_glyph(self.id, &mut scaled).is_some()
+    }
+
+    /// The glyph's ink box relative to its origin, Y down: `(x0, y0, x1, y1)`; `None` for a
+    /// glyph without an outline (a space).
+    pub fn exact_bounding_box(&self) -> Option<(f32, f32, f32, f32)> {
+        let r = self.font.glyph_bounding_box(self.id)?;
+        Some((
+            f32::from(r.x_min) * self.scale,
+            -f32::from(r.y_max) * self.scale,
+            f32::from(r.x_max) * self.scale,
+            -f32::from(r.y_min) * self.scale,
+        ))
+    }
+}
+
+/// Scales every outline point by `(sx, sy)` before passing it on.
+struct Scaled<'b, T: ?Sized> {
+    inner: &'b mut T,
+    sx: f32,
+    sy: f32,
+}
+
+impl<T: OutlineBuilder + ?Sized> OutlineBuilder for Scaled<'_, T> {
+    fn move_to(&mut self, x: f32, y: f32) {
+        self.inner.move_to(x * self.sx, y * self.sy);
+    }
+
+    fn line_to(&mut self, x: f32, y: f32) {
+        self.inner.line_to(x * self.sx, y * self.sy);
+    }
+
+    fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) {
+        self.inner
+            .quad_to(x1 * self.sx, y1 * self.sy, x * self.sx, y * self.sy);
+    }
+
+    fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
+        self.inner.curve_to(
+            x1 * self.sx,
+            y1 * self.sy,
+            x2 * self.sx,
+            y2 * self.sy,
+            x * self.sx,
+            y * self.sy,
+        );
+    }
+
+    fn close(&mut self) {
+        self.inner.close();
+    }
+}
+
+/// The horizontal kerning between glyphs `left` and `right`, in font units, from the
+/// font's `kern` table (its first horizontal, non-variable subtable that has the pair).
+fn pair_kerning(font: &Font, left: GlyphId, right: GlyphId) -> f32 {
+    font.tables().kern.map_or(0.0, |kern| {
+        kern.subtables
+            .into_iter()
+            .filter(|st| st.horizontal && !st.variable)
+            .find_map(|st| st.glyphs_kerning(left, right))
+            .map_or(0.0, f32::from)
+    })
+}
+
+/// Lays out one line of `text` from `(0, baseline)`: each character's glyph (`.notdef`
+/// when the font has none) at the caret, which moves by the kerning to the previous glyph
+/// and then by the glyph's advance.
+fn layout_line(font: &'static Font, text: &str, scale: f32, baseline: f32) -> Vec<PositionedGlyph> {
+    let mut caret = 0.0_f32;
+    let mut last: Option<GlyphId> = None;
+    text.chars()
+        .map(|c| {
+            let id = font.glyph_index(c).unwrap_or(GlyphId(0));
+            if let Some(last) = last {
+                caret += scale * pair_kerning(font, last, id);
+            }
+            let glyph = PositionedGlyph {
+                font,
+                id,
+                position: (caret, baseline),
+                scale,
+            };
+            caret += f32::from(font.glyph_hor_advance(id).unwrap_or(0)) * scale;
+            last = Some(id);
+            glyph
+        })
+        .collect()
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DesignText {
@@ -31,13 +151,13 @@ pub struct DesignText {
 
 /// The laid-out glyphs of a [`DesignText`] and the map from layout space to world mm.
 ///
-/// Built by [`DesignText::layout`]. Layout space is `rusttype`'s: millimetres, Y down,
+/// Built by [`DesignText::layout`]. Layout space is millimetres, Y down,
 /// the first line's top at y = 0. A glyph's outline point `(x, y)` (relative to the glyph
 /// origin) lies at layout point `glyph.position() + (x, y)`.
 #[derive(Debug, Clone)]
 pub struct TextLayout {
     /// The glyphs in layout order, positioned in layout space.
-    pub glyphs: Vec<PositionedGlyph<'static>>,
+    pub glyphs: Vec<PositionedGlyph>,
     /// Width of the glyphs' ink box, mm.
     pub width: f64,
     /// Height of the glyphs' ink box, mm.
@@ -68,9 +188,9 @@ impl TextLayout {
     ///
     /// # Arguments
     /// * `glyph` - A glyph of this layout.
-    pub fn glyph_origin(&self, glyph: &PositionedGlyph<'_>) -> Point {
-        let p = glyph.position();
-        self.to_world(f64::from(p.x), f64::from(p.y))
+    pub fn glyph_origin(&self, glyph: &PositionedGlyph) -> Point {
+        let (x, y) = glyph.position();
+        self.to_world(f64::from(x), f64::from(y))
     }
 }
 
@@ -92,7 +212,7 @@ impl DesignText {
     /// Lays out the text's glyphs: the one layout the canvas painter, the bounds and the
     /// G-code generator all use, so what is cut is what is drawn.
     ///
-    /// Each line is laid out by `rusttype` (with kerning) from x = 0; line `i` has its
+    /// Each line is laid out (with `kern` table kerning) from x = 0; line `i` has its
     /// baseline at `ascent + i * (ascent - descent + line_gap)` (layout space, Y down).
     /// The glyphs' ink box is centred on `(x, y)` and rotated about it, counter-clockwise
     /// positive, like every other shape.
@@ -101,28 +221,30 @@ impl DesignText {
     /// The layout, or `None` when no glyph has an outline (empty or blank text).
     pub fn layout(&self) -> Option<TextLayout> {
         let font = font_manager::get_font_for(&self.font_family, self.bold, self.italic);
-        let scale = Scale::uniform(self.font_size as f32);
-        let v_metrics = font.v_metrics(scale);
-        let line_advance = v_metrics.ascent - v_metrics.descent + v_metrics.line_gap;
+        // The font size is the height from the lowest descender to the highest ascender.
+        let (ascent, descent) = (f32::from(font.ascender()), f32::from(font.descender()));
+        let scale = self.font_size as f32 / (ascent - descent);
+        let (ascent, descent) = (ascent * scale, descent * scale);
+        let line_advance = ascent - descent + f32::from(font.line_gap()) * scale;
 
-        let glyphs: Vec<PositionedGlyph<'static>> = self
+        let glyphs: Vec<PositionedGlyph> = self
             .text
             .split('\n')
             .enumerate()
             .flat_map(|(i, line)| {
-                let baseline = v_metrics.ascent + i as f32 * line_advance;
-                font.layout(line, scale, rt_point(0.0, baseline))
+                let baseline = ascent + i as f32 * line_advance;
+                layout_line(font, line, scale, baseline)
             })
             .collect();
 
         let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
         for glyph in &glyphs {
-            if let Some(bb) = glyph.unpositioned().exact_bounding_box() {
-                let pos = glyph.position();
-                x0 = x0.min(pos.x + bb.min.x);
-                y0 = y0.min(pos.y + bb.min.y);
-                x1 = x1.max(pos.x + bb.max.x);
-                y1 = y1.max(pos.y + bb.max.y);
+            if let Some((bx0, by0, bx1, by1)) = glyph.exact_bounding_box() {
+                let (px, py) = glyph.position();
+                x0 = x0.min(px + bx0);
+                y0 = y0.min(py + by0);
+                x1 = x1.max(px + bx1);
+                y1 = y1.max(py + by1);
             }
         }
         if x0 > x1 || y0 > y1 {
@@ -154,7 +276,7 @@ impl DesignText {
             );
         };
 
-        // Actual width and height of the glyph block (rusttype, Y-down).
+        // Actual width and height of the glyph block (layout space, Y-down).
         let rel_width = layout.width;
         let rel_height = layout.height;
 

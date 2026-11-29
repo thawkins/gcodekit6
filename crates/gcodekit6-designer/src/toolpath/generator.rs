@@ -3,10 +3,10 @@
 use super::*;
 
 use crate::Ellipse;
+use crate::font_manager::OutlineBuilder;
 use crate::geometry::point_in_polygon;
 use crate::model::TextLayout;
 use lyon::path::iterator::PathIterator;
-use rusttype::OutlineBuilder;
 use smallvec::SmallVec;
 
 /// Generates toolpaths from design shapes.
@@ -898,7 +898,7 @@ impl ToolpathGenerator {
         for glyph in layout
             .glyphs
             .iter()
-            .filter(|g| g.unpositioned().exact_bounding_box().is_some())
+            .filter(|g| g.exact_bounding_box().is_some())
         {
             // Start position of this glyph
             let start_pos = layout.glyph_origin(glyph);
@@ -915,17 +915,17 @@ impl ToolpathGenerator {
             }
 
             // Builder for this glyph
-            let origin = glyph.position();
+            let (ox, oy) = glyph.position();
             let mut builder = ToolpathBuilder::new(
                 feed_rate,
                 spindle_speed,
                 start_pos,
                 &layout,
-                (f64::from(origin.x), f64::from(origin.y)),
+                (f64::from(ox), f64::from(oy)),
             );
 
             // Build the glyph outline
-            glyph.unpositioned().build_outline(&mut builder);
+            glyph.build_outline(&mut builder);
 
             // Take the glyph's segments
             let letter_segments = builder.take_segments();

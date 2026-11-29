@@ -202,6 +202,8 @@ mod test_smoke;
 mod test_startup_tab;
 #[path = "test_status_bar.rs"]
 mod test_status_bar;
+#[path = "test_text_outline_pin.rs"]
+mod test_text_outline_pin;
 #[path = "test_theme.rs"]
 mod test_theme;
 #[path = "test_tools_manager.rs"]
