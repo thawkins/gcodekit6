@@ -239,3 +239,30 @@ fn test_open_while_a_handoff_asks_is_refused_and_the_answer_goes_to_the_handoff(
     assert_eq!(shown(&script), ["Unsaved changes"]);
     assert!(editor_text(&h).contains(GENERATED));
 }
+
+/// A delivered Generate G-Code or Frame brings the visualizer to the front, showing the new
+/// program; a refused one (an empty canvas) leaves the designer in front with its notice.
+#[test]
+fn test_generate_and_frame_show_the_visualizer() {
+    for what in [ToEditor::Generate, ToEditor::Frame] {
+        let (mut h, _script) = app(default_state());
+        add_rect(&mut h);
+        h.state().designer().borrow_mut().request_to_editor(what);
+        frames(&mut h, 3);
+        assert!(
+            h.state().workspace().is_drawn(PaneId::Visualizer),
+            "{what:?}"
+        );
+        assert!(
+            !h.state().workspace().is_drawn(PaneId::Designer),
+            "{what:?}"
+        );
+    }
+    let (mut h, _script) = app(default_state());
+    generate(&mut h);
+    assert!(h.state().workspace().is_drawn(PaneId::Designer));
+    assert_eq!(
+        h.state().designer().borrow().notice(),
+        Some("Nothing to export")
+    );
+}

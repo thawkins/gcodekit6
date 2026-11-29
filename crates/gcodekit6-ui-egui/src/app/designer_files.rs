@@ -19,7 +19,8 @@
 //! asked about first (Save / Discard / Cancel; they are never replaced
 //! silently). While a job streams the request is refused before anything is generated: it
 //! would swap the program under the running job, like File > Open. The refusal is shown on
-//! the pane that asked. A CAM Preview then brings the visualizer to the front.
+//! the pane that asked. A delivered Generate G-Code, Frame or CAM Preview then brings the
+//! visualizer to the front.
 //!
 //! A designer handoff also records the Designer's stock size and tool diameter in
 //! [`super::AppState::stock_seed`], which the visualizer's stock removal simulation takes with
@@ -478,8 +479,8 @@ impl GcodeKitApp {
     }
 
     /// Replaces the editor's program with the handoff's (generating the designer's now);
-    /// the editor forgets its file, so its next Save asks where. A CAM Preview then brings
-    /// the visualizer to the front.
+    /// the editor forgets its file, so its next Save asks where. A designer program or a CAM
+    /// Preview then brings the visualizer to the front.
     pub(super) fn send_to_editor(&mut self, handoff: Handoff) {
         // A job may have started while the question was up.
         if self.refuse_editor_gcode_during_job(handoff) {
@@ -514,7 +515,11 @@ impl GcodeKitApp {
             .buffer_mut()
             .replace_with_generated(gcode);
         self.sync_editor(true);
-        if handoff == Handoff::Cam(CamDelivery::Preview) {
+        // The designer's Generate G-Code and Frame, and a CAM Preview, show the new program.
+        if matches!(
+            handoff,
+            Handoff::Designer(_) | Handoff::Cam(CamDelivery::Preview)
+        ) {
             self.workspace.show_pane(PaneId::Visualizer);
         }
     }
