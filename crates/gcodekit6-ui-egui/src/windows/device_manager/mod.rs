@@ -8,7 +8,9 @@
 //!   A file with no valid active profile gets one (the first by name), and an
 //!   unreadable file is backed up (`devices.json.bak-<time>`, named in the window's
 //!   notice) and replaced by the default profile, so there is always a valid active
-//!   profile.
+//!   profile. On a first start (no file) and when the file was read but named no valid
+//!   active profile, the app asks the user to choose one at startup
+//!   ([`DeviceManagerWindow::started_without_active`]).
 //! - **Add Device** stores a new default profile and opens it; **Save** checks the form
 //!   with [`ProfileForm::apply`]; **Cancel** drops the edits;
 //!   **Delete** asks first; **Set Active** makes the profile the active one; **Sync from
@@ -103,6 +105,9 @@ pub struct DeviceManagerWindow {
     changed: bool,
     /// Sync from Device was clicked; the app answers with [`Self::sync_from`].
     sync_requested: bool,
+    /// No profile was active at startup: the profiles file was missing, or was read but
+    /// named no valid active profile.
+    started_without_active: bool,
 }
 
 impl DeviceManagerWindow {
@@ -113,9 +118,13 @@ impl DeviceManagerWindow {
     /// * `file` - The profiles file; `None` without a settings folder.
     pub fn new(file: Option<PathBuf>) -> Self {
         let mut load_error = None;
+        let mut started_without_active = false;
         let store = file.map(|file| {
+            let existed = file.exists();
             let store = DeviceManager::new(file);
-            load_error = load(&store);
+            let (error, without_active) = load(&store);
+            load_error = error;
+            started_without_active = !existed || without_active;
             store
         });
         Self {
@@ -126,7 +135,15 @@ impl DeviceManagerWindow {
             notice: LibraryNotice::new(load_error),
             changed: false,
             sync_requested: false,
+            started_without_active,
         }
+    }
+
+    /// Whether no profile was active at startup: the profiles file was missing (the default
+    /// profile was then created and made active) or was read but named no valid active
+    /// profile (the first by name was then made active); an unreadable file is not counted.
+    pub fn started_without_active(&self) -> bool {
+        self.started_without_active
     }
 
     /// Prepares the page each time it is shown, telling why the profiles could not be read
@@ -375,18 +392,52 @@ impl DeviceManagerWindow {
             self.refuse_busy(tr);
             return;
         }
-        let (Some(edit), Some(store)) = (&self.edit, &self.store) else {
+        let Some(edit) = &self.edit else {
             return;
         };
-        match store.set_active_profile(&edit.id) {
+        let (id, name) = (edit.id.clone(), edit.form.name.clone());
+        if self.activate(&id, &name, tr) {
+            self.edit = None;
+        }
+    }
+
+    /// Makes profile `id` the active one, as Set Active does (the startup prompt's choice).
+    ///
+    /// # Arguments
+    /// * `id` - The profile to make active.
+    /// * `job_running` - Whether a job streams (the active profile is then not changed).
+    /// * `tr` - Translator for the notice.
+    ///
+    /// # Returns
+    /// Whether the profile is now active.
+    pub fn set_active_profile(&mut self, id: &str, job_running: bool, tr: &Translator) -> bool {
+        if job_running {
+            self.refuse_busy(tr);
+            return false;
+        }
+        let Some(profile) = self.store.as_ref().and_then(|s| s.get_profile(id)) else {
+            return false;
+        };
+        self.activate(id, &profile.name, tr)
+    }
+
+    /// Makes profile `id` (named `name` in the notice) active and says so.
+    fn activate(&mut self, id: &str, name: &str, tr: &Translator) -> bool {
+        let Some(store) = &self.store else {
+            return false;
+        };
+        match store.set_active_profile(id) {
             Ok(()) => {
                 self.changed = true;
                 let title = tr.tr(n_!("Active device:"));
-                self.say(format!("{title} {}", edit.form.name), false);
-                self.edit = None;
+                self.say(format!("{title} {name}"), false);
                 self.name_backup(tr);
+                true
             }
-            Err(error) => self.failed(&error, tr),
+            Err(error) => {
+                self.failed(&error, tr);
+                false
+            }
         }
     }
 
@@ -429,21 +480,24 @@ impl DeviceManagerWindow {
 /// replaces it.
 ///
 /// # Returns
-/// Why the file could not be read or repaired, if it could not.
-fn load(store: &DeviceManager) -> Option<String> {
+/// Why the file could not be read or repaired, if it could not, and whether it was read but
+/// named no valid active profile.
+fn load(store: &DeviceManager) -> (Option<String>, bool) {
     let read = store.load().err();
     if let Some(error) = &read {
         tracing::warn!(%error, "device profiles not loaded");
     }
+    let without_active = read.is_none() && store.get_active_profile().is_none();
     let repaired = ensure_active_profile(store).err();
     if let Some(error) = &repaired {
         tracing::warn!(%error, "no active device profile could be set");
     }
-    match (read, repaired) {
+    let error = match (read, repaired) {
         (None, None) => None,
         (Some(error), None) | (None, Some(error)) => Some(error.to_string()),
         (Some(read), Some(repaired)) => Some(format!("{read}; {repaired}")),
-    }
+    };
+    (error, without_active)
 }
 
 /// The English msgids this window shows, for the translation test.
@@ -511,6 +565,13 @@ pub fn msgids() -> Vec<&'static str> {
         n_!(
             "Device dimensions, spindle speed, and capabilities have been updated from the connected device. Click Save to apply changes."
         ),
+        n_!("Choose a device profile"),
+        n_!(
+            "No device profile was active, so the first one was made active. Choose the profile for your machine, or open the Device Manager to create or edit one."
+        ),
+        n_!("Device:"),
+        n_!("Open Device Manager"),
+        n_!("Not now"),
     ];
     ids.extend(Tab::ALL.map(Tab::msgid));
     ids.extend(device_profiles::msgids());

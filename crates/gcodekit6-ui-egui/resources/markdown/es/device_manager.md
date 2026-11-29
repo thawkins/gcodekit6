@@ -47,6 +47,7 @@ Habilite las funciones que afectan a la interfaz de usuario y las trayectorias d
 
 ## Consejos para el flujo de trabajo
 - Mantenga un perfil marcado como **Activo** como su máquina predeterminada.
+- En el primer inicio, y siempre que el archivo de perfiles no indique ningún perfil activo al iniciar la aplicación, se activa un perfil (el nuevo perfil predeterminado en el primer inicio; si no, el primero por nombre) y el aviso **Elegir un perfil de dispositivo** pregunta cuál es el suyo: **Establecer como activo** activa el perfil elegido, **Abrir el Administrador de dispositivos** abre esta página para crear o editar uno y **Ahora no** mantiene ese perfil durante esta sesión. El aviso aparece una vez por inicio.
 - Utilice nombres descriptivos (p. ej., «Shapeoko 4 XL (GRBL)» o «Plataforma de diodo láser»).
 - Si cambia el recorrido físico, actualice los límites inmediatamente para que las previsualizaciones sigan siendo precisas.
 - **Configuración rápida:** Conéctese a su dispositivo, cree un nuevo perfil y, a continuación, utilice **Sincronizar desde el dispositivo** para completar automáticamente las dimensiones y capacidades desde la configuración del controlador.

@@ -4791,3 +4791,15 @@ msgstr "Verbindung verloren: Der Auftrag wurde gestoppt und wird nicht fortgeset
 
 msgid "automatic reconnect failed"
 msgstr "automatische Wiederverbindung fehlgeschlagen"
+
+msgid "Choose a device profile"
+msgstr "Geräteprofil auswählen"
+
+msgid "No device profile was active, so the first one was made active. Choose the profile for your machine, or open the Device Manager to create or edit one."
+msgstr "Kein Geräteprofil war aktiv, daher wurde das erste aktiviert. Wählen Sie das Profil für Ihre Maschine oder öffnen Sie den Gerätemanager, um eines zu erstellen oder zu bearbeiten."
+
+msgid "Open Device Manager"
+msgstr "Gerätemanager öffnen"
+
+msgid "Not now"
+msgstr "Nicht jetzt"

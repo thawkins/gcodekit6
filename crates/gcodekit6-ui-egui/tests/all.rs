@@ -182,6 +182,8 @@ mod test_materials_manager;
 mod test_motion_keys_typing;
 #[path = "test_panel_visibility.rs"]
 mod test_panel_visibility;
+#[path = "test_profile_prompt.rs"]
+mod test_profile_prompt;
 #[path = "test_quit.rs"]
 mod test_quit;
 #[path = "test_quit_prompt_in_window.rs"]

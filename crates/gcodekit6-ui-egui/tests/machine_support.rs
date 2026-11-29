@@ -93,8 +93,16 @@ pub fn start_held_stream(state: &mut AppState, shared: &LoopbackShared, lines: u
 }
 
 /// The app in a harness that runs a frame the way eframe does (`logic`, then `ui`), with
-/// the theme installed as `GcodeKitApp::new` installs it.
-pub fn app_harness(app: GcodeKitApp) -> Harness<'static, GcodeKitApp> {
+/// the theme installed as `GcodeKitApp::new` installs it. The startup "Choose a device
+/// profile" prompt (shown for a fresh profiles file) is closed first, so it does not cover
+/// the page; `test_profile_prompt` uses [`prompt_harness`] to keep it.
+pub fn app_harness(mut app: GcodeKitApp) -> Harness<'static, GcodeKitApp> {
+    app.dismiss_profile_prompt();
+    prompt_harness(app)
+}
+
+/// [`app_harness`] with the startup profile prompt left up, if the app shows one.
+pub fn prompt_harness(app: GcodeKitApp) -> Harness<'static, GcodeKitApp> {
     let harness = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .build_ui_state(
