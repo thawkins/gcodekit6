@@ -180,6 +180,8 @@ mod test_motion_keys_typing;
 mod test_panel_visibility;
 #[path = "test_quit.rs"]
 mod test_quit;
+#[path = "test_quit_prompt_in_window.rs"]
+mod test_quit_prompt_in_window;
 #[path = "test_settings_shortcuts.rs"]
 mod test_settings_shortcuts;
 #[path = "test_settings_window.rs"]

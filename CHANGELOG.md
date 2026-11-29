@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
+## [Unreleased]
+
+### Fixed
+- **App closes with unsaved designer changes (Linux)**: the Save / Discard / Cancel prompt, and the other Yes / No confirmations, are now drawn inside the window on Linux and the BSDs. They were shown through the outside `zenity` program, which the Flatpak runtime and many desktops lack; rfd then answered Cancel without showing anything, so once a shape was on the Designer canvas neither the close button nor File > Exit could close the app (and New 2D/3D File or a second Generate G-Code silently did nothing). Where zenity ran, its unparented window could also open behind the main window. File dialogs are unchanged (desktop portal); macOS and Windows keep their native message boxes
+
 ## [2.0.0-alpha.7] - 2026-11-28
 
 ### Added
