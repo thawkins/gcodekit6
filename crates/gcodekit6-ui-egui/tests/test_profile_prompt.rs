@@ -131,6 +131,7 @@ fn test_profile_prompt_not_now_stays_dismissed() {
 fn test_profile_prompt_does_not_hold_up_a_quit() {
     let file = devices_file("quit", Some(&without_active()));
     let mut h = app(&file);
+    assert!(shown(&h), "prompt not shown");
     h.state_mut().dispatch(Command::Quit);
     h.run_steps(3);
     assert!(!shown(&h), "prompt still shown after quit");

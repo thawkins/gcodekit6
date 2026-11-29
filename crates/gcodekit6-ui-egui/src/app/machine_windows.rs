@@ -128,7 +128,7 @@ impl GcodeKitApp {
         let tr = &self.state.translator;
         let profiles = self.managers.device_manager.profiles();
         let mut choice = None;
-        let modal = egui::Modal::new(egui::Id::new("gcodekit6-profile-prompt")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("gcodekit6-profile-prompt")).show(ctx, |ui| {
             ui.set_max_width(420.0);
             crate::theme::section_heading(ui, &tr.tr(n_!("Choose a device profile")));
             let text = n_!(
