@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
+## [Unreleased]
+
+### Changed
+- **CAM Tools opens a tool on selection**: clicking a tool in the CAM Tools list, or pressing Enter or Space on the focused row, opens its page directly; the details panel and its **Open** button are gone, and the focused row is highlighted
+
 ## [2.0.0-alpha.7] - 2026-11-28
 
 ### Added

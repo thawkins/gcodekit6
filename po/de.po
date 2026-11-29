@@ -545,12 +545,6 @@ msgstr ""
 "Messtaster-Routinen zum Einrichten des Werkstückkoordinatensystems: Z-"
 "Antasten, Kante, Ecke, Bohrungs-/Zapfenmitte, Werkzeuglänge"
 
-msgid "Select a tool"
-msgstr "Werkzeug auswählen"
-
-msgid "Choose a tool from the list to see details."
-msgstr "Wählen Sie ein Werkzeug aus der Liste, um Details zu sehen."
-
 msgid ""
 "Configure and run touch probe routines for work coordinate setup. Includes Z-"
 "touch, edge find, corner find, bore/boss center, and tool length measurement."

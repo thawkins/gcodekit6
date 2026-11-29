@@ -43,8 +43,6 @@ pub fn open_tool_in(
         .tr(tool.title_msgid())
         .into_owned();
     h.get_by_label(&title).click();
-    frames(&mut h, 1);
-    h.get_by_label("Open").click();
     frames(&mut h, 2);
     assert_eq!(h.state().cam_tools().borrow().open_tool(), Some(tool));
     h

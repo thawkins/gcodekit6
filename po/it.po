@@ -546,12 +546,6 @@ msgstr ""
 "Routine di tastatura per impostare il sistema di coordinate: tocco Z, "
 "ricerca bordo, angolo, centro foro/perno, lunghezza utensile"
 
-msgid "Select a tool"
-msgstr "Seleziona un utensile"
-
-msgid "Choose a tool from the list to see details."
-msgstr "Scegli un utensile dall'elenco per vederne i dettagli."
-
 msgid ""
 "Configure and run touch probe routines for work coordinate setup. Includes Z-"
 "touch, edge find, corner find, bore/boss center, and tool length measurement."

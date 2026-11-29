@@ -2,6 +2,8 @@
 
 Las herramientas CAM proporcionan generadores y asistentes que crean G-code para tareas comunes.
 
+Haga clic en una herramienta de la lista, o llegue a ella con Tab y pulse Intro, para abrir su página. **Atrás** vuelve a la lista.
+
 ## Herramientas
 - [Creador de cajas con pestañas](help:tabbed_box_maker) — cajas con uniones dentadas
 - [Generador de puzles](help:jigsaw_puzzle) — patrones de puzle

@@ -2,6 +2,8 @@
 
 CAM Tools provide generators and helpers that create G-code for common tasks.
 
+Click a tool in the list, or Tab to it and press Enter, to open its page. **Back** returns to the list.
+
 ## Tools
 - [Tabbed Box Maker](help:tabbed_box_maker) — finger-jointed boxes
 - [Jigsaw Puzzle Generator](help:jigsaw_puzzle) — jigsaw patterns
