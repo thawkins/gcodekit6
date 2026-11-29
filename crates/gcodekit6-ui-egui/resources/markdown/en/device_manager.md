@@ -47,7 +47,7 @@ Enable features that affect UI and toolpaths:
 
 ## Workflow tips
 - Keep one profile marked **Active** as your default machine.
-- If the profiles file names no active profile when the app starts, the first profile by name is made active and a **Choose a device profile** prompt asks which one is yours: **Set Active** makes the chosen profile active, **Open Device Manager** opens this page to create or edit one, and **Not now** keeps the first one for this run. The prompt appears once per launch.
+- On the first start, and whenever the profiles file names no active profile when the app starts, one profile is made active (the new default profile on the first start, otherwise the first by name) and a **Choose a device profile** prompt asks which one is yours: **Set Active** makes the chosen profile active, **Open Device Manager** opens this page to create or edit one, and **Not now** keeps that one for this run. The prompt appears once per launch.
 - Use descriptive names (e.g. “Shapeoko 4 XL (GRBL)” or “Laser Diode Rig”).
 - If you change physical travel, update limits immediately to keep previews accurate.
 - **Quick setup:** Connect to your device, create a new profile, then use **Sync from Device** to automatically populate dimensions and capabilities from the controller's $$ settings.

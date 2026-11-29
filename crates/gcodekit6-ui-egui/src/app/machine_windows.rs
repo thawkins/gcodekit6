@@ -118,6 +118,13 @@ impl GcodeKitApp {
         }
     }
 
+    /// Closes the startup "Choose a device profile" prompt without an answer, as Not now
+    /// does (tests whose page it would cover).
+    #[doc(hidden)]
+    pub fn dismiss_profile_prompt(&mut self) {
+        self.profile_prompt = None;
+    }
+
     /// The startup "Choose a device profile" prompt, while it is up: Set Active makes the
     /// chosen profile active (as the Device Manager's Set Active does), Open Device Manager
     /// shows that page, and Not now (or Escape, or a click outside) closes it for this run.

@@ -12,11 +12,12 @@ On the **General** tab, the **Controller** field sets the firmware the app talks
 
 To use a profile, select it and click **Set Active**.
 
-If the profiles file names no active profile when the app starts, the first profile by name is
-made active and the app shows a **Choose a device profile** prompt: pick your machine and click
-**Set Active**, click **Open Device Manager** to create or edit a profile, or click **Not now**
-to keep the first profile for this run. The prompt appears once per launch. On the very first
-start (no profiles file yet) the default profile is created and made active without a prompt.
+When no profile is active at startup, the app makes one active and shows a **Choose a device
+profile** prompt. On the very first start (no profiles file yet) the default profile is created,
+made active and preselected; when the profiles file names no active profile, the first profile
+by name is made active and preselected. Pick your machine and click **Set Active**, click
+**Open Device Manager** to create or edit a profile, or click **Not now** to keep the
+preselected profile for this run. The prompt appears once per launch.
 
 ## Connection Types
 

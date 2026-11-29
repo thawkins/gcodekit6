@@ -16,12 +16,12 @@ All notable changes to this project are documented here. The format follows
   profile (defaults 1 mm and 1000 mm/min, both must be above 0). Machine Control starts with
   the active profile's values, and takes them again when another profile becomes active or the
   active profile's jog values change.
-- **Choose a device profile at startup**: when the profiles file (`devices.json`) names no
-  valid active profile, the app still makes the first profile by name active and now asks, in
-  an in-window prompt, which profile to use: **Set Active** (as in the Device Manager),
+- **Choose a device profile at startup**: on the first start (no `devices.json` yet) and when
+  the profiles file names no valid active profile, the app still makes a profile active (the
+  new default profile, or the first by name) and now asks, in an in-window prompt with that
+  profile preselected, which profile to use: **Set Active** (as in the Device Manager),
   **Open Device Manager**, or **Not now** for this run. It is shown once per launch and never
-  holds up quitting; a first start without a profiles file creates and activates the default
-  profile without asking.
+  holds up quitting.
 
 ### Changed
 - **CAM Tools opens a tool on selection**: clicking a tool in the CAM Tools list, or pressing Enter or Space on the focused row, opens its page directly; the details panel and its **Open** button are gone, and the focused row is highlighted

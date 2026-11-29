@@ -1,7 +1,8 @@
 //! The startup "Choose a device profile" prompt: shown once when the profiles file names
 //! no valid active profile, Set Active makes the chosen profile active (Machine Control
 //! then uses it), Open Device Manager shows that page, Not now closes it for the run, and a
-//! quit is never held up by it. No prompt when a profile is active or the file is new.
+//! quit is never held up by it. A first start (no file yet) shows it with the new default
+//! profile preselected; no prompt when a profile is active.
 
 use std::path::{Path, PathBuf};
 
@@ -14,7 +15,7 @@ use gcodekit6_ui_egui::commands::Command;
 use gcodekit6_ui_egui::workspace::Page;
 use gcodekit6_ui_egui::{AppState, GcodeKitApp};
 
-use crate::machine_support::app_harness;
+use crate::machine_support::prompt_harness;
 use crate::test_device_manager::GTK_DEVICES;
 
 const TITLE: &str = "Choose a device profile";
@@ -45,7 +46,7 @@ fn app(file: &Path) -> Harness<'static, GcodeKitApp> {
         crate::test_smoke::native_decision(),
     )
     .with_device_file(file.to_path_buf());
-    let mut h = app_harness(GcodeKitApp::from_state(state));
+    let mut h = prompt_harness(GcodeKitApp::from_state(state));
     h.run_steps(3);
     h
 }
@@ -139,11 +140,21 @@ fn test_profile_prompt_does_not_hold_up_a_quit() {
 }
 
 #[test]
-fn test_profile_prompt_not_shown_with_an_active_or_new_profile() {
-    for (name, content) in [("active", Some(GTK_DEVICES)), ("new_file", None)] {
-        let file = devices_file(name, content);
-        let h = app(&file);
-        assert!(!shown(&h), "prompt shown for {name}");
-        assert!(h.state().active_device().is_some());
-    }
+fn test_profile_prompt_not_shown_with_an_active_profile() {
+    let file = devices_file("active", Some(GTK_DEVICES));
+    let h = app(&file);
+    assert!(!shown(&h), "prompt shown");
+    assert!(h.state().active_device().is_some());
+}
+
+#[test]
+fn test_profile_prompt_first_start_preselects_the_new_default_profile() {
+    let file = devices_file("first_start", None);
+    let h = app(&file);
+    assert!(shown(&h), "prompt not shown on first start");
+    // The default profile was created and made active (no file is ever left without one).
+    let default = h.state().active_device().expect("default profile active");
+    assert_eq!(h.state().device_manager().profiles().len(), 1);
+    let device = h.get_by_role_and_label(Role::ComboBox, "Device:");
+    assert_eq!(device.value().as_deref(), Some(default.name.as_str()));
 }

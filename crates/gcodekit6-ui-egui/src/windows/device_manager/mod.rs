@@ -8,8 +8,9 @@
 //!   A file with no valid active profile gets one (the first by name), and an
 //!   unreadable file is backed up (`devices.json.bak-<time>`, named in the window's
 //!   notice) and replaced by the default profile, so there is always a valid active
-//!   profile. When the file was read but named no valid active profile, the app asks the
-//!   user to choose one at startup ([`DeviceManagerWindow::started_without_active`]).
+//!   profile. On a first start (no file) and when the file was read but named no valid
+//!   active profile, the app asks the user to choose one at startup
+//!   ([`DeviceManagerWindow::started_without_active`]).
 //! - **Add Device** stores a new default profile and opens it; **Save** checks the form
 //!   with [`ProfileForm::apply`]; **Cancel** drops the edits;
 //!   **Delete** asks first; **Set Active** makes the profile the active one; **Sync from
@@ -104,7 +105,8 @@ pub struct DeviceManagerWindow {
     changed: bool,
     /// Sync from Device was clicked; the app answers with [`Self::sync_from`].
     sync_requested: bool,
-    /// The profiles file was read at startup but named no valid active profile.
+    /// No profile was active at startup: the profiles file was missing, or was read but
+    /// named no valid active profile.
     started_without_active: bool,
 }
 
@@ -122,7 +124,7 @@ impl DeviceManagerWindow {
             let store = DeviceManager::new(file);
             let (error, without_active) = load(&store);
             load_error = error;
-            started_without_active = existed && without_active;
+            started_without_active = !existed || without_active;
             store
         });
         Self {
@@ -137,8 +139,9 @@ impl DeviceManagerWindow {
         }
     }
 
-    /// Whether the profiles file was read at startup but named no valid active profile (the
-    /// first by name was then made active); a missing or unreadable file is not counted.
+    /// Whether no profile was active at startup: the profiles file was missing (the default
+    /// profile was then created and made active) or was read but named no valid active
+    /// profile (the first by name was then made active); an unreadable file is not counted.
     pub fn started_without_active(&self) -> bool {
         self.started_without_active
     }

@@ -357,7 +357,7 @@ pub struct GcodeKitApp {
     /// The manager pages (Device Config, Device Manager, CNC Tools, Materials).
     managers: Managers,
     /// The profile chosen in the startup "Choose a device profile" prompt while it is up
-    /// (it is shown once, when the profiles file named no active profile).
+    /// (it is shown once, when no profile was active at startup).
     profile_prompt: Option<String>,
     /// The last command dispatched.
     last_dispatched: Option<Command>,
