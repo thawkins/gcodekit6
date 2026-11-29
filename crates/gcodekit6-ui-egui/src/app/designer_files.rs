@@ -17,7 +17,7 @@
 //! tool's Send to Editor and Preview, replace the editor's program, and the editor forgets
 //! its file, so the next editor Save asks where. Unsaved editor edits are
 //! asked about first (Save / Discard / Cancel; they are never replaced
-//! silently). While a job streams the request is refused before anything is generated: it
+//! silently); a generated program nobody edited is replaced without asking. While a job streams the request is refused before anything is generated: it
 //! would swap the program under the running job, like File > Open. The refusal is shown on
 //! the pane that asked. A delivered Generate G-Code, Frame or CAM Preview then brings the
 //! visualizer to the front.
@@ -439,7 +439,14 @@ impl GcodeKitApp {
             self.drop_handoff(handoff, message);
             return;
         }
-        if self.editor.borrow().buffer().is_dirty() {
+        let asks = {
+            let editor = self.editor.borrow();
+            let buffer = editor.buffer();
+            // A generated program nobody edited is replaced without asking: regenerating
+            // after a design change must not ask about the previous program.
+            buffer.is_dirty() && !buffer.is_unedited_generated()
+        };
+        if asks {
             self.flows.editor_prompt = Some(EditorNext::ToEditor(handoff));
             self.dialogs.confirm(ConfirmRequest::UnsavedGcode);
         } else {
