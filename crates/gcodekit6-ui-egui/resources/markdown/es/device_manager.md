@@ -43,7 +43,7 @@ Habilite las funciones que afectan a la interfaz de usuario y las trayectorias d
 - **Tiene husillo** -> habilita los campos de potencia del husillo y velocidad máxima del husillo
 - **Tiene láser** -> habilita los campos de potencia del láser
 - Compatibilidad con refrigerante (si su controlador/máquina lo utiliza)
-- **Desplazamiento** -> **Paso de desplazamiento** y **Avance de desplazamiento**: el paso y el avance con los que empieza Control de la máquina para esta máquina (por defecto 1 mm y 1000 mm/min)
+- **Desplazamiento** -> **Paso de desplazamiento** y **Avance de desplazamiento**: el paso y el avance con los que empieza Control de la máquina para esta máquina (por defecto 1 mm y 1000 mm/min). Los valores de la antigua página Preferencias > Máquina se copian una vez en el perfil activo, solo donde aún tiene los valores por defecto
 
 ## Consejos para el flujo de trabajo
 - Mantenga un perfil marcado como **Activo** como su máquina predeterminada.

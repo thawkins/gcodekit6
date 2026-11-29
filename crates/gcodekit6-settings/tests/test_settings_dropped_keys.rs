@@ -2,7 +2,7 @@
 //! read were dropped, and a settings file that still carries them must keep loading,
 //! with every remaining value intact. The same holds for the Preferences > Machine page's
 //! keys (`jog_increment`, `jog_feed_rate`, `x_limit`..`z_limit`), dropped when the page was
-//! removed: those values are the device profile's now.
+//! removed: those values move into the device profile once (see test_settings_legacy_jog).
 //!
 //! Every test works in a directory of its own under `target/temp`.
 

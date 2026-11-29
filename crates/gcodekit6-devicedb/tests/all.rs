@@ -17,5 +17,7 @@ pub fn global_env_lock() -> std::sync::MutexGuard<'static, ()> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+#[path = "test_legacy_jog.rs"]
+mod test_legacy_jog;
 #[path = "ui_integration_tests.rs"]
 mod ui_integration_tests;

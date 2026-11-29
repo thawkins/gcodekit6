@@ -441,6 +441,22 @@ impl DeviceManagerWindow {
         }
     }
 
+    /// Saves `profile`, changed outside this page, and reports the active profile changed
+    /// ([`Self::take_changed`]).
+    ///
+    /// # Arguments
+    /// * `profile` - The profile to save.
+    /// * `tr` - Translator for a failure notice.
+    pub fn save_changed(&mut self, profile: DeviceProfile, tr: &Translator) {
+        let Some(store) = &self.store else {
+            return;
+        };
+        match store.save_profile(profile) {
+            Ok(()) => self.changed = true,
+            Err(error) => self.failed(&error, tr),
+        }
+    }
+
     /// Fills the open form from the settings the controller reported (Sync from Device).
     ///
     /// # Arguments

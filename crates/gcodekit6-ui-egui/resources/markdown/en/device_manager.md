@@ -43,7 +43,7 @@ Enable features that affect UI and toolpaths:
 - **Has Spindle** -> enables spindle power + max spindle speed fields
 - **Has Laser** -> enables laser power fields
 - Coolant support (if your controller/machine uses it)
-- **Jogging** -> **Jog Step** and **Jog Feed Rate**: the step and feed Machine Control starts with for this machine (defaults 1 mm and 1000 mm/min)
+- **Jogging** -> **Jog Step** and **Jog Feed Rate**: the step and feed Machine Control starts with for this machine (defaults 1 mm and 1000 mm/min). Values from the old Preferences > Machine page are copied once into the active profile, only where it still holds the defaults
 
 ## Workflow tips
 - Keep one profile marked **Active** as your default machine.

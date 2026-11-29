@@ -359,6 +359,9 @@ pub struct GcodeKitApp {
     /// The profile chosen in the startup "Choose a device profile" prompt while it is up
     /// (it is shown once, when no profile was active at startup).
     profile_prompt: Option<String>,
+    /// Whether the old Preferences > Machine jog values were checked this run
+    /// ([`GcodeKitApp::move_legacy_jog`]).
+    legacy_jog_checked: bool,
     /// The last command dispatched.
     last_dispatched: Option<Command>,
     /// The prompts and dialogs in flight: quit, editor save and prompt, design steps.
@@ -518,6 +521,7 @@ impl GcodeKitApp {
             settings_notice,
             managers,
             profile_prompt,
+            legacy_jog_checked: false,
             last_dispatched: None,
             flows: Flows::default(),
             editor,

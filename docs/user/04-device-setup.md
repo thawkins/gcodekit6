@@ -90,6 +90,11 @@ greater than 0. Making a profile active, or saving new jog values in the active 
 Machine Control these values; a step or feed you pick in Machine Control is kept otherwise.
 Without an active profile, Machine Control uses a new profile's defaults.
 
+Older versions kept the jog step, jog feed and X/Y/Z travel on a Preferences > Machine page.
+On the first start after upgrading, those values are copied once into the active profile (the
+one you choose, if the app asks), but only into fields that still hold the defaults above; an
+old travel becomes min 0, max travel.
+
 ## Number of Axes
 
 Set the number of axes your machine has in the **No of Axes** field on the **Capabilities**
