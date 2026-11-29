@@ -47,11 +47,7 @@ fn editor_text(h: &Harness<'static, GcodeKitApp>) -> String {
 fn test_cam_pane_replaces_the_placeholder_and_shows_the_picker() {
     let (h, _script) = cam_app(default_state());
     assert!(h.state().workspace().is_drawn(PaneId::CamTools));
-    assert!(h.query_by_label("Select a tool").is_some());
-    assert!(
-        h.query_by_label("Choose a tool from the list to see details.")
-            .is_some()
-    );
+    assert!(h.query_by_label("Drill Press").is_some());
     assert_eq!(h.state().cam_tools().borrow().open_tool(), None);
 }
 
@@ -183,4 +179,36 @@ fn test_cam_pane_keeps_machine_events_while_busy() {
     assert_eq!(shared.waiting_events(), 1);
     shared.machine_events(&[], &tr);
     assert_eq!(shared.waiting_events(), 0);
+}
+
+/// A click on a tool in the picker's list opens its page at once; there is no Open button.
+#[test]
+fn test_cam_picker_click_opens_the_tool() {
+    use gcodekit6_ui_egui::panes::cam_tools::CamTool;
+    let (mut h, _script) = cam_app(default_state());
+    assert!(
+        h.query_by_label("Open").is_none(),
+        "the picker has no Open button"
+    );
+    h.get_by_label("Drill Press").click();
+    frames(&mut h, 2);
+    assert_eq!(
+        h.state().cam_tools().borrow().open_tool(),
+        Some(CamTool::DrillPress)
+    );
+}
+
+/// The keyboard opens a tool too: focus its row and press Enter.
+#[test]
+fn test_cam_picker_enter_opens_the_focused_tool() {
+    use gcodekit6_ui_egui::panes::cam_tools::CamTool;
+    let (mut h, _script) = cam_app(default_state());
+    h.get_by_label("Probe Tools").focus();
+    frames(&mut h, 1);
+    h.key_press(egui::Key::Enter);
+    frames(&mut h, 2);
+    assert_eq!(
+        h.state().cam_tools().borrow().open_tool(),
+        Some(CamTool::ProbeRoutines)
+    );
 }

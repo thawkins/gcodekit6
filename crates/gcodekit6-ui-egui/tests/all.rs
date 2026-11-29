@@ -92,6 +92,8 @@ mod test_designer_gallery;
 mod test_designer_import;
 #[path = "test_designer_layers.rs"]
 mod test_designer_layers;
+#[path = "test_designer_new_file.rs"]
+mod test_designer_new_file;
 #[path = "test_designer_page_layout.rs"]
 mod test_designer_page_layout;
 #[path = "test_designer_preview_cam_dispatch.rs"]
@@ -180,6 +182,8 @@ mod test_motion_keys_typing;
 mod test_panel_visibility;
 #[path = "test_quit.rs"]
 mod test_quit;
+#[path = "test_quit_prompt_in_window.rs"]
+mod test_quit_prompt_in_window;
 #[path = "test_settings_shortcuts.rs"]
 mod test_settings_shortcuts;
 #[path = "test_settings_window.rs"]

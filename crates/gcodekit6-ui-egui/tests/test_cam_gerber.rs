@@ -74,8 +74,6 @@ fn custom() -> GerberParams {
 fn open_gerber() -> (Harness<'static, GcodeKitApp>, Shared) {
     let (mut h, script) = cam_app(default_state());
     h.get_by_label("Gerber to G-Code").click();
-    frames(&mut h, 1);
-    h.get_by_label("Open").click();
     frames(&mut h, 2);
     assert_eq!(
         h.state().cam_tools().borrow().open_tool(),

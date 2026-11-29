@@ -4,7 +4,7 @@ GCodeKit6 includes a suite of specialized CAM tools for generating G-code direct
 
 ## Using CAM Tools
 
-1. Open the **CAM Tools** page, pick a tool from the list and click **Open**
+1. Open the **CAM Tools** page and click a tool in the list (or Tab to it and press Enter) to open its page
 2. Configure the parameters for your project
 3. Click **Generate** to show the program on the page
 4. Click **Send to Editor** to replace the editor's program with it, or **Preview** to do that and show it in the visualizer

@@ -212,7 +212,7 @@ impl CamToolsPane {
     }
 
     /// Draws the picker: the page title, search and category, then the
-    /// boxed list of tools (icon, title, description) beside the chosen tool's details.
+    /// boxed list of tools (icon, title, description).
     pub(super) fn show_picker(&mut self, ui: &mut egui::Ui, tr: &Translator) {
         crate::theme::title(
             ui,
@@ -243,46 +243,19 @@ impl CamToolsPane {
         });
         ui.add_space(12.0);
         let listed = self.listed_tools(tr);
-        // The list starts at 45% of the width.
+        // The list takes 45% of the width, keeping its captions short enough to read.
         let list_width = (ui.available_width() * 0.45).max(320.0);
-        ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                ui.set_width(list_width);
-                egui::ScrollArea::vertical()
-                    .id_salt("cam-tool-list")
-                    .auto_shrink([false, true])
-                    .show(ui, |ui| self.tool_list(ui, tr, &listed));
-            });
-            ui.add_space(12.0);
-            ui.vertical(|ui| {
-                ui.add_space(12.0);
-                match self.selected.filter(|tool| listed.contains(tool)) {
-                    Some(tool) => {
-                        crate::theme::title(ui, &tr.tr(tool.title_msgid()), crate::theme::TITLE_2);
-                        ui.add_space(6.0);
-                        ui.label(tr.tr(tool.description_msgid()));
-                        ui.add_space(6.0);
-                        if ui
-                            .add(crate::theme::primary_button(tr.tr("Open")))
-                            .clicked()
-                        {
-                            self.open = Some(tool);
-                        }
-                    }
-                    None => {
-                        crate::theme::title(ui, &tr.tr("Select a tool"), crate::theme::TITLE_2);
-                        ui.add_space(6.0);
-                        ui.label(tr.tr("Choose a tool from the list to see details."));
-                        ui.add_space(6.0);
-                        ui.add_enabled(false, crate::theme::primary_button(tr.tr("Open")));
-                    }
-                }
-            });
+        ui.vertical(|ui| {
+            ui.set_width(list_width);
+            egui::ScrollArea::vertical()
+                .id_salt("cam-tool-list")
+                .auto_shrink([false, true])
+                .show(ui, |ui| self.tool_list(ui, tr, &listed));
         });
     }
 
-    /// The boxed list of `listed` tools: one row each, separated by lines, the chosen one
-    /// highlighted. A click chooses a tool, a double click opens it.
+    /// The boxed list of `listed` tools: one row each, separated by lines. A click, or
+    /// Enter or Space on the focused row, opens the tool's page.
     fn tool_list(&mut self, ui: &mut egui::Ui, tr: &Translator, listed: &[CamTool]) {
         crate::theme::group_frame(ui)
             .inner_margin(egui::Margin::same(0))
@@ -295,12 +268,7 @@ impl CamToolsPane {
                         ui.painter()
                             .hline(x, y, ui.visuals().widgets.noninteractive.bg_stroke);
                     }
-                    let chosen = self.selected == Some(*tool);
-                    let response = tool_row(ui, tr, *tool, chosen);
-                    if response.clicked() {
-                        self.selected = Some(*tool);
-                    }
-                    if response.double_clicked() {
+                    if tool_row(ui, tr, *tool).clicked() {
                         self.open = Some(*tool);
                     }
                 }
@@ -319,42 +287,42 @@ pub const CAPTION_SIZE: f32 = 12.0;
 
 /// One row of the tool list: icon, bold title and the description under it, the row as
 /// tall as its wrapped text. The title is the row's accessible name and the description
-/// its hint.
-fn tool_row(ui: &mut egui::Ui, tr: &Translator, tool: CamTool, chosen: bool) -> egui::Response {
+/// its hint. The focused row is highlighted so the keyboard can find it.
+fn tool_row(ui: &mut egui::Ui, tr: &Translator, tool: CamTool) -> egui::Response {
     let title = tr.tr(tool.title_msgid()).into_owned();
     let description = tr.tr(tool.description_msgid()).into_owned();
     let visuals = ui.visuals().clone();
-    let text_color = if chosen {
-        visuals.selection.stroke.color
-    } else {
-        visuals.strong_text_color()
-    };
-    let weak = if chosen {
-        text_color
-    } else {
-        visuals.weak_text_color()
-    };
     let width = ui.available_width();
     let text_left = ROW_MARGIN.x + ROW_ICON + ROW_MARGIN.x;
     let wrap = (width - text_left - ROW_MARGIN.x).max(40.0);
     let title_font = egui::TextStyle::Body.resolve(ui.style());
-    let title_galley = ui
-        .painter()
-        .layout(title.clone(), title_font, text_color, wrap);
+    let title_galley =
+        ui.painter()
+            .layout(title.clone(), title_font, egui::Color32::PLACEHOLDER, wrap);
     let caption = egui::FontId::proportional(CAPTION_SIZE);
-    let description_galley = ui
-        .painter()
-        .layout(description.clone(), caption, weak, wrap);
+    let description_galley = ui.painter().layout(
+        description.clone(),
+        caption,
+        egui::Color32::PLACEHOLDER,
+        wrap,
+    );
     let text_height = title_galley.size().y + ROW_GAP + description_galley.size().y;
     let height = 2.0 * ROW_MARGIN.y + text_height.max(ROW_ICON);
     let (rect, response) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::click());
     response.widget_info(|| {
-        let mut info = egui::WidgetInfo::selected(egui::Role::Button, true, chosen, &title);
+        let mut info = egui::WidgetInfo::labeled(egui::Role::Button, true, &title);
         info.hint_text = Some(description.clone());
         info
     });
+    let focused = response.has_focus();
+    let (text_color, weak) = if focused {
+        let color = visuals.selection.stroke.color;
+        (color, color)
+    } else {
+        (visuals.strong_text_color(), visuals.weak_text_color())
+    };
     if ui.is_rect_visible(rect) {
-        if chosen {
+        if focused {
             ui.painter()
                 .rect_filled(rect, 0.0, visuals.selection.bg_fill);
         } else if response.hovered() {

@@ -175,9 +175,10 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Ctx<'_>) {
             "%",
             custom && pocket,
         );
+        ui.label("");
         ui.add_enabled(
             custom && pocket,
-            egui::Label::new(egui::RichText::new(tr.tr(RASTER_HINT)).weak()),
+            egui::Label::new(egui::RichText::new(tr.tr(RASTER_HINT)).weak()).wrap(),
         );
         ui.end_row();
     });

@@ -30,6 +30,9 @@ pub struct EditorBuffer {
     /// The text was replaced as a whole (a file opened, the editor cleared, a program
     /// generated): the text field's undo history belongs to the old text and must go.
     new_content: bool,
+    /// The [`EditorBuffer::generation`] a generated program was put in at; still equal while
+    /// nobody edited it.
+    generated_at: Option<u64>,
 }
 
 impl Default for EditorBuffer {
@@ -42,6 +45,7 @@ impl Default for EditorBuffer {
             current_line: 0,
             generation: 0,
             new_content: false,
+            generated_at: None,
         }
     }
 }
@@ -127,6 +131,14 @@ impl EditorBuffer {
         self.path = None;
         self.new_content = true;
         self.mark_edited();
+        self.generated_at = Some(self.generation);
+    }
+
+    /// Whether the text is a generated program nobody edited since
+    /// ([`EditorBuffer::replace_with_generated`]): it is unsaved, but a newer program from
+    /// the design can replace it without asking, since nothing typed would be lost.
+    pub fn is_unedited_generated(&self) -> bool {
+        self.generated_at == Some(self.generation)
     }
 
     /// Whether the text was replaced as a whole since the last call (see
