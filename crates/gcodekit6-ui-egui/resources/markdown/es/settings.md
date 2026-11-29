@@ -2,11 +2,12 @@
 
 En el Menú -->> Editar/Preferencias se controla el comportamiento de la aplicación. Directorio de trabajo, Tema, etc.
 - General
-- Máquina
 - Interfaz de usuario
 - Procesamiento de archivo
 - Atajos
 - Avanzado
+
+El paso y el avance de desplazamiento y el recorrido de la máquina se configuran para cada máquina en el [Administrador de dispositivos](help:device_manager).
 
 ## Interfaz de usuario
 

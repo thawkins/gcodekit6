@@ -121,6 +121,12 @@ pub struct DeviceProfile {
     pub max_s_value: f64,
     pub max_spindle_speed_rpm: u32,
 
+    // Jogging
+    /// The jog step Machine Control starts with, in mm (linear axes).
+    pub jog_step_mm: f64,
+    /// The jog feed rate Machine Control starts with, in mm/min.
+    pub jog_feed_rate: f64,
+
     // Power
     pub cnc_spindle_watts: f64,
     pub laser_watts: f64,
@@ -212,6 +218,8 @@ impl Default for DeviceProfile {
             max_feed_rate: 1000.0,
             max_s_value: 1000.0,
             max_spindle_speed_rpm: 12000,
+            jog_step_mm: 1.0,
+            jog_feed_rate: 1000.0,
             cnc_spindle_watts: 500.0,
             laser_watts: 5.0,
             connection_type: "Serial".to_string(),

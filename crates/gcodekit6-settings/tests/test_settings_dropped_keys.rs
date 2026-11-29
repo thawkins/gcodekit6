@@ -1,6 +1,8 @@
 //! Locks audit T55 (COREBUILD-1d, owner decision D-10 a): the `Config` fields no code
 //! read were dropped, and a settings file that still carries them must keep loading,
-//! with every remaining value intact.
+//! with every remaining value intact. The same holds for the Preferences > Machine page's
+//! keys (`jog_increment`, `jog_feed_rate`, `x_limit`..`z_limit`), dropped when the page was
+//! removed: those values are the device profile's now.
 //!
 //! Every test works in a directory of its own under `target/temp`.
 
@@ -35,7 +37,12 @@ recent_files_count = 10
 max_line_length = 128
 
 [machine]
+jog_increment = 2.5
+jog_feed_rate = 1500.0
 x_limit = 420.0
+y_limit = 300.0
+z_limit = 90.0
+a_limit = 270.0
 default_unit = "mm"
 
 [machine.homing_direction]
@@ -81,7 +88,7 @@ fn assert_kept(config: &Config) {
     assert_eq!(config.ui.language, "de");
     assert_eq!(config.ui.tools_manager_search, "endmill");
     assert_eq!(config.file_processing.max_line_length, 128);
-    assert_eq!(config.machine.x_limit, 420.0);
+    assert_eq!(config.machine.a_limit, 270.0);
 }
 
 #[test]
@@ -118,11 +125,13 @@ fn test_legacy_config_json_with_dropped_keys_loads() {
         "last_opened_path",
         "steps_per_degree",
         "setter_plate_z",
+        "jog_increment",
+        "jog_feed_rate",
+        "x_limit",
     ] {
         assert!(text.contains(key), "fixture still carries {key}");
     }
 
     let config = Config::load_from_file(&fixture).expect("legacy config.json loads");
     assert_eq!(config.ui.language, "fr");
-    assert_eq!(config.machine.x_limit, 420.0);
 }

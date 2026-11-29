@@ -3059,19 +3059,22 @@ msgstr ""
 msgid "Imperial"
 msgstr ""
 
-msgid "Jog Step Size (Linear)"
+msgid "Jogging"
 msgstr ""
 
-msgid "Jog Feed Rate"
+msgid "Jog Step:"
 msgstr ""
 
-msgid "X Axis Limit"
+msgid "Jog Feed Rate:"
 msgstr ""
 
-msgid "Y Axis Limit"
+msgid "Invalid Jog Step"
 msgstr ""
 
-msgid "Z Axis Limit"
+msgid "Invalid Jog Feed Rate"
+msgstr ""
+
+msgid "Enter a number greater than 0"
 msgstr ""
 
 msgid "Light"

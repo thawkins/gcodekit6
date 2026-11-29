@@ -2,7 +2,7 @@
 
 ## Overview
 
-Open **Edit > Preferences**. The window has six pages: General, Machine, User Interface, File Processing, Shortcuts and Advanced. **Apply** saves the changes and closes the window; **Cancel** drops them. A Language or "Use system title bar" change takes effect after a restart.
+Open **Edit > Preferences**. The window has five pages: General, User Interface, File Processing, Shortcuts and Advanced. The jog step, jog feed rate and machine travel are set per machine in the device profile (see [Device Setup](04-device-setup.md#dimensions-and-jogging)). **Apply** saves the changes and closes the window; **Cancel** drops them. A Language or "Use system title bar" change takes effect after a restart.
 
 ## General
 
@@ -11,14 +11,6 @@ Open **Edit > Preferences**. The window has six pages: General, Machine, User In
 | **Measurement System** | Metric or Imperial for all displays |
 | **Feed Rate Units** | The units feed rates are shown in |
 | **Default Directory** | The folder file dialogs start in |
-
-## Machine
-
-| Setting | Description |
-|---------|-------------|
-| **Jog Step Size (Linear)** | Default jog step, mm |
-| **Jog Feed Rate** | Jog speed, mm/min |
-| **X Axis Limit**, **Y Axis Limit**, **Z Axis Limit** | Machine travel, mm |
 
 ## User Interface
 

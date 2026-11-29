@@ -23,7 +23,7 @@ Si tiene problemas de conexión:
 ## Movimientos en manual
 - Utilice el panel de control en pantalla.
 - Utilice el control manual con teclado (si está habilitado) para un posicionamiento rápido.
-- Configure **Paso** y **Avance de jog:** para controlar el movimiento.
+- Configure **Paso** y **Avance de jog:** para controlar el movimiento. Empiezan con el paso y el avance de desplazamiento del perfil de dispositivo activo ([Administrador de dispositivos](help:device_manager)).
 
 ---
 ## Ir a origen / Desbloquear / Reiniciar

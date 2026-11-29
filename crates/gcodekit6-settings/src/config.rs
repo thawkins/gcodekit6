@@ -7,7 +7,7 @@
 //! - Connection settings (ports, timeouts, protocols)
 //! - UI preferences (theme, layout, fonts)
 //! - File processing defaults (preprocessors, arc settings)
-//! - Machine preferences (limits, jog settings)
+//! - Machine preferences (rotary jog and limits, axis inversion)
 //! - Firmware-specific settings
 
 pub use gcodekit6_core::units::{FeedRateUnits, MeasurementSystem};
@@ -286,22 +286,15 @@ impl Default for FileProcessingSettings {
     }
 }
 
-/// Machine preference settings
+/// Machine preference settings: the rotary jog and limits and the axis inversion, kept in
+/// the settings file only. The linear jog step and feed and the X/Y/Z travel are the active
+/// device profile's; the `jog_increment`, `jog_feed_rate` and `x_limit`..`z_limit` keys of
+/// older files are ignored.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MachineSettings {
-    /// Default jog increment in mm (linear axes)
-    pub jog_increment: f64,
     /// Default jog increment in degrees (rotary axes)
     pub jog_increment_rotary: f64,
-    /// Default jog feed rate in units/min
-    pub jog_feed_rate: f64,
-    /// Machine X limit (max)
-    pub x_limit: f64,
-    /// Machine Y limit (max)
-    pub y_limit: f64,
-    /// Machine Z limit (max)
-    pub z_limit: f64,
     /// Machine A limit (max degrees)
     pub a_limit: f64,
     /// Machine B limit (max degrees)
@@ -330,12 +323,7 @@ impl Default for MachineSettings {
         rotary_cal.insert("C".to_string(), 0.0);
 
         Self {
-            jog_increment: 1.0,
             jog_increment_rotary: 1.0,
-            jog_feed_rate: 1000.0,
-            x_limit: 200.0,
-            y_limit: 200.0,
-            z_limit: 100.0,
             a_limit: 360.0,
             b_limit: 360.0,
             c_limit: 360.0,
@@ -408,16 +396,6 @@ impl Config {
 
         if self.file_processing.max_line_length == 0 {
             return Err(Error::other("Max line length must be > 0".to_string()));
-        }
-
-        // Validate machine settings
-        if self.machine.jog_feed_rate <= 0.0 {
-            return Err(Error::other("Jog feed rate must be > 0".to_string()));
-        }
-
-        if self.machine.x_limit <= 0.0 || self.machine.y_limit <= 0.0 || self.machine.z_limit <= 0.0
-        {
-            return Err(Error::other("Machine limits must be > 0".to_string()));
         }
 
         // Validate rotary axis limits (can be 0 if axis is not used)

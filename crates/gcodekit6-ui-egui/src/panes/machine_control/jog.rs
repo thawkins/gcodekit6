@@ -3,7 +3,8 @@
 //!
 //! Every jog runs in the direction `axis_direction_invert` (in the `[machine]` section of
 //! the settings file, `config.toml`; no Preferences row edits it) gives the axis
-//! ([`JogPanel::set_inverted`]). Step and feed are mm and mm/min
+//! ([`JogPanel::set_inverted`]). Step, feed and X/Y/Z travel start from the active device
+//! profile's ([`JogPanel::set_profile`]). Step and feed are mm and mm/min
 //! internally and shown, and typed, in the user's measurement system and feed units; the `$J`
 //! line is always G21 (mm).
 //!
@@ -61,7 +62,7 @@ pub(super) const MSGIDS: &[&str] = &[
 const CONTINUOUS_NOT_ON_REPETIER: &str =
     n_!("Continuous jog needs GRBL's jog cancel; Repetier firmware has none.");
 
-/// Default step, feed and travel, as `MachineSettings` defaults them.
+/// Default step, feed and travel, as `DeviceProfile` defaults them.
 const DEFAULT_STEP_MM: f64 = 1.0;
 const DEFAULT_FEED_MM_MIN: f64 = 1000.0;
 const DEFAULT_TRAVEL_MM: [f64; 3] = [200.0, 200.0, 100.0];
@@ -181,7 +182,8 @@ use gcodekit6_core::units::feed_rate_to_mm_per_min as feed_from_display;
 pub(super) struct JogPanel {
     step_mm: f64,
     feed_mm_min: f64,
-    /// Configured X, Y, Z travel in mm, used until the controller reports `$130`-`$132`.
+    /// The active device profile's X, Y, Z travel in mm, used until the controller reports
+    /// `$130`-`$132`.
     travel_mm: [f64; 3],
     units: MeasurementSystem,
     feed_units: FeedRateUnits,
@@ -266,11 +268,6 @@ impl JogPanel {
         self.inverted = inverted;
     }
 
-    /// The axes [`JogPanel::set_inverted`] reversed.
-    pub(super) fn inverted(&self) -> [bool; 6] {
-        self.inverted
-    }
-
     /// The signed jog distance for `axis` moved `distance_mm` in the direction the user
     /// asked for: negated when the settings file inverts the axis.
     pub(super) fn directed(&self, axis: Axis, distance_mm: f64) -> f64 {
@@ -281,23 +278,19 @@ impl JogPanel {
         }
     }
 
-    /// Sets the units the step and feed are shown and typed in, and the configured travel.
-    pub(super) fn configure(
-        &mut self,
-        units: MeasurementSystem,
-        feed_units: FeedRateUnits,
-        travel_mm: [f64; 3],
-    ) {
+    /// Sets the units the step and feed are shown and typed in.
+    pub(super) fn configure(&mut self, units: MeasurementSystem, feed_units: FeedRateUnits) {
         self.units = units;
         self.feed_units = feed_units;
-        let current = self.travel_mm;
-        self.travel_mm = [0, 1, 2].map(|i| {
-            if travel_mm[i] > 0.0 {
-                travel_mm[i]
-            } else {
-                current[i]
-            }
-        });
+    }
+
+    /// Takes the active device profile's jog step, jog feed and X, Y, Z travel; values that
+    /// are not positive fall back to the defaults, as in [`JogPanel::new`].
+    pub(super) fn set_profile(&mut self, step_mm: f64, feed_mm_min: f64, travel_mm: [f64; 3]) {
+        let profile = Self::new(step_mm, feed_mm_min, travel_mm);
+        self.step_mm = profile.step_mm;
+        self.feed_mm_min = profile.feed_mm_min;
+        self.travel_mm = profile.travel_mm;
     }
 
     /// Starts a frame of the jog buttons: no hold button drawn yet.

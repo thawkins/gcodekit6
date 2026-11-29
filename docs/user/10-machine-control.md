@@ -58,6 +58,11 @@ the presets is kept and shown as its own entry in the list.
 ### Jog Feed Rate
 Set the feed rate for jog moves. The rate is in mm/min (or in/min when in imperial mode).
 
+The step and feed rate start from the active device profile's **Jog Step** and **Jog Feed
+Rate** (Device Manager, **Capabilities** tab). A continuous jog moves at most the travel left
+on the axis: the profile's **Dimensions** (max - min) until the controller reports
+`$130`-`$132`. See [Device Setup](04-device-setup.md#dimensions-and-jogging).
+
 ### Safety
 - Jog commands are blocked when the machine is in **Alarm** state
 - Jog commands are blocked while a **program is running**

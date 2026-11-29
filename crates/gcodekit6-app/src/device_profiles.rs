@@ -179,6 +179,10 @@ pub struct ProfileForm {
     pub max_spindle_speed_rpm: String,
     /// Laser power in W.
     pub laser_watts: String,
+    /// The jog step Machine Control starts with.
+    pub jog_step: String,
+    /// The jog feed rate Machine Control starts with.
+    pub jog_feed_rate: String,
 }
 
 /// Rounds `value` to two decimals, as a length is stored.
@@ -244,6 +248,8 @@ impl ProfileForm {
             spindle_watts: format!("{:.0}", profile.cnc_spindle_watts),
             max_spindle_speed_rpm: profile.max_spindle_speed_rpm.to_string(),
             laser_watts: format!("{:.0}", profile.laser_watts),
+            jog_step: len(profile.jog_step_mm),
+            jog_feed_rate: format_feed_rate(profile.jog_feed_rate, feed_units),
         }
     }
 
@@ -256,8 +262,9 @@ impl ProfileForm {
     /// Checks the form and writes it into a copy of `base` (which keeps its id, rotary
     /// axes and stored settings), with the Device Manager's rules: lengths rounded to
     /// 0.01 mm and reversed limits swapped, 1 to 6 axes, spindle and laser values checked
-    /// only when present (saved as 0 otherwise), a network connection needs a host without
-    /// spaces, and an unsupported controller is refused.
+    /// only when present (saved as 0 otherwise), the jog step and jog feed rate above 0, a
+    /// network connection needs a host without spaces, and an unsupported controller is
+    /// refused.
     ///
     /// # Arguments
     /// * `base` - The stored profile.
@@ -377,6 +384,15 @@ impl ProfileForm {
         } else {
             0.0
         };
+        let positive = |value: Result<f64, String>, title: &'static str| match value {
+            Ok(v) if v.is_finite() && v > 0.0 => Ok(round2(v)),
+            Ok(_) | Err(_) => Err(FormError::new(title, n_!("Enter a number greater than 0"))),
+        };
+        p.jog_step_mm = positive(parse_length(&self.jog_step, units), n_!("Invalid Jog Step"))?;
+        p.jog_feed_rate = positive(
+            parse_feed_rate(&self.jog_feed_rate, feed_units),
+            n_!("Invalid Jog Feed Rate"),
+        )?;
         // Stored as whole numbers.
         p.max_feed_rate = feed.round();
         p.max_s_value = f64::from(max_s).round();
@@ -665,6 +681,9 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Max spindle speed must be an integer (RPM)"),
         n_!("Invalid Laser Power"),
         n_!("Laser power must be a number (W)"),
+        n_!("Invalid Jog Step"),
+        n_!("Invalid Jog Feed Rate"),
+        n_!("Enter a number greater than 0"),
         n_!("Unsupported controller"),
         n_!("The selected controller '{}' is not supported yet. \
              Please choose a supported one and try again."),

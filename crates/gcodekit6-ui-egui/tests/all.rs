@@ -146,6 +146,8 @@ mod test_library_notice;
 mod test_machine_control_layout;
 #[path = "test_machine_jog.rs"]
 mod test_machine_jog;
+#[path = "test_machine_jog_profile.rs"]
+mod test_machine_jog_profile;
 #[path = "test_machine_keyboard_jog.rs"]
 mod test_machine_keyboard_jog;
 #[path = "test_machine_limits_buffer.rs"]

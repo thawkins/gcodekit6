@@ -70,6 +70,19 @@ automatically. The app makes up to 10 attempts, waiting 1 s before the first, 2 
 second and 5 s before each later one. A program that was streaming is stopped and is not
 resumed after the reconnect.
 
+## Dimensions and Jogging
+
+The **Dimensions** tab holds the machine's X, Y and Z travel (min and max). Machine Control
+uses each axis's travel (max - min) for the continuous-jog limit and the **Machine Limits**
+readout until the controller reports `$130`-`$132`; the Designer and the Visualizer use the
+same limits.
+
+The **Jogging** group on the **Capabilities** tab sets the **Jog Step** and **Jog Feed Rate**
+Machine Control starts with for this machine (defaults 1 mm and 1000 mm/min). Both must be
+greater than 0. Making a profile active, or saving new jog values in the active profile, gives
+Machine Control these values; a step or feed you pick in Machine Control is kept otherwise.
+Without an active profile, Machine Control uses a new profile's defaults.
+
 ## Number of Axes
 
 Set the number of axes your machine has in the **No of Axes** field on the **Capabilities**

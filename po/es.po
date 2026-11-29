@@ -3136,20 +3136,23 @@ msgstr "Métrico"
 msgid "Imperial"
 msgstr "Imperial (pulgadas)"
 
-msgid "Jog Step Size (Linear)"
-msgstr "Paso de desplazamiento (lineal)"
+msgid "Jogging"
+msgstr "Desplazamiento"
 
-msgid "Jog Feed Rate"
-msgstr "Avance de desplazamiento"
+msgid "Jog Step:"
+msgstr "Paso de desplazamiento:"
 
-msgid "X Axis Limit"
-msgstr "Límite del eje X"
+msgid "Jog Feed Rate:"
+msgstr "Avance de desplazamiento:"
 
-msgid "Y Axis Limit"
-msgstr "Límite del eje Y"
+msgid "Invalid Jog Step"
+msgstr "Paso de desplazamiento no válido"
 
-msgid "Z Axis Limit"
-msgstr "Límite del eje Z"
+msgid "Invalid Jog Feed Rate"
+msgstr "Avance de desplazamiento no válido"
+
+msgid "Enter a number greater than 0"
+msgstr "Introduzca un número mayor que 0"
 
 msgid "Light"
 msgstr "Claro"

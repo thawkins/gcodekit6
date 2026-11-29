@@ -2,11 +2,12 @@
 
 Settings controls application behavior. Menu -->> Edit/Preferences
 - General
-- Machine
 - User Interface
 - File Processing
 - Shortcuts
 - Advanced
+
+The jog step, jog feed rate and machine travel are set per machine in the [Device Manager](help:device_manager).
 
 ## User Interface
 

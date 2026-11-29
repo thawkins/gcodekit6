@@ -3128,20 +3128,23 @@ msgstr "Métrico"
 msgid "Imperial"
 msgstr "Imperial (polegadas)"
 
-msgid "Jog Step Size (Linear)"
-msgstr "Passo de jog (linear)"
+msgid "Jogging"
+msgstr "Movimento jog"
 
-msgid "Jog Feed Rate"
-msgstr "Avanço de jog"
+msgid "Jog Step:"
+msgstr "Passo de jog:"
 
-msgid "X Axis Limit"
-msgstr "Limite do eixo X"
+msgid "Jog Feed Rate:"
+msgstr "Avanço de jog:"
 
-msgid "Y Axis Limit"
-msgstr "Limite do eixo Y"
+msgid "Invalid Jog Step"
+msgstr "Passo de jog inválido"
 
-msgid "Z Axis Limit"
-msgstr "Limite do eixo Z"
+msgid "Invalid Jog Feed Rate"
+msgstr "Avanço de jog inválido"
+
+msgid "Enter a number greater than 0"
+msgstr "Introduza um número maior que 0"
 
 msgid "Light"
 msgstr "Claro"

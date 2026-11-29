@@ -270,12 +270,6 @@ fn test_every_edited_field_persists() {
         ui.enable_stock_removal_3d = !ui.enable_stock_removal_3d;
         ui.enable_stl_import = !ui.enable_stl_import;
         ui.use_system_title_bar = !ui.use_system_title_bar;
-        let machine = &mut draft.config.machine;
-        machine.jog_increment = 2.5;
-        machine.jog_feed_rate = 1234.0;
-        machine.x_limit = 111.0;
-        machine.y_limit = 222.0;
-        machine.z_limit = 33.0;
         let file = &mut draft.config.file_processing;
         file.preserve_comments = !file.preserve_comments;
         file.arc_segment_length = 0.25;
@@ -318,11 +312,6 @@ fn test_every_edited_field_persists() {
     );
     assert_eq!(config.ui.enable_stl_import, want.ui.enable_stl_import);
     assert_eq!(config.ui.use_system_title_bar, want.ui.use_system_title_bar);
-    assert_eq!(config.machine.jog_increment, want.machine.jog_increment);
-    assert_eq!(config.machine.jog_feed_rate, want.machine.jog_feed_rate);
-    assert_eq!(config.machine.x_limit, want.machine.x_limit);
-    assert_eq!(config.machine.y_limit, want.machine.y_limit);
-    assert_eq!(config.machine.z_limit, want.machine.z_limit);
     assert_eq!(
         config.file_processing.preserve_comments,
         want.file_processing.preserve_comments

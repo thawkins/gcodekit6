@@ -13,6 +13,25 @@ All notable changes to this project are documented here. The format follows
   (Machine Control by default). This reverses owner decision D-10 (a) for `ui.startup_tab`
   only. Settings files without the key load as Machine Control, and the GTK build's page names
   (`console`, `editor`, `deviceinfo` and the rest) load as the matching page.
+- Device Manager > Capabilities > **Jogging**: **Jog Step** and **Jog Feed Rate** per device
+  profile (defaults 1 mm and 1000 mm/min, both must be above 0). Machine Control starts with
+  the active profile's values, and takes them again when another profile becomes active or the
+  active profile's jog values change.
+
+### Changed
+
+- Machine Control's continuous-jog travel and Machine Limits readout come from the active
+  device profile's X/Y/Z min/max (max - min) until the controller reports `$130`-`$132`, and
+  from a new profile's defaults without an active profile. The Designer's export limits
+  without an active profile are a new profile's defaults too.
+
+### Removed
+
+- Preferences > **Machine** page (Jog Step Size, Jog Feed Rate, X/Y/Z Axis Limit): those
+  values are per machine in the device profile now. The `jog_increment`, `jog_feed_rate` and
+  `x_limit`..`z_limit` keys of older `config.toml` / `config.json` files are ignored (not
+  migrated), and the files still load. The rotary jog step, A/B/C limits, axis inversion and
+  rotary calibration stay in the settings file as before.
 
 ### Fixed
 

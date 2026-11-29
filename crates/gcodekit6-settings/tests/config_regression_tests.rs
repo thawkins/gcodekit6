@@ -8,12 +8,12 @@ use std::path::PathBuf;
 #[test]
 fn test_config_load_partial_json_uses_defaults() {
     // An older config missing whole sections and individual fields must still load.
-    let json = r#"{ "connection": { "port": "/dev/ttyACM0" }, "machine": { "x_limit": 400.0 } }"#;
+    let json = r#"{ "connection": { "port": "/dev/ttyACM0" }, "machine": { "a_limit": 180.0 } }"#;
     let config: Config = serde_json::from_str(json).expect("partial config should load");
     assert_eq!(config.connection.port, "/dev/ttyACM0");
     assert_eq!(config.connection.baud_rate, 115200);
-    assert_eq!(config.machine.x_limit, 400.0);
-    assert_eq!(config.machine.y_limit, 200.0);
+    assert_eq!(config.machine.a_limit, 180.0);
+    assert_eq!(config.machine.b_limit, 360.0);
     config.validate().expect("defaults should validate");
 }
 

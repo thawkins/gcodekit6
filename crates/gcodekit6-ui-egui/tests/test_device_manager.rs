@@ -186,8 +186,38 @@ fn test_device_manager_gtk_file_loads_and_round_trips() {
             .and_then(|a| a.iter().find(|p| p["id"] == id).cloned())
     };
     for id in ["a-router", "b-laser"] {
-        assert_eq!(by_id(&after, id), by_id(&before, id), "{id} changed");
+        // The GTK file has no jog keys: they are saved with the defaults (Preferences >
+        // Machine's former defaults), every other key unchanged.
+        let mut saved = by_id(&after, id).expect("saved profile");
+        let fields = saved.as_object_mut().expect("profile object");
+        assert_eq!(fields.remove("jog_step_mm"), Some(serde_json::json!(1.0)));
+        assert_eq!(
+            fields.remove("jog_feed_rate"),
+            Some(serde_json::json!(1000.0))
+        );
+        assert_eq!(Some(saved), by_id(&before, id), "{id} changed");
     }
+}
+
+#[test]
+fn test_device_manager_jog_step_and_feed_saved_in_the_profile() {
+    let file = devices_file("jogging", Some(GTK_DEVICES));
+    let mut h = app_with(&file);
+    click(&mut h, "Router 4040");
+    click(&mut h, "Capabilities");
+    set_field(&mut h, "Jog Step:", "0");
+    click(&mut h, "Save");
+    assert!(notice(&h).contains("Invalid Jog Step"), "{}", notice(&h));
+    set_field(&mut h, "Jog Step:", "2.5");
+    set_field(&mut h, "Jog Feed Rate:", "1500");
+    click(&mut h, "Save");
+    assert!(notice(&h).contains("Device saved"), "{}", notice(&h));
+    let (profiles, _) = stored(&file);
+    let router = profiles
+        .iter()
+        .find(|p| p.name == "Router 4040")
+        .expect("router");
+    assert_eq!((router.jog_step_mm, router.jog_feed_rate), (2.5, 1500.0));
 }
 
 #[test]

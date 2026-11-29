@@ -36,12 +36,14 @@ Establecer los límites de recorrido de la máquina (X/Y/Z mín./máx.). Estas f
 - Superposiciones de límites del visualizador
 - Comportamientos de ajuste al dispositivo del diseñador
 - Comprobaciones de integridad de CAM
+- El límite del desplazamiento continuo y la lectura de Límites de la máquina en Control de la máquina (máx. - mín.), hasta que el controlador informa $130-$132
 
 ### Capacidades
 Habilite las funciones que afectan a la interfaz de usuario y las trayectorias de la herramienta:
 - **Tiene husillo** -> habilita los campos de potencia del husillo y velocidad máxima del husillo
 - **Tiene láser** -> habilita los campos de potencia del láser
 - Compatibilidad con refrigerante (si su controlador/máquina lo utiliza)
+- **Desplazamiento** -> **Paso de desplazamiento** y **Avance de desplazamiento**: el paso y el avance con los que empieza Control de la máquina para esta máquina (por defecto 1 mm y 1000 mm/min)
 
 ## Consejos para el flujo de trabajo
 - Mantenga un perfil marcado como **Activo** como su máquina predeterminada.

@@ -266,7 +266,7 @@ fn form(ui: &mut egui::Ui, edit: &mut Edit, tr: &Translator) {
             Tab::General => manager_ui::form_group(ui, None, |ui| general(ui, f, tr)),
             Tab::Connection => manager_ui::form_group(ui, None, |ui| connection(ui, f, tr)),
             Tab::Dimensions => manager_ui::form_group(ui, None, |ui| dimensions(ui, f, unit, tr)),
-            Tab::Capabilities => capabilities(ui, f, &feed_unit, tr),
+            Tab::Capabilities => capabilities(ui, f, unit, &feed_unit, tr),
         });
 }
 
@@ -371,7 +371,13 @@ fn dimensions(ui: &mut egui::Ui, f: &mut ProfileForm, unit: &str, tr: &Translato
         });
 }
 
-fn capabilities(ui: &mut egui::Ui, f: &mut ProfileForm, feed_unit: &str, tr: &Translator) {
+fn capabilities(
+    ui: &mut egui::Ui,
+    f: &mut ProfileForm,
+    unit: &str,
+    feed_unit: &str,
+    tr: &Translator,
+) {
     manager_ui::form_group(ui, Some(&tr.tr(n_!("Limits"))), |ui| {
         let width = unit_field_width(ui);
         egui::Grid::new("gcodekit6-device-limits")
@@ -387,6 +393,25 @@ fn capabilities(ui: &mut egui::Ui, f: &mut ProfileForm, feed_unit: &str, tr: &Tr
                 );
                 ui.end_row();
                 field(ui, &tr.tr(n_!("Max S-Value:")), &mut f.max_s_value, true);
+                ui.end_row();
+            });
+    });
+    // Where Machine Control's jog step and feed start for this machine.
+    manager_ui::form_group(ui, Some(&tr.tr(n_!("Jogging"))), |ui| {
+        let width = unit_field_width(ui);
+        egui::Grid::new("gcodekit6-device-jogging")
+            .num_columns(3)
+            .spacing([12.0, 8.0])
+            .show(ui, |ui| {
+                unit_field(ui, &tr.tr(n_!("Jog Step:")), &mut f.jog_step, unit, width);
+                ui.end_row();
+                unit_field(
+                    ui,
+                    &tr.tr(n_!("Jog Feed Rate:")),
+                    &mut f.jog_feed_rate,
+                    feed_unit,
+                    width,
+                );
                 ui.end_row();
             });
     });
