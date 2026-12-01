@@ -159,7 +159,12 @@ fn title_bar(
                     }
                 }
                 ui.add_space(8.0);
-                ui.label("GCodeKit");
+                // The app name, set apart from the menus beside it: bold, accent colour.
+                ui.label(
+                    egui::RichText::new("GCodeKit")
+                        .strong()
+                        .color(ui.visuals().selection.bg_fill),
+                );
                 if let Some(menu) = menu {
                     ui.add_space(8.0);
                     let trailing = captions.map_or(0.0, |c| {

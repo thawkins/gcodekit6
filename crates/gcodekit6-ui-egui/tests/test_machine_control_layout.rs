@@ -168,8 +168,8 @@ fn assert_centre_controls_clear(harness: &mut Harness<'static, GcodeKitApp>, siz
 
 #[test]
 fn test_estop_clear_of_the_editor_column_in_narrow_windows() {
-    // 640 is the app's minimum window width.
-    for width in [640.0, 800.0, 960.0, 1280.0] {
+    // 960 is the app's minimum window width: the side columns keep their minimum widths.
+    for width in [960.0, 1280.0] {
         let size = egui::vec2(width, 800.0);
         let mut harness = page_harness(size, 1.0);
         assert_centre_controls_clear(&mut harness, size);

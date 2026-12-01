@@ -8,7 +8,7 @@ The G-Code Editor provides a full-featured text editor for viewing and modifying
 
 - **File → Open** or **Ctrl+O** to open a G-code file
 - The file dialog lists `.gcode`, `.nc`, `.gc` and `.tap` files
-- Large files (more than 50,000 lines) open read-only to stay fast; tick **Edit anyway** to edit them
+- Files of any size open editable; only the lines in view are drawn, so typing stays instant even in a file of a million lines
 
 ## Syntax Highlighting
 

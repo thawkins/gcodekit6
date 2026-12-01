@@ -41,7 +41,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the crate dependency graph and data f
 - **Home and Unlock**: `$H` homing cycle and `$X` alarm unlock
 - **E-STOP**: the status bar eStop button sends a soft reset
 - **Real-time overrides**: feed, rapid and spindle
-- **G-code editor in Machine Control**: open, edit and stream a file from the same page, with the console beside it
+- **G-code editor in Machine Control**: open, edit and stream a file from the same page, with the console beside it; typing stays instant in files of any size
 - **Streaming**: GRBL character-counting flow control, Repetier numbered and checksummed lines, progress bar, Pause (feed hold), Resume and Stop
 
 ### Device Management

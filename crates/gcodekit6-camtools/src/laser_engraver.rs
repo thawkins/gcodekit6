@@ -582,9 +582,10 @@ impl BitmapImageEngraver {
     /// Emit every raster line of `image` along the configured scan direction.
     ///
     /// Horizontal lines run along X from the bottom row up; vertical lines run along Y from
-    /// the left column. The two directions keep their historical laser-off spelling before
-    /// each line's rapid: `M5 ; Laser off` plus a blank line (horizontal) or a bare `M5`
-    /// (vertical).
+    /// the left column. A line moves only to its own burns: a blank line emits nothing, and
+    /// the head never runs out to the image edge before its first burn. The laser stays in
+    /// `M4` between burns (rapids and `S0` moves leave it dark), because a GRBL spindle-state
+    /// change (`M4`/`M5`) empties the planner and stops the motion.
     fn generate_scan_with_progress<F>(
         &self,
         gcode: &mut String,
@@ -599,10 +600,10 @@ impl BitmapImageEngraver {
         let height = image.height();
         let width = image.width();
         let direction = self.params.scan_direction;
-        // Pixels across the lines (one line per sampled row/column) and along each line.
-        let (across_px, along_px) = match direction {
-            ScanDirection::Horizontal => (height, width),
-            ScanDirection::Vertical => (width, height),
+        // Pixels across the lines: one line per sampled row/column.
+        let across_px = match direction {
+            ScanDirection::Horizontal => height,
+            ScanDirection::Vertical => width,
         };
         let (num_lines, step_px) = self.scan_line_layout(across_px);
         let mut forward = true;
@@ -615,22 +616,8 @@ impl BitmapImageEngraver {
 
             let sampled_px = ((line as f64 * step_px) as u32).min(across_px - 1);
             let across_pos = line as f64 * line_spacing;
-            let start_along = if forward {
-                0.0
-            } else {
-                along_px as f64 * pixel_width
-            };
-
-            // Turn off laser before rapid movement
             let (powers, axes): (Vec<u32>, ScanAxes) = match direction {
                 ScanDirection::Horizontal => {
-                    gcode.push_str("M5 ; Laser off\n");
-                    gcode.push('\n');
-                    gcode.push_str(&format!(
-                        "G0 X{:.3} Y{:.3}\n",
-                        start_along + self.params.offset_x,
-                        across_pos + self.params.offset_y
-                    ));
                     // Rows are rendered from bottom to top.
                     let y = height - 1 - sampled_px;
                     let powers = (0..width)
@@ -642,12 +629,6 @@ impl BitmapImageEngraver {
                     (powers, axes)
                 }
                 ScanDirection::Vertical => {
-                    gcode.push_str("M5\n");
-                    gcode.push_str(&format!(
-                        "G0 X{:.3} Y{:.3}\n",
-                        across_pos + self.params.offset_x,
-                        start_along + self.params.offset_y
-                    ));
                     // Pixel k along the line counts from the bottom of the image (device Y up).
                     let x = sampled_px;
                     let powers = (0..height)
@@ -732,7 +713,6 @@ impl BitmapImageEngraver {
                     first_segment_of_burst,
                 );
                 self.emit_runout(gcode, segment_end, axes, forward);
-                gcode.push_str("M5\n");
                 in_burn = false;
             }
         }
@@ -747,7 +727,6 @@ impl BitmapImageEngraver {
                 first_segment_of_burst,
             );
             self.emit_runout(gcode, segment_end, axes, forward);
-            gcode.push_str("M5\n");
         }
     }
 

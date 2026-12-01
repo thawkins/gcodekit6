@@ -203,7 +203,9 @@ pub(super) fn show_state(
     ui.vertical_centered(|ui| {
         ui.label(egui::RichText::new(state).size(20.0).strong());
     });
-    ui.horizontal_wrapped(|ui| {
+    // Fixed rows, not a wrapped one: a value growing during a job must not add a line and
+    // shift every control below it.
+    ui.horizontal(|ui| {
         let feed = report.and_then(|r| r.feed_rate).map_or_else(
             || "-".to_string(),
             |f| format!("{:.2} {feed_units}", feed_to_display(f, feed_units)),
@@ -213,9 +215,9 @@ pub(super) fn show_state(
             .map_or_else(|| "-".to_string(), |s| s.to_string());
         ui.weak(format!("{} {feed}", tr.tr("Feed:")));
         ui.weak(format!("{} {spindle}", tr.tr("Spindle:")));
-        let buffer = status.buffer_text().unwrap_or_else(|| "-".to_string());
-        ui.weak(format!("{} {buffer}", tr.tr("Buffer:")));
     });
+    let buffer = status.buffer_text().unwrap_or_else(|| "-".to_string());
+    ui.weak(format!("{} {buffer}", tr.tr("Buffer:")));
 }
 
 /// The configured limits the Machine Limits section falls back to: X, Y, Z as `(min, max)`

@@ -23,6 +23,7 @@ pub mod flags;
 pub mod input;
 pub mod overlay;
 pub mod picking;
+pub mod raster_texture;
 pub mod rendering;
 pub mod text_outline;
 pub mod text_tool;

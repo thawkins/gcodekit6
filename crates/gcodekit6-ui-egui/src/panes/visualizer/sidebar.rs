@@ -33,7 +33,7 @@ use crate::workspace::named_icon_button;
 /// The sidebar's default width in points.
 pub const WIDTH: f32 = 250.0;
 /// The sidebar's least width in points.
-pub const MIN_WIDTH: f32 = 200.0;
+pub const MIN_WIDTH: f32 = 240.0;
 
 /// The msgids the sidebar shows, for the translation check.
 pub fn msgids() -> Vec<&'static str> {

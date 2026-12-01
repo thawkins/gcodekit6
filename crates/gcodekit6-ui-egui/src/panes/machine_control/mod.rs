@@ -203,9 +203,6 @@ const SIDEBAR_SHARE: f32 = 0.29;
 /// Narrowest the sidebar gets while the centre column has room, so its two-button rows keep
 /// their labels.
 const SIDEBAR_MIN: f32 = 250.0;
-/// Narrowest the sidebar gets in a window too narrow for [`SIDEBAR_MIN`] beside the centre
-/// column.
-const SIDEBAR_FLOOR: f32 = 140.0;
 /// Width the override rows, and the readout with its zero actions, need side by side; a
 /// narrower column stacks them.
 const WIDE_ROWS: f32 = 450.0;
@@ -1231,9 +1228,9 @@ impl Pane for MachineControlPane {
         let machine = ctx.machine();
         let status = machine.map_or(&default_status, |m| m.status());
         // The sidebar never takes the centre column's room: E-STOP and the jog pad stay
-        // visible however wide it is dragged, and a narrow window narrows it first.
+        // visible however wide it is dragged. It never gets narrower than its own controls.
         let room = ui.available_width() - CONTROLS_COMFORT;
-        let min = SIDEBAR_MIN.min(room).max(SIDEBAR_FLOOR);
+        let min = SIDEBAR_MIN;
         let sidebar = (ui.available_width() * SIDEBAR_SHARE).max(SIDEBAR_MIN);
         let request = egui::Panel::left("gcodekit6-machine-sidebar")
             .resizable(true)

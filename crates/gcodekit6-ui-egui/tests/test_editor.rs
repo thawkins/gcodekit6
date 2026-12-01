@@ -14,7 +14,7 @@ use gcodekit6_settings::SettingsManager;
 use gcodekit6_settings::config::Config;
 use gcodekit6_ui_egui::commands::Command;
 use gcodekit6_ui_egui::panes::editor::{
-    EditorBuffer, EditorPane, LARGE_FILE_LINES, buffer::stream_line_map, find, highlight,
+    EditorBuffer, EditorPane, buffer::stream_line_map, find, highlight,
 };
 use gcodekit6_ui_egui::theme;
 use gcodekit6_ui_egui::workspace::{Pane, PaneContext};
@@ -149,48 +149,32 @@ fn test_dirty_flag() -> TestResult {
     Ok(())
 }
 
-/// Build time of the editable view's frame after a keystroke, for a file one line under
-/// [`LARGE_FILE_LINES`]: the worst of the frames that re-layout the whole text.
-fn near_threshold_keystroke_frame() -> Result<Duration, Box<dyn std::error::Error>> {
-    let text: String = (0..LARGE_FILE_LINES - 1)
-        .map(|i| {
-            format!(
-                "N{i} G1 X{}.{} Y{} F1200 ; pass\n",
-                i % 300,
-                i % 10,
-                i % 200
-            )
-        })
+/// Typing in a 500,000-line file draws each frame within [`FRAME_BUDGET`], and the caret
+/// keeps up with the arrow keys: an edit neither lays out nor copies the whole text.
+#[test]
+fn test_large_file_edit_frame_time() -> TestResult {
+    let text: String = (0..500_000)
+        .map(|i| format!("G1 X{}.{} S{}\n", i % 300, i % 10, i % 1000))
         .collect();
     let mut pane = EditorPane::new();
     pane.buffer_mut().set_text(text);
-    assert!(!pane.is_large(), "{} lines", pane.buffer().line_count());
     let mut harness = pane_harness(pane, egui::vec2(1280.0, 800.0));
-    // Warm-up: fonts and the first layout.
     harness.step();
     harness.get_by_label("G-Code Editor").focus();
     harness.step();
     let mut worst = Duration::ZERO;
-    for _ in 0..3 {
-        // The keystroke changes the text, so the next frame re-lays out all of it.
+    for _ in 0..5 {
         harness.get_by_label("G-Code Editor").type_text("M");
+        harness.key_press(egui::Key::ArrowDown);
         let start = Instant::now();
         harness.step();
         worst = worst.max(start.elapsed());
     }
-    assert!(harness.state().buffer().text().contains('M'));
-    Ok(worst)
-}
-
-/// A frame after a keystroke in a 49,999-line file (the editable path's worst case) stays
-/// within [`EDIT_FRAME_BUDGET`].
-#[test]
-#[ignore = "50k-line file; CI runs it with --run-ignored only"]
-fn test_near_threshold_edit_frame_time() -> TestResult {
-    let worst = near_threshold_keystroke_frame()?;
+    assert_eq!(harness.state().buffer().line_count(), 500_001);
+    assert_eq!(harness.state().buffer().current_line(), 5);
     assert!(
-        worst < EDIT_FRAME_BUDGET,
-        "slowest edit frame {worst:?}, budget {EDIT_FRAME_BUDGET:?}"
+        worst < FRAME_BUDGET,
+        "slowest edit frame {worst:?}, budget {FRAME_BUDGET:?}"
     );
     Ok(())
 }
@@ -198,12 +182,9 @@ fn test_near_threshold_edit_frame_time() -> TestResult {
 /// A click in the large-file view's gutter makes that line current.
 #[test]
 fn test_large_file_gutter_click_sets_current_line() -> TestResult {
-    let text: String = (0..LARGE_FILE_LINES + 10)
-        .map(|i| format!("G1 X{}\n", i % 300))
-        .collect();
+    let text: String = (0..50_010).map(|i| format!("G1 X{}\n", i % 300)).collect();
     let mut pane = EditorPane::new();
     pane.buffer_mut().set_text(text);
-    assert!(pane.is_large());
     let mut harness = pane_harness(pane, egui::vec2(800.0, 600.0));
     harness.run();
     let visible = harness.state().visible_lines();
@@ -496,26 +477,92 @@ fn test_current_line_follows_stream() -> TestResult {
     Ok(())
 }
 
+/// Presses and releases the primary button at `pos`.
+fn click_text_at(harness: &mut Harness<'static, EditorPane>, pos: egui::Pos2) {
+    harness.event(egui::Event::PointerMoved(pos));
+    harness.step();
+    for pressed in [true, false] {
+        harness.event(egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        });
+        harness.step();
+    }
+    harness.step();
+}
+
+/// A click in the text puts the caret there and gives the editor the keyboard: what is typed
+/// next lands at the click, at the start of a line or past its end.
 #[test]
-fn test_large_file_is_read_only_until_edit_anyway() -> TestResult {
-    let dir = scratch("large_mode")?;
-    let text: String = (0..LARGE_FILE_LINES + 10)
-        .map(|i| format!("G1 X{i}\n"))
+fn test_editor_click_sets_caret() {
+    let mut pane = EditorPane::new();
+    pane.buffer_mut()
+        .set_text("G1 X10\nG1 X20\nG1 X30\n".to_string());
+    let mut harness = pane_harness(pane, egui::vec2(800.0, 600.0));
+    harness.run();
+    let rect = harness.get_by_label("G-Code Editor").rect();
+    let row = rect.height() / harness.state().buffer().line_count() as f32;
+    // Past the end of line 1.
+    click_text_at(
+        &mut harness,
+        egui::pos2(rect.right() - 5.0, rect.top() + 1.5 * row),
+    );
+    assert_eq!(harness.state().buffer().current_line(), 1);
+    harness.get_by_label("G-Code Editor").type_text("Z");
+    harness.step();
+    assert_eq!(harness.state().buffer().text(), "G1 X10\nG1 X20Z\nG1 X30\n");
+    // At the start of line 2.
+    click_text_at(
+        &mut harness,
+        egui::pos2(rect.left() + 1.0, rect.top() + 2.5 * row),
+    );
+    assert_eq!(harness.state().buffer().current_line(), 2);
+    harness.get_by_label("G-Code Editor").type_text("N5 ");
+    harness.step();
+    assert_eq!(
+        harness.state().buffer().text(),
+        "G1 X10\nG1 X20Z\nN5 G1 X30\n"
+    );
+}
+
+/// Screen readers get the rows in view as text, not the whole file: a 10,000-line program
+/// publishes its first lines and none from the end.
+#[test]
+fn test_editor_publishes_visible_rows_as_text() {
+    use egui_kittest::kittest::NodeT;
+    let text: String = (0..10_000).map(|i| format!("N{i} G1 X{i}\n")).collect();
+    let mut pane = EditorPane::new();
+    pane.buffer_mut().set_text(text);
+    let mut harness = pane_harness(pane, egui::vec2(800.0, 600.0));
+    harness.run();
+    let runs: Vec<String> = harness
+        .query_all_by_role(egui::accesskit::Role::TextRun)
+        .filter_map(|node| node.accesskit_node().value())
         .collect();
+    let all = runs.concat();
+    assert!(all.contains("N0 G1 X0"), "{runs:?}");
+    assert!(!all.contains("N9999 "), "the whole file was published");
+}
+
+/// A file of more than 50,000 lines opens editable: typing changes it at once.
+#[test]
+fn test_large_file_opens_editable() -> TestResult {
+    let dir = scratch("large_mode")?;
+    let text: String = (0..50_010).map(|i| format!("G1 X{i}\n")).collect();
     let path = write(&dir, "big.gcode", &text)?;
     let mut pane = EditorPane::new();
     pane.load(&path)?;
-    assert!(pane.is_large());
     let mut harness = pane_harness(pane, egui::vec2(800.0, 600.0));
     harness.step();
-    assert!(
-        harness.query_by_label("G-Code Editor").is_none(),
-        "read-only view has no text field"
-    );
-    harness.get_by_label("Edit anyway").click();
+    assert!(harness.query_by_label("Edit anyway").is_none());
+    harness.get_by_label("G-Code Editor").focus();
     harness.step();
+    harness.get_by_label("G-Code Editor").type_text("M3 ");
     harness.step();
-    assert!(harness.query_by_label("G-Code Editor").is_some());
+    assert!(harness.state().buffer().text().starts_with("M3 G1 X0\n"));
+    assert!(harness.state().buffer().is_dirty());
     Ok(())
 }
 
@@ -524,12 +571,6 @@ fn test_large_file_is_read_only_until_edit_anyway() -> TestResult {
 /// about 3 ms per frame there, so 50 ms leaves room for a slow CI runner while a whole-text
 /// layout (seconds at this size) still fails.
 const FRAME_BUDGET: Duration = Duration::from_millis(50);
-
-/// Budget for a frame after a keystroke in the editable view of a 49,999-line file. Measured
-/// locally (dev profile, this machine): the slowest of three such frames took 1.99-2.06 s over
-/// four runs, so the budget is 3x that. It guards against a regression, not against the
-/// cost itself: re-laying out the whole text per keystroke is slow near the threshold.
-const EDIT_FRAME_BUDGET: Duration = Duration::from_millis(6000);
 
 /// Review Focus 2: a 1,000,000-line file draws a frame within [`FRAME_BUDGET`]. Ignored in
 /// the default run because generating the file is slow; CI runs it with
