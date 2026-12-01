@@ -602,6 +602,9 @@ const SIDE_COLUMN: f32 = 0.3;
 /// Narrowest the Machine Control page's editor and console column gets.
 const EDITOR_MIN: f32 = 160.0;
 
+/// Narrowest the Designer page's inspector column gets, so its property fields stay usable.
+const INSPECTOR_MIN: f32 = 260.0;
+
 impl Workspace {
     /// The pages with placeholder panes, showing Machine Control (the default start page).
     pub fn new() -> Workspace {
@@ -956,7 +959,8 @@ impl Workspace {
                 } else {
                     egui::Panel::right("gcodekit6-designer-inspector")
                         .resizable(true)
-                        .default_size(side)
+                        .default_size(side.max(INSPECTOR_MIN))
+                        .min_size(INSPECTOR_MIN)
                         .show(ui, |ui| {
                             if inspector_header(ui, tr) {
                                 self.inspector_hidden = true;

@@ -3205,12 +3205,6 @@ msgstr "Corrispondenze:"
 msgid "Line:"
 msgstr "Riga:"
 
-msgid "Edit anyway"
-msgstr "Modifica comunque"
-
-msgid "Large file: shown read-only to stay fast."
-msgstr "File di grandi dimensioni: mostrato in sola lettura per restare veloce."
-
 msgid "Could not open file"
 msgstr "Impossibile aprire il file"
 

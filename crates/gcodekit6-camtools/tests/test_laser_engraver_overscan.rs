@@ -179,16 +179,17 @@ fn untimed(gcode: &str) -> String {
 }
 
 #[test]
-fn test_laser_overscan_zero_keeps_the_old_program() {
+fn test_laser_overscan_zero_moves_only_to_burns() {
     assert_eq!(EngravingParameters::default().overscan_mm, 0.0);
     let horizontal = engrave(params(ScanDirection::Horizontal));
-    assert_eq!(untimed(&horizontal), OLD_HORIZONTAL);
+    assert_eq!(untimed(&horizontal), HORIZONTAL);
     let vertical = engrave(params(ScanDirection::Vertical));
-    assert_eq!(untimed(&vertical), OLD_VERTICAL);
+    assert_eq!(untimed(&vertical), VERTICAL);
 }
 
-/// The engraver's output before overscan existed (commit 4fbab79), timestamp removed.
-const OLD_HORIZONTAL: &str = r#"; Laser Image Engraving G-code
+/// The engraver's output without overscan, timestamp removed: each line travels straight to
+/// its burns, and the laser stays in M4 until the end (no per-burn M5 stops the motion).
+const HORIZONTAL: &str = r#"; Laser Image Engraving G-code
 ; Image size: 0.60mm x 0.40mm
 ; Resolution: 10.0 pixels/mm
 ; Feed rate: 1000 mm/min
@@ -202,36 +203,18 @@ G17 ; XY plane selection
 ; Runs in the active work coordinate system: set the X/Y/Z work zero first
 ; Image origin (lower-left) at X0.00 Y0.00
 
-M5 ; Laser off
-
-G0 X0.000 Y0.000
 G0 X0.200 Y0.000 S0
 G1 X0.400 S1000 F1000 M4
-M5
-M5 ; Laser off
-
-G0 X0.600 Y0.100
 G0 X0.600 Y0.100 S0
 G1 X0.400 S1000 F1000 M4
-M5
 G0 X0.200 Y0.100 S0
 G1 X0.000 S1000 F1000 M4
-M5
-M5 ; Laser off
-
-G0 X0.000 Y0.200
 G0 X0.200 Y0.200 S0
 G1 X0.400 S1000 F1000 M4
-M5
-M5 ; Laser off
-
-G0 X0.600 Y0.300
 G0 X0.600 Y0.300 S0
 G1 X0.400 S1000 F1000 M4
-M5
 G0 X0.200 Y0.300 S0
 G1 X0.000 S1000 F1000 M4
-M5
 
 ; End of engraving
 M5 ; Laser off
@@ -239,8 +222,8 @@ M5 ; Laser off
 G0 X0.000 Y0.000 ; Return to work origin offset
 "#;
 
-/// The engraver's vertical output before overscan existed (commit 4fbab79).
-const OLD_VERTICAL: &str = r#"; Laser Image Engraving G-code
+/// The engraver's vertical output without overscan.
+const VERTICAL: &str = r#"; Laser Image Engraving G-code
 ; Image size: 0.60mm x 0.40mm
 ; Resolution: 10.0 pixels/mm
 ; Feed rate: 1000 mm/min
@@ -254,54 +237,30 @@ G17 ; XY plane selection
 ; Runs in the active work coordinate system: set the X/Y/Z work zero first
 ; Image origin (lower-left) at X0.00 Y0.00
 
-M5
-G0 X0.000 Y0.000
 G0 X0.000 Y0.100 S0
 G1 Y0.200 S1000 F1000 M4
-M5
 G0 X0.000 Y0.300 S0
 G1 Y0.400 S1000 F1000 M4
-M5
-M5
-G0 X0.100 Y0.400
 G0 X0.100 Y0.400 S0
 G1 Y0.300 S1000 F1000 M4
-M5
 G0 X0.100 Y0.200 S0
 G1 Y0.100 S1000 F1000 M4
-M5
-M5
-G0 X0.200 Y0.000
 G0 X0.200 Y0.000 S0
 G1 Y0.100 S1000 F1000 M4
-M5
 G0 X0.200 Y0.200 S0
 G1 Y0.300 S1000 F1000 M4
-M5
-M5
-G0 X0.300 Y0.400
 G0 X0.300 Y0.300 S0
 G1 Y0.200 S1000 F1000 M4
-M5
 G0 X0.300 Y0.100 S0
 G1 Y0.000 S1000 F1000 M4
-M5
-M5
-G0 X0.400 Y0.000
 G0 X0.400 Y0.100 S0
 G1 Y0.200 S1000 F1000 M4
-M5
 G0 X0.400 Y0.300 S0
 G1 Y0.400 S1000 F1000 M4
-M5
-M5
-G0 X0.500 Y0.400
 G0 X0.500 Y0.400 S0
 G1 Y0.300 S1000 F1000 M4
-M5
 G0 X0.500 Y0.200 S0
 G1 Y0.100 S1000 F1000 M4
-M5
 
 ; End of engraving
 M5 ; Laser off

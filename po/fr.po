@@ -3208,12 +3208,6 @@ msgstr "Occurrences :"
 msgid "Line:"
 msgstr "Ligne :"
 
-msgid "Edit anyway"
-msgstr "Modifier quand même"
-
-msgid "Large file: shown read-only to stay fast."
-msgstr "Fichier volumineux : affiché en lecture seule pour rester rapide."
-
 msgid "Could not open file"
 msgstr "Impossible d'ouvrir le fichier"
 

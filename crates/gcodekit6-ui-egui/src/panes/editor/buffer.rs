@@ -1,8 +1,9 @@
 //! The editor's document: the G-code text, the file it belongs to, whether it has unsaved
 //! changes, its line index and the current line.
 //!
-//! The line index (the byte offset where each line starts) is rebuilt once per edit, not per
-//! frame, so the large-file view can find any line in O(1).
+//! The line index (the byte offset where each line starts) lets the editor find any line in
+//! O(1). [`EditorBuffer::splice`] updates it in place for a keystroke-sized edit; a whole-text
+//! replacement rebuilds it.
 //!
 //! [`stream_line_map`] maps the lines the machine streams back to editor lines: streaming
 //! drops comments and empty lines (`prepare_program`), so streamed line `n` is not editor
@@ -10,6 +11,7 @@
 //!
 //! Dependencies: `anyhow` (I/O errors with the path), `gcodekit6-app` (program preparation).
 
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
@@ -160,6 +162,39 @@ impl EditorBuffer {
         self.current_line = self.current_line.min(self.line_count() - 1);
         self.dirty = true;
         self.generation += 1;
+    }
+
+    /// Replaces the bytes `range` of the text with `text` as an edit, updating the line index
+    /// in place rather than rebuilding it, so a keystroke in a large file stays cheap.
+    ///
+    /// # Arguments
+    /// * `range` - Byte range to replace; both ends on char boundaries, within the text.
+    /// * `text` - What to put there.
+    pub(crate) fn splice(&mut self, range: Range<usize>, text: &str) {
+        let Range { start, end } = range;
+        // Line starts inside the removed bytes go; the ones after it shift.
+        let first = self.line_starts.partition_point(|&s| s <= start);
+        let last = self.line_starts.partition_point(|&s| s <= end);
+        let removed = end - start;
+        for line_start in &mut self.line_starts[last..] {
+            *line_start = *line_start - removed + text.len();
+        }
+        let added = text.match_indices('\n').map(|(i, _)| start + i + 1);
+        self.line_starts.splice(first..last, added);
+        self.text.replace_range(start..end, text);
+        self.current_line = self.current_line.min(self.line_count() - 1);
+        self.dirty = true;
+        self.generation += 1;
+    }
+
+    /// The byte offset where `line` (0-based, clamped to the text) ends, before its line
+    /// ending.
+    ///
+    /// # Arguments
+    /// * `line` - The line.
+    pub fn line_end(&self, line: usize) -> usize {
+        let line = line.min(self.line_count() - 1);
+        self.line_start(line) + self.line(line).len()
     }
 
     /// The file the buffer saves to, if it has one.

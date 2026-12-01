@@ -3202,12 +3202,6 @@ msgstr "Treffer:"
 msgid "Line:"
 msgstr "Zeile:"
 
-msgid "Edit anyway"
-msgstr "Trotzdem bearbeiten"
-
-msgid "Large file: shown read-only to stay fast."
-msgstr "Große Datei: schreibgeschützt angezeigt, damit es schnell bleibt."
-
 msgid "Could not open file"
 msgstr "Datei konnte nicht geöffnet werden"
 

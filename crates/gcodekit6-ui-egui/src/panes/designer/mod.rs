@@ -56,6 +56,9 @@ use crate::workspace::{Pane, PaneContext, PaneId};
 /// How far Duplicate moves the copies right and up, in mm (the Ctrl+D offset).
 pub const DUPLICATE_OFFSET_MM: f64 = 10.0;
 
+/// Narrowest the toolbox column gets, so its tool grid and fields stay visible.
+const TOOLBOX_MIN: f32 = 230.0;
+
 /// The msgids the pane shows, for the translation check.
 pub fn msgids() -> Vec<&'static str> {
     let mut ids = toolbox::msgids();
@@ -655,6 +658,7 @@ impl Pane for DesignerPane {
         let tr = ctx.tr;
         let out = egui::Panel::left("gcodekit6-designer-toolbox")
             .default_size(250.0)
+            .min_size(TOOLBOX_MIN)
             .show(ui, |ui| {
                 let preview = self.toolpaths.progress();
                 toolbox::show(ui, &mut self.state, self.tool, self.units, preview, tr)

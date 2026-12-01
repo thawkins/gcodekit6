@@ -132,6 +132,8 @@ mod test_device_manager;
 mod test_dialogs;
 #[path = "test_editor.rs"]
 mod test_editor;
+#[path = "test_editor_editing.rs"]
+mod test_editor_editing;
 #[path = "test_firmware_settings.rs"]
 mod test_firmware_settings;
 #[path = "test_frame.rs"]

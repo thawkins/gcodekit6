@@ -5,6 +5,33 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
+## [Unreleased]
+
+### Changed
+- The G-code editor is a virtualised editor of its own instead of egui's text field: only the
+  lines in view are laid out and painted, and an edit touches only the bytes it changes, so
+  typing, caret moves and undo stay instant in a file of half a million lines (egui's field
+  copied the whole text twice per frame and re-laid all of it out per keystroke, about 2 s
+  per key at 50,000 lines). Clicks, drags, Shift+click and double-click place the caret and
+  select; arrows (Ctrl for words), Home/End, Page Up/Down, Ctrl+A, copy/cut/paste and
+  undo/redo (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z) work as in a text field.
+- Files of any size open editable: the read-only large-file mode and its **Edit anyway**
+  switch are gone.
+- Bitmap engraving moves only to each line's burns: a line no longer rapids to the image
+  edge first, and a blank line emits no moves. The laser stays in `M4` between burns
+  (rapids and `S0` moves keep it dark) with one `M5` at the end, because a GRBL `M4`/`M5`
+  change empties the planner and stopped the motion at every burn.
+- Panels keep a minimum width: Designer toolbox 230 px, inspector 260 px, Visualizer sidebar
+  240 px, Machine Control sidebar 250 px at every window size. The window's minimum width is
+  960 px (was 640) so they always fit.
+- The app name in the title bar is bold in the accent colour, set apart from the menus.
+
+### Fixed
+- Raster images show their picture on the Designer canvas, not only their outline.
+- Machine Control: Feed and Spindle share one row and Buffer has its own, so the controls
+  below no longer jump while a job runs.
+- The editor's status row wraps inside the editor column instead of running past it.
+
 ## [2.0.0-alpha.9] - 2026-11-30
 
 ### Changed

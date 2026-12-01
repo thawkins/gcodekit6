@@ -1,14 +1,12 @@
 //! The G-code Editor pane: the program text with syntax highlighting, a line-number gutter,
 //! find, and the line the streaming job is on.
 //!
-//! Files up to [`LARGE_FILE_LINES`] lines are edited in an `egui::TextEdit` whose layouter
-//! highlights the text; the laid-out text is cached by content, so a frame without an edit
-//! does not lay it out again. Larger files are shown read-only and virtualised: only the rows
-//! in view are highlighted, laid out and painted, so a frame costs the same for a million
-//! lines as for a hundred. "Edit anyway" switches a large file to the text field, at the cost
-//! of laying the whole text out on each edit.
+//! The text is shown in a virtualised view of its own ([`view`]): only the rows in view are
+//! highlighted, laid out and painted, and an edit changes only the bytes it touches
+//! ([`editing`]), so typing costs the same in a million-line file as in a short one, and
+//! every file opens editable whatever its size.
 //!
-//! Undo and redo are the text field's own (Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z while it has the
+//! Undo and redo are the editor's own (Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z while it has the
 //! keyboard). Find matches ignore ASCII case and wrap around; a match becomes the current
 //! line and is scrolled into view. While a job streams, the line in progress becomes the
 //! current line: [`Pane::machine_events`] maps the streamed line back to the editor line
@@ -27,8 +25,7 @@
 //! then on to the next; with no current match it moves to the first) and Replace All. Both
 //! are enabled when the query has matches and the replacement is not empty, and
 //! are disabled, and refused, while a job runs or a large file is shown read-only. Each is
-//! one step of the text field's undo: the text before it is recorded as an undo point (see
-//! [`EditorPane::pending_undo`]) before the field draws the new text.
+//! one undo step: the text before it is recorded in the editor's history.
 //!
 //! There is no line-counter
 //! tooltip, and the find row shows the match count only, not a match index ("2 of 5").
@@ -36,6 +33,7 @@
 //! Dependencies: `egui`, `anyhow`, `gcodekit6-app` (machine events, translations).
 
 pub mod buffer;
+pub mod editing;
 pub mod find;
 pub mod gutter;
 pub mod highlight;
@@ -45,10 +43,9 @@ use std::cell::RefCell;
 use std::ops::Range;
 use std::path::Path;
 use std::rc::Rc;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use egui::{FontId, Galley};
+use egui::FontId;
 use gcodekit6_app::i18n::Translator;
 use gcodekit6_app::machine::MachineEvent;
 
@@ -58,9 +55,6 @@ use highlight::HighlightStyle;
 use crate::dialogs::{ConfirmChoice, ConfirmRequest};
 use crate::icons::{Icon, icon_only_button};
 use crate::workspace::{Pane, PaneContext, PaneId};
-
-/// Files with more lines than this open read-only in the virtualised view.
-pub const LARGE_FILE_LINES: usize = 50_000;
 
 /// How long after the last keystroke the edited text is handed to the machine.
 pub const PROGRAM_SETTLE: Duration = Duration::from_millis(300);
@@ -83,8 +77,6 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Matches:"),
         n_!("Untitled"),
         n_!("Line:"),
-        n_!("Edit anyway"),
-        n_!("Large file: shown read-only to stay fast."),
         n_!("Could not open file"),
         n_!("Stop the running job before opening a file."),
         n_!("Could not save file"),
@@ -98,34 +90,23 @@ pub fn msgids() -> Vec<&'static str> {
     ]
 }
 
-/// The laid-out text of the text field, kept while the text and style stay the same.
-#[derive(Debug)]
-struct GalleyCache {
-    hash: u64,
-    style: HighlightStyle,
-    galley: Arc<Galley>,
-}
-
 /// The G-code Editor pane.
 #[derive(Debug)]
 pub struct EditorPane {
     buffer: EditorBuffer,
-    /// The user chose to edit a large file in the text field.
-    edit_large: bool,
     /// A job is streaming: the text is read-only so its lines keep matching the stream.
     locked: bool,
     find_query: String,
     /// Byte range of the last find match.
     find_match: Option<Range<usize>>,
-    /// The last find match is still to be selected in the text field.
+    /// The last find match is still to be selected.
     select_match: bool,
     /// Match count of `(query, generation)`, so it is not recounted every frame.
     find_count: Option<(String, u64, usize)>,
     /// What Replace and Replace All put in place of a match.
     replace_text: String,
-    /// The text before a replace, to record as the text field's undo point before the field
-    /// next draws (so the replace is one undo step).
-    pending_undo: Option<String>,
+    /// The caret, selection and undo history.
+    edit: editing::EditState,
     /// A line to scroll into view, and the frames left to try (the scroll area clamps an
     /// offset to the previous frame's content, so the first try can fall short).
     scroll_to: Option<(usize, u8)>,
@@ -133,15 +114,12 @@ pub struct EditorPane {
     longest: Option<(u64, usize)>,
     /// The lines in view on the last frame.
     visible: Range<usize>,
-    galley_cache: Option<GalleyCache>,
     /// The generation of the text last handed to the machine.
     fed: Option<u64>,
     /// When the text was last edited.
     last_edit: Option<Instant>,
     /// For each streamed line of the program handed to the machine, its editor line.
     stream_map: Vec<usize>,
-    /// The text field's cursor (char index) on the last frame.
-    last_cursor: Option<usize>,
     /// An error to show under the text until the next file operation.
     notice: Option<String>,
     /// A confirmation the app is to ask for (Clear editor).
@@ -159,23 +137,20 @@ impl EditorPane {
     pub fn new() -> Self {
         Self {
             buffer: EditorBuffer::default(),
-            edit_large: false,
             locked: false,
             find_query: String::new(),
             find_match: None,
             select_match: false,
             find_count: None,
             replace_text: String::new(),
-            pending_undo: None,
+            edit: editing::EditState::default(),
             scroll_to: None,
             longest: None,
             visible: 0..0,
-            galley_cache: None,
             // Nothing to hand to the machine until a file is opened or text typed.
             fed: Some(0),
             last_edit: None,
             stream_map: Vec::new(),
-            last_cursor: None,
             notice: None,
             confirm: None,
         }
@@ -209,11 +184,6 @@ impl EditorPane {
     /// The editor's document, for edits made outside the pane.
     pub fn buffer_mut(&mut self) -> &mut EditorBuffer {
         &mut self.buffer
-    }
-
-    /// Whether the file is too large for the text field ([`LARGE_FILE_LINES`]).
-    pub fn is_large(&self) -> bool {
-        self.buffer.line_count() > LARGE_FILE_LINES
     }
 
     /// The lines (0-based) in view on the last frame.
@@ -265,7 +235,7 @@ impl EditorPane {
 
     /// Whether the text may be changed: no job runs and no large file is shown read-only.
     fn editable(&self) -> bool {
-        !self.locked && (self.edit_large || !self.is_large())
+        !self.locked
     }
 
     /// Whether a replace is refused; while a job runs the notice says why.
@@ -322,12 +292,11 @@ impl EditorPane {
         }
     }
 
-    /// Puts `text` in place of the old as an edit, keeping the old for the undo point.
+    /// Puts `text` in place of the old as an edit, one undo step.
     fn set_replaced(&mut self, text: String) {
         let old = std::mem::replace(self.buffer.text_mut(), text);
         self.buffer.mark_edited();
-        // An earlier replace not yet drawn keeps its own text as the undo point.
-        self.pending_undo.get_or_insert(old);
+        self.edit.record_replace(&self.buffer, old);
         self.last_edit = Some(Instant::now());
     }
 
@@ -552,7 +521,7 @@ impl EditorPane {
     /// The status row: file name, unsaved marker, current line, the large-file switch and
     /// any notice.
     fn show_status(&mut self, ui: &mut egui::Ui, tr: &Translator) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let name = self.buffer.path().and_then(Path::file_name).map_or_else(
                 || tr.tr("Untitled").into_owned(),
                 |n| n.to_string_lossy().into_owned(),
@@ -569,11 +538,6 @@ impl EditorPane {
             if self.locked {
                 ui.separator();
                 ui.label(tr.tr(READ_ONLY_DURING_JOB));
-            }
-            if self.is_large() {
-                ui.separator();
-                ui.label(tr.tr("Large file: shown read-only to stay fast."));
-                crate::theme::checkbox(ui, &mut self.edit_large, tr.tr("Edit anyway"));
             }
         });
         if let Some(notice) = &self.notice {
@@ -607,12 +571,8 @@ impl Pane for EditorPane {
             .show(ui, |ui| self.show_status(ui, tr));
         let style = Self::style(ui);
         let row_height = ui.fonts_mut(|f| f.row_height(&style.font));
-        if self.is_large() && !self.edit_large {
-            self.show_virtual(ui, &style, row_height);
-        } else {
-            let label = self.title(tr);
-            self.show_text_edit(ui, &style, row_height, &label);
-        }
+        let label = self.title(tr);
+        self.show_view(ui, &style, row_height, &label);
         self.settle_scroll();
     }
 
