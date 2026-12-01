@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
-## [Unreleased]
+## [2.0.0-alpha.10] - 2026-12-01
 
 ### Changed
 - The G-code editor is a virtualised editor of its own instead of egui's text field: only the
