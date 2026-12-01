@@ -107,10 +107,14 @@ pub struct EditorPane {
     replace_text: String,
     /// The caret, selection and undo history.
     edit: editing::EditState,
+    /// The IME context generation while the view owns the input method.
+    ime_context: Option<u64>,
+    /// The IME's text being composed, shown at the caret until committed.
+    preedit: String,
     /// A line to scroll into view, and the frames left to try (the scroll area clamps an
     /// offset to the previous frame's content, so the first try can fall short).
     scroll_to: Option<(usize, u8)>,
-    /// The longest line's length, by text generation.
+    /// The longest line's length, by the buffer's line-index generation.
     longest: Option<(u64, usize)>,
     /// The lines in view on the last frame.
     visible: Range<usize>,
@@ -144,6 +148,8 @@ impl EditorPane {
             find_count: None,
             replace_text: String::new(),
             edit: editing::EditState::default(),
+            ime_context: None,
+            preedit: String::new(),
             scroll_to: None,
             longest: None,
             visible: 0..0,

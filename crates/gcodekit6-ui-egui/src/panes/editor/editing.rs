@@ -378,6 +378,9 @@ fn target(buffer: &EditorBuffer, pos: usize, motion: Motion) -> usize {
     let text = buffer.text();
     let line = buffer.line_of_byte(pos);
     match motion {
+        // A CRLF line ending is one step, so Backspace and Delete remove both bytes.
+        Motion::Left if text[..pos].ends_with("\r\n") => pos - 2,
+        Motion::Right if text[pos..].starts_with("\r\n") => pos + 2,
         Motion::Left => text[..pos].char_indices().next_back().map_or(0, |(i, _)| i),
         Motion::Right => text[pos..]
             .chars()

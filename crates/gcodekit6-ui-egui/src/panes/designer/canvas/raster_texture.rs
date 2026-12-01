@@ -19,7 +19,7 @@ use super::CanvasView;
 /// texture limit (the G-code still uses the full image).
 const MAX_SIDE: u32 = 4096;
 
-/// What identifies one decoded picture: shape id, byte length, original file.
+/// What identifies one decoded picture: drawing object id, byte length, original file.
 type Key = (u64, usize, Option<PathBuf>);
 
 /// Decoded pictures by [`Key`]; `None` for one that failed to decode.
@@ -30,9 +30,11 @@ type Cache = HashMap<Key, Option<TextureHandle>>;
 /// # Arguments
 /// * `painter` - Painter clipped to the canvas.
 /// * `view` - The view to paint with.
+/// * `object_id` - The drawing object's id (unique per shape; every imported raster's own
+///   `id` is 0).
 /// * `raster` - The image shape.
-pub fn paint(painter: &Painter, view: &CanvasView, raster: &RasterImage) {
-    let Some(texture) = texture(painter.ctx(), raster) else {
+pub fn paint(painter: &Painter, view: &CanvasView, object_id: u64, raster: &RasterImage) {
+    let Some(texture) = texture(painter.ctx(), object_id, raster) else {
         return;
     };
     let (x0, y0, x1, y1) = raster.bounds();
@@ -42,10 +44,10 @@ pub fn paint(painter: &Painter, view: &CanvasView, raster: &RasterImage) {
 }
 
 /// The texture of `raster`'s picture, decoded and uploaded on first use.
-fn texture(ctx: &egui::Context, raster: &RasterImage) -> Option<TextureHandle> {
+fn texture(ctx: &egui::Context, object_id: u64, raster: &RasterImage) -> Option<TextureHandle> {
     let cache_id = egui::Id::unique("gcodekit6-designer-raster-textures");
     let key: Key = (
-        raster.id,
+        object_id,
         raster.image_data.len(),
         raster.original_path.clone(),
     );
@@ -55,11 +57,11 @@ fn texture(ctx: &egui::Context, raster: &RasterImage) -> Option<TextureHandle> {
     }) {
         return cached;
     }
-    let decoded = decode(raster).map(|image| {
+    let decoded = decode(object_id, raster).map(|image| {
         let size = [image.width() as usize, image.height() as usize];
         let pixels = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw());
         ctx.load_texture(
-            format!("raster-image-{}", raster.id),
+            format!("raster-image-{}", object_id),
             pixels,
             TextureOptions::LINEAR,
         )
@@ -67,14 +69,14 @@ fn texture(ctx: &egui::Context, raster: &RasterImage) -> Option<TextureHandle> {
     ctx.data_mut(|d| {
         let cache = d.get_temp_mut_or_default::<Cache>(cache_id);
         // One picture per shape: drop the shape's older pictures.
-        cache.retain(|(id, ..), _| *id != raster.id);
+        cache.retain(|(id, ..), _| *id != object_id);
         cache.insert(key, decoded.clone());
     });
     decoded
 }
 
 /// `raster`'s picture as RGBA pixels, from its bytes, else its original file.
-fn decode(raster: &RasterImage) -> Option<image::RgbaImage> {
+fn decode(object_id: u64, raster: &RasterImage) -> Option<image::RgbaImage> {
     let image = if raster.image_data.is_empty() {
         image::open(raster.original_path.as_ref()?)
     } else {
@@ -86,7 +88,7 @@ fn decode(raster: &RasterImage) -> Option<image::RgbaImage> {
         }
         Ok(image) => Some(image.to_rgba8()),
         Err(error) => {
-            tracing::warn!(id = raster.id, %error, "raster image not decoded for the canvas");
+            tracing::warn!(id = object_id, %error, "raster image not decoded for the canvas");
             None
         }
     }

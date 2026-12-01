@@ -4,15 +4,22 @@
 //! frame costs the same for a million lines as for a hundred, while typing or not.
 //!
 //! egui treats a focused widget as a text field (no keyboard jog while it has the keys) when
-//! a `TextEditState` is stored under its id, so the view stores an empty one.
+//! a `TextEditState` is stored under its id, so the view stores an empty one. While it has the
+//! keyboard and may be edited, it owns an IME context (a new generation each time it gains
+//! focus), reports the caret to the input method and shows the pre-edit text at the caret.
+//! For screen readers it publishes the rows in view as text runs, with the caret and
+//! selection mapped into them, so the accessibility tree never holds the whole file.
 //!
 //! Dependencies: `egui`, the sibling `buffer`, `editing`, `gutter` and `highlight` modules.
 
+use std::ops::Range;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
-use egui::text::CCursor;
-use egui::{Event, EventFilter, Galley, Key, Modifiers};
+use egui::emath::TSTransform;
+use egui::text::{CCursor, CCursorRange, LayoutJob};
+use egui::{Event, EventFilter, Galley, ImeEvent, Key, Modifiers};
 
 use super::editing::{EditState, Motion};
 use super::highlight::{self, HighlightStyle};
@@ -27,6 +34,9 @@ const MOTION_KEYS: [(Key, Motion, Motion); 6] = [
     (Key::Home, Motion::LineStart, Motion::TextStart),
     (Key::End, Motion::LineEnd, Motion::TextEnd),
 ];
+
+/// The last IME context generation handed out; each focus of the editor takes a new one.
+static IME_CONTEXT: AtomicU64 = AtomicU64::new(0);
 
 /// What the input of one frame did.
 #[derive(Debug, Default, Clone, Copy)]
@@ -91,8 +101,15 @@ impl EditorPane {
             if egui::TextEdit::load_state(ui.ctx(), id).is_none() {
                 egui::text_edit::TextEditState::default().store(ui.ctx(), id);
             }
+            if editable && self.ime_context.is_none() {
+                self.ime_context = Some(IME_CONTEXT.fetch_add(1, Ordering::Relaxed) + 1);
+            }
             let page = self.visible.len().max(1);
             outcome = self.handle_events(ui.ctx(), editable, page);
+        }
+        if !focused || !editable {
+            self.ime_context = None;
+            self.preedit.clear();
         }
 
         let lines = self.buffer.line_count();
@@ -100,7 +117,13 @@ impl EditorPane {
         let glyph = ui.fonts_mut(|f| f.glyph_width(&style.font, '0'));
         let longest = self.longest_line();
         let area = self.scroll_area(ui, row_height);
-        let Self { buffer, edit, .. } = self;
+        let ime = self.ime_context;
+        let Self {
+            buffer,
+            edit,
+            preedit,
+            ..
+        } = self;
         let output = area.show_viewport(ui, |ui, viewport| {
             let content = ui.max_rect();
             let size = gutter::size(
@@ -157,9 +180,24 @@ impl EditorPane {
             );
             let has_focus = response.has_focus();
             paint_rows(ui, buffer, edit, &geometry, range.clone(), has_focus);
+            let caret = geometry.caret_rect(ui, buffer, edit.caret());
             if outcome.moved || pointer.moved {
-                let caret = geometry.caret_rect(ui, buffer, edit.caret());
                 ui.scroll_to_rect(caret.expand(row_height), None);
+            }
+            if let Some(generation) = ime.filter(|_| has_focus) {
+                paint_preedit(ui, preedit, caret, style);
+                let to_global = ui
+                    .ctx()
+                    .layer_transform_to_global(ui.layer_id())
+                    .unwrap_or_default();
+                let ime = egui::output::IMEOutput::new(
+                    id,
+                    generation,
+                    egui::IMEPurpose::Normal,
+                    to_global * viewport.translate(content.min.to_vec2()),
+                    to_global * caret,
+                );
+                ui.output_mut(|o| o.ime = Some(ime));
             }
             // Named after the pane, value left empty: copying the whole program into the
             // accessibility tree every frame would cost as much as the text.
@@ -168,6 +206,7 @@ impl EditorPane {
                 info.label = Some(label.to_string());
                 info
             });
+            publish_rows(ui, id, buffer, edit, &geometry, range.clone());
             (range, pointer)
         });
         let (range, pointer) = output.inner;
@@ -199,12 +238,17 @@ impl EditorPane {
         for event in &events {
             let typed = if let Event::Text(text) | Event::Paste(text) = event {
                 Some(text.as_str())
-            } else if let Event::Ime(egui::ImeEvent::Commit(text)) = event {
+            } else if let Event::Ime(ImeEvent::Commit(text)) = event {
+                self.preedit.clear();
                 Some(text.as_str())
             } else {
                 None
             };
-            if let Some(text) = typed {
+            if let Event::Ime(ImeEvent::Preedit { text, .. }) = event {
+                if editable {
+                    self.preedit.clone_from(text);
+                }
+            } else if let Some(text) = typed {
                 if editable {
                     self.edit.insert(&mut self.buffer, text);
                     outcome.merge(changed());
@@ -282,20 +326,30 @@ impl EditorPane {
         ctx.request_repaint();
     }
 
-    /// The longest line, in characters (bytes, for ASCII G-code); counted once per edit.
+    /// The longest line, in bytes (characters, for ASCII G-code): every line is counted only
+    /// when the whole text was replaced; after that the width grows from the rows in view
+    /// and the caret's line, so an edit never scans the file. It does not shrink until the
+    /// next whole-text change.
     fn longest_line(&mut self) -> usize {
-        let generation = self.buffer.generation();
-        match self.longest {
-            Some((g, longest)) if g == generation => longest,
-            _ => {
-                let longest = (0..self.buffer.line_count())
-                    .map(|i| self.buffer.line(i).len())
-                    .max()
-                    .unwrap_or(0);
-                self.longest = Some((generation, longest));
-                longest
-            }
-        }
+        let index = self.buffer.index_generation();
+        let counted = match self.longest {
+            Some((g, longest)) if g == index => longest,
+            Some(_) | None => (0..self.buffer.line_count())
+                .map(|i| self.buffer.line(i).len())
+                .max()
+                .unwrap_or(0),
+        };
+        let caret_line = self.buffer.line_of_byte(self.edit.caret());
+        let seen = self
+            .visible
+            .clone()
+            .chain(std::iter::once(caret_line))
+            .map(|i| self.buffer.line(i).len())
+            .max()
+            .unwrap_or(0);
+        let longest = counted.max(seen);
+        self.longest = Some((index, longest));
+        longest
     }
 
     /// Drops a scroll request once its line is in view.
@@ -493,6 +547,70 @@ fn paint_rows(
             );
         }
     }
+}
+
+/// Paints the IME pre-edit text over the text at `caret`, underlined, on the view's
+/// background so it reads clearly.
+fn paint_preedit(ui: &egui::Ui, preedit: &str, caret: egui::Rect, style: &HighlightStyle) {
+    if preedit.is_empty() {
+        return;
+    }
+    let color = ui.visuals().strong_text_color();
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(preedit.to_string(), style.font.clone(), color));
+    let rect = egui::Rect::from_min_size(caret.min, galley.size());
+    let painter = ui.painter();
+    painter.rect_filled(rect, 0.0, ui.visuals().extreme_bg_color);
+    painter.galley(rect.min, galley, color);
+    painter.line_segment(
+        [rect.left_bottom(), rect.right_bottom()],
+        egui::Stroke::new(1.0, color),
+    );
+}
+
+/// Publishes the rows `range` to the accessibility tree as the text of the view, with the
+/// caret and selection where they fall in them (clamped to the rows when they lie outside).
+fn publish_rows(
+    ui: &egui::Ui,
+    id: egui::Id,
+    buffer: &EditorBuffer,
+    edit: &EditState,
+    geometry: &Geometry<'_>,
+    range: Range<usize>,
+) {
+    let Some(last) = range.end.checked_sub(1) else {
+        return;
+    };
+    let start = buffer.line_start(range.start);
+    let end = buffer.line_end(last);
+    let text = &buffer.text()[start..end];
+    let mut job = LayoutJob::simple_singleline(
+        String::new(),
+        geometry.style.font.clone(),
+        geometry.style.syntax.plain,
+    );
+    job.append(
+        text,
+        0.0,
+        egui::TextFormat::simple(geometry.style.font.clone(), geometry.style.syntax.plain),
+    );
+    let galley = ui.fonts_mut(|f| f.layout_job(job));
+    let char_at =
+        |byte: usize| CCursor::new(text[..byte.clamp(start, end) - start].chars().count());
+    let selection = edit.selection();
+    let (anchor, caret) = if edit.caret() == selection.start {
+        (selection.end, selection.start)
+    } else {
+        (selection.start, selection.end)
+    };
+    let cursor = CCursorRange::two(char_at(anchor), char_at(caret));
+    let origin = egui::vec2(geometry.text_left, geometry.row_top(range.start));
+    egui::text_selection::accesskit_text::update_accesskit_for_text_widget(
+        ui.ctx(),
+        id,
+        Some(cursor),
+        TSTransform::from_translation(origin),
+        &galley,
+    );
 }
 
 /// The line whose row holds screen height `y`, for rows of `row_height` from `top`.

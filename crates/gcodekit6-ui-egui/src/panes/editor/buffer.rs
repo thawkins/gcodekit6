@@ -29,6 +29,8 @@ pub struct EditorBuffer {
     current_line: usize,
     /// Bumped on every change of the text.
     generation: u64,
+    /// Bumped when the line index is rebuilt for a whole-text change.
+    index_generation: u64,
     /// The text was replaced as a whole (a file opened, the editor cleared, a program
     /// generated): the text field's undo history belongs to the old text and must go.
     new_content: bool,
@@ -46,6 +48,7 @@ impl Default for EditorBuffer {
             line_starts: vec![0],
             current_line: 0,
             generation: 0,
+            index_generation: 0,
             new_content: false,
             generated_at: None,
         }
@@ -162,6 +165,7 @@ impl EditorBuffer {
         self.current_line = self.current_line.min(self.line_count() - 1);
         self.dirty = true;
         self.generation += 1;
+        self.index_generation += 1;
     }
 
     /// Replaces the bytes `range` of the text with `text` as an edit, updating the line index
@@ -258,6 +262,12 @@ impl EditorBuffer {
             .get(line)
             .copied()
             .unwrap_or_else(|| self.line_starts.last().copied().unwrap_or(0))
+    }
+
+    /// Bumped when the whole text was replaced and its line index rebuilt (not by
+    /// [`EditorBuffer::splice`]); tells whether a whole-text measure must be taken again.
+    pub fn index_generation(&self) -> u64 {
+        self.index_generation
     }
 
     /// Bumped on every edit; tells whether the text changed since a value was taken.

@@ -109,7 +109,7 @@ pub fn paint(
             Stroke::new(2.0, palette.window_fg)
         };
         if let Shape::RasterImage(raster) = &obj.shape {
-            super::raster_texture::paint(painter, view, raster);
+            super::raster_texture::paint(painter, view, obj.id, raster);
         }
         if modified {
             paint_shape(painter, view, &obj.get_effective_shape(), stroke);

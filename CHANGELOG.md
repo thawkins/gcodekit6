@@ -14,7 +14,9 @@ All notable changes to this project are documented here. The format follows
   copied the whole text twice per frame and re-laid all of it out per keystroke, about 2 s
   per key at 50,000 lines). Clicks, drags, Shift+click and double-click place the caret and
   select; arrows (Ctrl for words), Home/End, Page Up/Down, Ctrl+A, copy/cut/paste and
-  undo/redo (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z) work as in a text field.
+  undo/redo (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z) work as in a text field. A CRLF line ending is
+  one step for Backspace and Delete. Input methods (IME) compose at the caret, and screen
+  readers get the rows in view as text with the caret and selection.
 - Files of any size open editable: the read-only large-file mode and its **Edit anyway**
   switch are gone.
 - Bitmap engraving moves only to each line's burns: a line no longer rapids to the image

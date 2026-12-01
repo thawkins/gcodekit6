@@ -157,3 +157,16 @@ fn test_editing_read_only_moves_do_not_edit() {
     assert_eq!(edit.selected_text(&buf), "G1\n");
     assert_eq!(buf.generation(), generation);
 }
+
+#[test]
+fn test_editing_crlf_is_one_step_for_backspace_and_delete() {
+    let mut buf = buffer("G0\r\nG1\r\n");
+    let mut edit = EditState::default();
+    edit.set_caret(&buf, buf.line_start(1), false);
+    edit.backspace(&mut buf);
+    assert_eq!(buf.text(), "G0G1\r\n", "no CR left inside the line");
+    assert_eq!(edit.caret(), 2);
+    edit.move_caret(&buf, Motion::LineEnd, false);
+    edit.delete(&mut buf);
+    assert_eq!(buf.text(), "G0G1");
+}

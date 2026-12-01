@@ -527,6 +527,25 @@ fn test_editor_click_sets_caret() {
     );
 }
 
+/// Screen readers get the rows in view as text, not the whole file: a 10,000-line program
+/// publishes its first lines and none from the end.
+#[test]
+fn test_editor_publishes_visible_rows_as_text() {
+    use egui_kittest::kittest::NodeT;
+    let text: String = (0..10_000).map(|i| format!("N{i} G1 X{i}\n")).collect();
+    let mut pane = EditorPane::new();
+    pane.buffer_mut().set_text(text);
+    let mut harness = pane_harness(pane, egui::vec2(800.0, 600.0));
+    harness.run();
+    let runs: Vec<String> = harness
+        .query_all_by_role(egui::accesskit::Role::TextRun)
+        .filter_map(|node| node.accesskit_node().value())
+        .collect();
+    let all = runs.concat();
+    assert!(all.contains("N0 G1 X0"), "{runs:?}");
+    assert!(!all.contains("N9999 "), "the whole file was published");
+}
+
 /// A file of more than 50,000 lines opens editable: typing changes it at once.
 #[test]
 fn test_large_file_opens_editable() -> TestResult {
