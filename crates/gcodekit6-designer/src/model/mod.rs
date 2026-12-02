@@ -488,6 +488,25 @@ impl DesignerShape for Shape {
 }
 
 impl Shape {
+    /// Whether the shape is open (a line, or a drawn or imported path with no closed
+    /// subpath): it has no inside or outside, so it cannot be offset. A path made from a
+    /// region (a boolean or offset result, which has no `original_path`) is not open.
+    pub fn is_open(&self) -> bool {
+        match self {
+            Shape::Path(s) => !s.closed && s.original_path.is_some(),
+            Shape::Line(_) => true,
+            Shape::Rectangle(_)
+            | Shape::Circle(_)
+            | Shape::Ellipse(_)
+            | Shape::Text(_)
+            | Shape::Triangle(_)
+            | Shape::Polygon(_)
+            | Shape::Gear(_)
+            | Shape::Sprocket(_)
+            | Shape::RasterImage(_) => false,
+        }
+    }
+
     pub fn shape_type(&self) -> ShapeType {
         match self {
             Shape::Rectangle(_) => ShapeType::Rectangle,

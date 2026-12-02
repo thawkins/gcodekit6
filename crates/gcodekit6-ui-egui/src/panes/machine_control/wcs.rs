@@ -8,7 +8,9 @@
 //! holds the zero buttons until the answer is in, so a `G10 L20 P<n>` never names a system
 //! other than the one shown. `$G` is sent as a query (`MachineController::send_query`): it
 //! does not hold up jogging. It goes out from the pane's per-frame work, which runs whether
-//! or not the Machine Control page is shown.
+//! or not the Machine Control page is shown. After a serial connect it waits until the
+//! controller is up (its reset banner or a status report): opening the port resets an
+//! Arduino-based GRBL, and a line written while it boots arrives garbled (`error:20`).
 //! Only a controller that never reports its parser state falls back to the user's last
 //! selection (G54 at first).
 //!
@@ -25,6 +27,7 @@ use gcodekit6_app::i18n::Translator;
 use gcodekit6_app::machine::grbl_stream::{GrblResponseLine, classify_response};
 use gcodekit6_app::machine::{MachineError, MachineEvent};
 use gcodekit6_app::work_zero::{PARSER_STATE_QUERY, Wcs, WcsWord, WorkZeroSupport, wcs_in_line};
+use gcodekit6_settings::ConnectionType;
 
 use crate::icons::Icon;
 use crate::machine::{Machine, MachineStatus, lock};
@@ -87,6 +90,10 @@ enum Query {
     /// Nothing to ask: the status's system is current.
     #[default]
     Settled,
+    /// Just connected over serial, which resets an Arduino-based GRBL: `$G` waits for the
+    /// controller to show it is up (its reset banner or a status report), as a line written
+    /// while it boots arrives garbled and is answered `error:20`.
+    Booting,
     /// The system may have changed; `$G` goes out once every earlier line is answered.
     Wanted,
     /// `$G` is out, sent after the machine's poll number `after`; settled once a later
@@ -223,7 +230,7 @@ impl WcsPanel {
     pub(super) fn follow(&mut self, events: &[MachineEvent]) {
         for event in events {
             match event {
-                MachineEvent::Connected => self.query = Query::Wanted,
+                MachineEvent::Connected => self.query = Query::Booting,
                 MachineEvent::StreamFinished { .. } | MachineEvent::StreamStopped { .. } => {
                     // A stream not seen starting may have selected one: ask.
                     if self.stream_selects_wcs.take() != Some(false) {
@@ -254,8 +261,13 @@ impl WcsPanel {
                         self.query = Query::Wanted;
                     }
                 }
-                MachineEvent::StatusReport(_)
-                | MachineEvent::StreamProgress { .. }
+                // A status report says the controller is up.
+                MachineEvent::StatusReport(_) => {
+                    if self.query == Query::Booting {
+                        self.query = Query::Wanted;
+                    }
+                }
+                MachineEvent::StreamProgress { .. }
                 | MachineEvent::StreamHalted { .. }
                 | MachineEvent::ProtocolMismatch { .. }
                 | MachineEvent::Reconnecting { .. }
@@ -273,8 +285,17 @@ impl WcsPanel {
     pub(super) fn drive(&mut self, machine: &Machine) {
         match self.query {
             Query::Settled => {}
-            Query::Wanted if self.support != WorkZeroSupport::Reported => {
+            Query::Booting | Query::Wanted if self.support != WorkZeroSupport::Reported => {
                 self.query = Query::Settled;
+            }
+            Query::Booting => {
+                // Only a serial open resets the controller; a network link asks at once.
+                let serial = lock(machine.controller())
+                    .last_connection()
+                    .is_none_or(|c| c.connection_type == ConnectionType::Serial);
+                if !serial {
+                    self.query = Query::Wanted;
+                }
             }
             Query::Wanted => {
                 let mut controller = lock(machine.controller());

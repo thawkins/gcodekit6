@@ -89,11 +89,18 @@ pub struct StockSeed {
     pub stock: Option<[f32; 3]>,
     /// The Designer's tool diameter (mm).
     pub tool_diameter: f32,
+    /// Which stock face the program zeroes Z on, when the Designer knows it (its CNC
+    /// programs are zeroed on the stock bottom, the machine bed). The program's header
+    /// records it too, but the machine strips comments from the program the visualizer
+    /// shows, so the seed carries it.
+    pub zero: Option<StockZeroReference>,
+    /// Whether the Designer was in its 2D mode, so the visualizer shows the program in 2D.
+    pub view_2d: bool,
 }
 
 impl StockSeed {
-    /// `setup` with the seed's stock size (when the Designer has a stock) and tool; the zero
-    /// references are kept (a Designer program records its Stock Z0 in its header).
+    /// `setup` with the seed's stock size (when the Designer has a stock), tool and stock Z0
+    /// (when the seed has one); the XY reference is kept.
     ///
     /// # Arguments
     /// * `setup` - The current stock and tool.
@@ -106,6 +113,7 @@ impl StockSeed {
             height,
             thickness,
             tool_diameter: self.tool_diameter,
+            zero: self.zero.unwrap_or(setup.zero),
             ..setup
         }
     }

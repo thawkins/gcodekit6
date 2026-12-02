@@ -7,8 +7,8 @@
 //! for the user, so the window keeps drawing while a dialog is up.
 //!
 //! It covers open and save dialogs with file-type filters, the Save / Discard / Cancel
-//! prompt (whose answer is `gcodekit6_app::UnsavedChangesChoice`) and Yes / No
-//! confirmations.
+//! prompt (whose answer is `gcodekit6_app::UnsavedChangesChoice`), Yes / No
+//! confirmations and the out-of-limits warning, closed with OK.
 //!
 //! On Linux and the BSDs the confirmations are drawn in the window
 //! ([`Dialogs::show_in_window`]): there rfd shows a message box only through the outside
@@ -303,6 +303,9 @@ pub enum ConfirmRequest {
     ZeroAllAxes(Option<Wcs>),
     /// Clear editor: remove all G-code from the editor (Yes), or keep it (No).
     ClearEditor,
+    /// Generated G-code leaves the machine limits: a warning the user closes with OK (a
+    /// machine without limit switches could crash into its frame).
+    OutOfLimits,
 }
 
 impl ConfirmRequest {
@@ -341,6 +344,12 @@ impl ConfirmRequest {
             Self::ClearEditor => (
                 n_!("Clear the editor?"),
                 n_!("All G-code in the editor will be removed."),
+            ),
+            Self::OutOfLimits => (
+                n_!("Out of limits warning"),
+                n_!(
+                    "The generated G-code contains coordinates outside the machine working area (Negative values). Review the path before sending it to the machine."
+                ),
             ),
             Self::ZeroAllAxes(Some(_)) => (
                 n_!("Zero all work axes?"),
@@ -627,6 +636,7 @@ impl Dialogs {
             ConfirmRequest::StopJob
             | ConfirmRequest::ZeroAllAxes(_)
             | ConfirmRequest::ClearEditor => (MessageLevel::Warning, MessageButtons::YesNo),
+            ConfirmRequest::OutOfLimits => (MessageLevel::Warning, MessageButtons::Ok),
         };
         let message = Message {
             level,
@@ -643,7 +653,8 @@ impl Dialogs {
                 | ConfirmRequest::UnsavedDevice
                 | ConfirmRequest::Restart
                 | ConfirmRequest::StopJob
-                | ConfirmRequest::ClearEditor => tr.tr(description).into_owned(),
+                | ConfirmRequest::ClearEditor
+                | ConfirmRequest::OutOfLimits => tr.tr(description).into_owned(),
             },
             buttons,
         };
@@ -681,7 +692,8 @@ impl Dialogs {
                 (tr.tr(n_!("Yes")).into_owned(), MessageResult::Yes),
                 (tr.tr(n_!("No")).into_owned(), MessageResult::No),
             ],
-            // Not asked by `ask_confirm`; shown plainly should that change.
+            // OK alone is the out-of-limits warning; the others are not asked by
+            // `ask_confirm` and are shown plainly should that change.
             MessageButtons::Ok
             | MessageButtons::OkCancel
             | MessageButtons::YesNoCancel
@@ -858,6 +870,7 @@ pub fn msgids() -> Vec<&'static str> {
         ConfirmRequest::ZeroAllAxes(Some(Wcs::G54)),
         ConfirmRequest::ZeroAllAxes(None),
         ConfirmRequest::ClearEditor,
+        ConfirmRequest::OutOfLimits,
     ]
     .into_iter()
     .flat_map(|request| {

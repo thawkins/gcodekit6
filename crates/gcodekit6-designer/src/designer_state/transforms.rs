@@ -222,12 +222,13 @@ impl DesignerState {
         self.push_command(cmd);
     }
 
-    /// Sets the offset for the selected shapes.
+    /// Sets the offset for the selected shapes; open shapes (see `Shape::is_open`) have
+    /// no inside and keep theirs.
     pub fn set_offset_selected(&mut self, distance: f64) {
         let selected_ids: Vec<u64> = self
             .canvas
             .shapes()
-            .filter(|s| s.selected)
+            .filter(|s| s.selected && !s.shape.is_open())
             .map(|s| s.id)
             .collect();
 

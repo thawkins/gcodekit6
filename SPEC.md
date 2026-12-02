@@ -79,9 +79,13 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
   Gear, Sprocket and Pan. Raster images can be imported in Laser 2D mode.
 - Machine modes: Laser 2D and CNC 3D.
 - Import SVG, SVGZ, DXF, PDF, EPS, PS and AI as paths (craft-libs `craft-file-import`); export G-code and SVG.
+  SVG elements that draw nothing (`<script>`, mesh gradients, hatches, text, images, editor
+  metadata) are skipped with a warning. Imports run off the UI thread under the wait cursor.
+- G-code whose toolpath leaves the machine limits raises a warning dialog to acknowledge.
 - Undo/redo, copy/paste, group/ungroup, align (left, right, top, bottom, centre X/Y),
   arrays (Linear, Grid, Circular), Convert to Path and Convert to Rectangle.
-- Geometry operations on a shape: Offset and Chamfer.
+- Geometry operations on a shape: Offset and Chamfer. Offset is disabled for open shapes
+  (open paths and lines), which have no inside or outside.
 - Pocket strategies (`PocketStrategy`): Raster (angle, bidirectional), Offset
   (contour-parallel, the default) and Adaptive (offset loops cut from the inside out).
 - Pockets with holes: paths (including imported SVG/DXF), gears, sprockets and text are
@@ -92,12 +96,16 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
 ### 5.2 Visualizer
 
 - 2D/3D toggle in the sidebar: 2D locks the camera to the orthographic top view (left drag
-  pans); 3D orbits freely. The navigation cube switches to standard views.
+  pans); 3D orbits freely. The navigation cube switches to standard views; its **?** button
+  lists the mouse and keyboard controls. The wheel zooms by a constant 15 % per notch.
+- Generating G-code from the Designer opens the Visualizer in the Designer's mode (2D for
+  Laser 2D, 3D for CNC 3D).
 - Fit to Content, Reset View and Fit to Device Working Area.
 - **3D stock removal simulation**: a height map with one material height per XY cell
   (0.19 mm cells), cut by a flat end mill. Up to 2^27 cells (512 MiB), enough for a
   1220 x 2440 mm sheet; larger stock is refused before allocating. "Stock Z0 at:" and
-  "Stock XY0 at:" place the stock in work coordinates. It runs on a background thread
+  "Stock XY0 at:" place the stock in work coordinates; Designer CNC programs use Stock Z0 at
+  bottom (the stock sits on the bed, Z 0 to +thickness). It runs on a background thread
   with progress and cancel.
 
 ### 5.3 CAM Tools
@@ -173,7 +181,7 @@ words. Other words do not change the preview.
 - **Connections**: device profiles carry a TCP host and port; connecting with a TCP or WebSocket profile opens a TCP stream or a `ws://` WebSocket through the same communicator as serial. Auto Reconnect reopens a dropped connection (see section 4).
 - **Machine Control**: rotary A/B/C axes shown from the profile/status; Pause/Resume/Stop only during a job; inch jog presets (0.0001–1 in); probe failures restore G90 once idle.
 - **Stop and busy guard**: Stop sends feed hold (`!`), waits for `Hold:0` (up to 10 s), then soft-resets (0x18), so the position is kept; E-Stop still resets at once. While a job streams, console lines (except `!`, `~`, `?`) and `$$`/`$n=v` are refused with a message; `$` commands also need Idle or Alarm. Pause state clears when the machine reports Run/Jog
-- **Designer**: property fields commit on Enter/focus-out (one undo step per edit); every property edit is undoable; unsaved-changes prompt (Save / Discard / Cancel) on New/Open/quit/language restart; the same prompt guards hand edits in the G-code editor (New/Open/quit/language restart) and unsaved tool edits in the Tools Manager; SVG transforms and viewBox units; DXF `$INSUNITS`; PDF, EPS and SVGZ import.
+- **Designer**: property fields commit on Enter/focus-out (one undo step per edit); every property edit is undoable; unsaved-changes prompt (Save / Discard / Cancel) on New/Open/quit/language restart; the same prompt guards hand edits in the G-code editor (New/Open/quit/language restart) and unsaved tool edits in the Tools Manager; SVG transforms and viewBox units; DXF `$INSUNITS`; PDF, EPS and SVGZ import; SVG import skips non-drawing elements such as `<script>`.
 - **CAM probe tool**: routines use relative (G91) moves from the current position with probe depth, tip-radius and plate-thickness compensation; "Probe" runs the routine and reports the result; "Apply to WCS" sends `G10 L2` (or `G43.1` for tool length).
 - **Bitmap engraving**: dark pixels receive more power by default; the Invert option engraves light areas. Each scan line rapids only to its own burns (blank lines emit nothing), and the laser stays in `M4` until one closing `M5`, so GRBL does not stop at every burn.
 - **G-code editor**: a virtualised editor that lays out and paints only the lines in view and edits the text in place, so files of any size open editable and typing stays instant; mouse caret placement and selection, keyboard navigation, clipboard and undo/redo.

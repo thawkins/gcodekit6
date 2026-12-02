@@ -391,6 +391,17 @@ impl Command {
         self.spec().label
     }
 
+    /// The command's default key texts in its own scope (craft-keymap chord texts such as
+    /// `Cmd+0`), leaving out the bindings it has in another panel (`Designer: F`).
+    pub fn default_keys(self) -> Vec<&'static str> {
+        self.spec()
+            .keys
+            .iter()
+            .copied()
+            .filter(|text| !text.contains(": "))
+            .collect()
+    }
+
     /// The command as craft-keymap and craft-menu name it.
     pub fn command_ref(self) -> CommandRef {
         CommandRef::new(self.id())

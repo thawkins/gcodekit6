@@ -264,6 +264,98 @@ pub(crate) fn load(
     Ok(())
 }
 
+/// A wheel notch zooms the same share of the distance far away as close up, both ways,
+/// within the camera's limits.
+#[test]
+fn test_wheel_zoom_is_a_constant_share_per_notch() {
+    let notch = visualizer::camera::SCROLL_POINTS_PER_NOTCH;
+    let factor = visualizer::camera::WHEEL_ZOOM_FACTOR;
+    let mut camera = Camera::default();
+    for start in [5_000.0_f32, 100.0, 10.0] {
+        camera.zoom(camera.distance() - start);
+        assert!(close(camera.distance(), start));
+        camera.zoom_scroll(notch);
+        assert!(
+            (camera.distance() / start - factor).abs() < 1e-4,
+            "one notch in from {start}: {}",
+            camera.distance()
+        );
+        camera.zoom_scroll(-notch);
+        assert!(
+            (camera.distance() / start - 1.0).abs() < 1e-4,
+            "and back out"
+        );
+    }
+    // Ten notches from 5 m reach 1 m, where the old 5 mm per notch needed 800.
+    camera.zoom(camera.distance() - 5_000.0);
+    camera.zoom_scroll(10.0 * notch);
+    assert!(camera.distance() < 1_000.0, "{}", camera.distance());
+    camera.zoom_scroll(1e6);
+    assert!(close(camera.distance(), 1.0), "zoom in is clamped");
+    camera.zoom_scroll(-1e6);
+    assert!(close(camera.distance(), 10_000.0), "zoom out is clamped");
+}
+
+/// The wheel over the view zooms in 2D as in 3D, by a share of the distance.
+#[test]
+fn test_wheel_over_the_view_zooms_in_2d_and_3d() -> TestResult {
+    for view_2d in [false, true] {
+        let mut pane = VisualizerPane::new();
+        pane.set_2d(view_2d);
+        let mut harness = pane_harness(pane);
+        harness.run();
+        let before = harness.state().camera().distance();
+        let centre = harness.state().view_rect().center();
+        harness.hover_at(centre);
+        harness.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: egui::vec2(0.0, -1.0),
+            modifiers: egui::Modifiers::NONE,
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+        });
+        for _ in 0..30 {
+            harness.step();
+        }
+        let after = harness.state().camera().distance();
+        let factor = visualizer::camera::WHEEL_ZOOM_FACTOR;
+        assert!(
+            (after / before - factor).abs() < 1e-3,
+            "2D {view_2d}: one notch toward the user zooms in by a share: {before} -> {after}"
+        );
+    }
+    Ok(())
+}
+
+/// The "?" button opens a popover listing the mouse bindings and the view keys.
+#[test]
+fn test_mouse_controls_button_lists_the_bindings() -> TestResult {
+    let mut harness = pane_harness(VisualizerPane::new());
+    harness.run();
+    harness.get_by_label("Mouse Controls").click();
+    harness.run();
+    for text in [
+        "Left Button+Drag: Orbit",
+        "Shift+Left button+Drag: Pan",
+        "Mouse wheel: Zoom+/-",
+        "Right click for context menu",
+    ] {
+        harness.get_by_label(text);
+    }
+    let tr = Translator::new("en");
+    let lines = visualizer::nav_cube::help_lines(&tr);
+    for command in [Command::ZoomFit, Command::ResetView, Command::FileRun] {
+        let label = command.label_msgid();
+        let line = lines
+            .iter()
+            .find(|l| l.text.ends_with(&format!("-  {label}")))
+            .ok_or(label)?;
+        assert!(!command.default_keys().is_empty());
+        harness.get_by_label(&line.text);
+    }
+    Ok(())
+}
+
 #[test]
 fn test_nav_cube_click_front_sets_view() -> TestResult {
     let mut harness = pane_harness(VisualizerPane::new());

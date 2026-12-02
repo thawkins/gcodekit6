@@ -22,9 +22,12 @@
 //! the pane that asked. A delivered Generate G-Code, Frame or CAM Preview then brings the
 //! visualizer to the front.
 //!
-//! A designer handoff also records the Designer's stock size and tool diameter in
-//! [`super::AppState::stock_seed`], which the visualizer's stock removal simulation takes with
-//! the new program.
+//! A designer program (Export G-Code or Generate G-Code) that leaves the machine limits also
+//! shows a modal warning closed with OK (`ConfirmRequest::OutOfLimits`).
+//!
+//! A designer handoff also records the Designer's stock size, tool diameter, stock Z0 (the
+//! bottom, for CNC) and 2D/3D mode in [`super::AppState::stock_seed`], which the visualizer
+//! takes with the new program (its stock removal simulation, and its 2D or 3D view).
 //!
 //! Dependencies: `gcodekit6-designer` (machine mode), `gcodekit6-app` (translations).
 
@@ -32,6 +35,7 @@ use std::path::Path;
 
 use gcodekit6_app::UnsavedChangesChoice;
 use gcodekit6_designer::designer_state::{DesignerState, MachineMode};
+use gcodekit6_visualizer::visualizer::StockZeroReference;
 
 use super::{AfterSave, GcodeKitApp};
 use crate::commands::Command;
@@ -121,6 +125,12 @@ fn stock_seed(state: &DesignerState, serial: u64) -> StockSeed {
                 ]
             }),
         tool_diameter: state.tool_settings.tool_diameter as f32,
+        // A CNC program is zeroed on the stock bottom (the machine bed), as its header says.
+        zero: match state.machine_mode() {
+            MachineMode::Cnc3D => Some(StockZeroReference::Bottom),
+            MachineMode::Laser2D => None,
+        },
+        view_2d: state.machine_mode() == MachineMode::Laser2D,
     }
 }
 
@@ -299,13 +309,16 @@ impl GcodeKitApp {
                         self.after_design_saving(saved, then);
                     }
                     FilePurpose::ImportDesign => {
-                        designer.import_file(path, &tr);
+                        designer.start_import(path.clone(), self.wake_ctx.get().cloned(), &tr);
                     }
                     FilePurpose::ImportImage => {
                         designer.import_image(path, &tr);
                     }
                     FilePurpose::ExportGcode => {
                         designer.write_gcode(&with_default_extension(path, "nc"), &tr);
+                        if designer.take_limits_alert() {
+                            self.dialogs.confirm(ConfirmRequest::OutOfLimits);
+                        }
                     }
                     FilePurpose::ExportSvg => {
                         designer.write_svg(&with_default_extension(path, "svg"), &tr);
@@ -407,6 +420,18 @@ impl GcodeKitApp {
         }
     }
 
+    /// Adds the shapes of a design import once its worker has read the file, showing the
+    /// wait cursor until then. Call it after the window's contents, so the cursor wins.
+    ///
+    /// # Arguments
+    /// * `ctx` - The root window's context.
+    pub(super) fn poll_design_import(&mut self, ctx: &egui::Context) {
+        let tr = self.state.translator;
+        if self.designer.borrow_mut().poll_import(&tr) {
+            ctx.set_cursor_icon(egui::CursorIcon::Wait);
+        }
+    }
+
     /// Adds the shapes a CAM page generated to the design and brings the designer to the
     /// front.
     pub(super) fn deliver_designer_shapes(&mut self) {
@@ -500,6 +525,9 @@ impl GcodeKitApp {
                 match what {
                     ToEditor::Generate => designer.generate_to_editor(&tr),
                     ToEditor::Frame => designer.frame_to_editor(),
+                }
+                if designer.take_limits_alert() {
+                    self.dialogs.confirm(ConfirmRequest::OutOfLimits);
                 }
                 let gcode = designer.take_editor_gcode();
                 if gcode.is_some() {

@@ -7,14 +7,17 @@
 //! view labels (T, F, L, R, B) stay untranslated; the isometric corners draw an
 //! arrow toward their corner. The floating column under the cube has the
 //! Top View, Fit to Device Working Area and Mouse Controls buttons; its Toggle Scrollbars is
-//! left out (the egui view has no scrollbars).
+//! left out (the egui view has no scrollbars). Mouse Controls ("?") opens a popover listing
+//! the mouse bindings and the view commands' keys ([`help_lines`]).
 //!
 //! Dependencies: `egui`, `gcodekit6-app` (translations).
 
 use gcodekit6_app::i18n::Translator;
 
 use super::camera::StdView;
+use crate::commands::Command;
 use crate::icons::Icon;
+use crate::panes::designer::canvas::overlay::shortcut_line;
 
 /// What a nav cube button asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +55,8 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Left Button+Drag: Orbit"),
         n_!("Shift+Left button+Drag: Pan"),
         n_!("Mouse wheel: Zoom+/-"),
+        n_!("Right click for context menu"),
+        n_!("Keyboard Shortcuts"),
     ]
 }
 
@@ -213,17 +218,73 @@ fn show_column(ui: &mut egui::Ui, origin: egui::Pos2, tr: &Translator) -> Option
     if response.clicked() {
         action = Some(NavAction::FitDevice);
     }
-    let help = [
-        tr.tr("Left Button+Drag: Orbit").into_owned(),
-        tr.tr("Shift+Left button+Drag: Pan").into_owned(),
-        tr.tr("Mouse wheel: Zoom+/-").into_owned(),
-    ]
-    .join("\n");
     let name = tr.tr("Mouse Controls").into_owned();
     let text = egui::RichText::new("?").small().strong();
     let response = ui
         .put(cell(column, 6, 2), framed(ui, egui::Button::new(text)))
-        .on_hover_text(format!("{name}\n{help}"));
+        .on_hover_text(name.as_str());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
+    egui::Popup::from_toggle_button_response(&response).show(|ui| {
+        for line in help_lines(tr) {
+            if line.is_heading {
+                ui.strong(line.text);
+            } else {
+                ui.label(line.text);
+            }
+        }
+    });
     action
+}
+
+/// The view commands the help popover lists with their keys.
+const SHORTCUT_COMMANDS: [Command; 5] = [
+    Command::ZoomIn,
+    Command::ZoomOut,
+    Command::ZoomFit,
+    Command::ResetView,
+    Command::FileRun,
+];
+
+/// One line of the Mouse Controls popover.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HelpLine {
+    /// Whether the line titles a group.
+    pub is_heading: bool,
+    /// The translated text.
+    pub text: String,
+}
+
+/// The lines of the Mouse Controls popover: the mouse bindings the pane handles, then the
+/// view commands' default keys on this platform.
+///
+/// # Arguments
+/// * `tr` - Translator for the current UI language.
+pub fn help_lines(tr: &Translator) -> Vec<HelpLine> {
+    let heading = |msgid: &str| HelpLine {
+        is_heading: true,
+        text: tr.tr(msgid).into_owned(),
+    };
+    let line = |text: String| HelpLine {
+        is_heading: false,
+        text,
+    };
+    let mouse = [
+        "Left Button+Drag: Orbit",
+        "Shift+Left button+Drag: Pan",
+        "Mouse wheel: Zoom+/-",
+        "Right click for context menu",
+    ]
+    .map(|msgid| line(tr.tr(msgid).into_owned()));
+    let keys = SHORTCUT_COMMANDS.into_iter().map(|command| {
+        line(shortcut_line(
+            &command.default_keys(),
+            command.label_msgid(),
+            tr,
+        ))
+    });
+    std::iter::once(heading("Mouse Controls"))
+        .chain(mouse)
+        .chain(std::iter::once(heading("Keyboard Shortcuts")))
+        .chain(keys)
+        .collect()
 }

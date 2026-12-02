@@ -1,6 +1,7 @@
 //! Designer import, in detail: one import is one undo step, files over the size limit and
 //! malformed SVG / DXF content are refused with a notice and leave the design unchanged.
 
+use gcodekit6_designer::designer_state::MachineMode;
 use gcodekit6_ui_egui::panes::designer::DesignerPane;
 use gcodekit6_ui_egui::panes::designer::file_ops::MAX_IMPORT_BYTES;
 
@@ -95,4 +96,31 @@ fn test_dxf_with_unsupported_entities_imports_with_a_warning() -> std::io::Resul
         pane.notice()
     );
     Ok(())
+}
+
+#[test]
+fn test_import_in_background_adds_shapes_when_read() {
+    let mut pane = DesignerPane::new();
+    pane.start_import(fixture("shapes.svg"), None, &en());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while pane.poll_import(&en()) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "import never finished"
+        );
+        std::thread::yield_now();
+    }
+    assert_eq!(ids(&pane).len(), 2, "a rectangle and a circle");
+    assert!(pane.notice().is_some_and(|n| n.starts_with("Imported:")));
+    assert!(!pane.poll_import(&en()), "nothing left to read");
+}
+
+/// A new document discards an import still being read: its shapes belong to the old one.
+#[test]
+fn test_import_in_background_is_dropped_by_a_new_design() {
+    let mut pane = DesignerPane::new();
+    pane.start_import(fixture("shapes.svg"), None, &en());
+    pane.new_design(MachineMode::Laser2D, &en());
+    assert!(!pane.poll_import(&en()), "the pending import is gone");
+    assert!(ids(&pane).is_empty(), "no shapes from the old import");
 }
