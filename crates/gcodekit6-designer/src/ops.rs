@@ -584,7 +584,12 @@ fn interpolate_polyline_arcs(pline: &Polyline, tolerance: f64) -> Vec<[f64; 2]> 
     points
 }
 
+/// `shape` grown outward by `distance` mm (shrunk inward when negative). An open shape
+/// (see [`Shape::is_open`]) has no inside, so it is returned unchanged.
 pub fn perform_offset(shape: &Shape, distance: f64) -> Shape {
+    if shape.is_open() {
+        return shape.clone();
+    }
     let (sketch, rotation) = if let Some(path) = shape.as_any().downcast_ref::<DesignPath>() {
         if path.rotation.abs() > 1e-6 {
             use nalgebra::{Matrix4, Vector3};

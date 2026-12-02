@@ -8,7 +8,8 @@
 //! nothing): nothing to export, every shape hidden ("Nothing to
 //! export: all shapes are hidden"), or objects at or above Safe Z in CNC mode (export
 //! blocked, with the counts). Toolpaths outside the machine limits still export, with a
-//! warning. Generate G-Code with one raster image selected engraves that image instead.
+//! warning in the notice and a modal warning the app shows
+//! ([`DesignerPane::take_limits_alert`]). Generate G-Code with one raster image selected engraves that image instead.
 //!
 //! The toolbox's buttons only ask ([`DesignerPane::request_to_editor`]); the app checks for a
 //! running job and unsaved editor edits first, then calls [`DesignerPane::generate_to_editor`]
@@ -268,6 +269,7 @@ impl DesignerPane {
             Ok(()) => {
                 let mut notice = format!("{} {}", tr.tr("Exported G-Code:"), path.display());
                 push_limits_warning(&mut notice, export.out_of_limits, tr);
+                self.limits_alert = export.out_of_limits;
                 self.notice = Some(notice);
                 true
             }
@@ -336,6 +338,7 @@ impl DesignerPane {
                 self.editor_gcode = Some(export.gcode);
                 let mut notice = tr.tr("G-Code generated").into_owned();
                 push_limits_warning(&mut notice, export.out_of_limits, tr);
+                self.limits_alert = export.out_of_limits;
                 self.notice = Some(notice);
             }
             Err(refusal) => self.notice = Some(refusal.message(tr, false)),
@@ -381,6 +384,12 @@ impl DesignerPane {
     /// Takes the G-code waiting for the editor, once.
     pub fn take_editor_gcode(&mut self) -> Option<String> {
         self.editor_gcode.take()
+    }
+
+    /// Whether the last G-code export or Generate G-Code left the machine limits, once:
+    /// the app then shows the modal out-of-limits warning.
+    pub fn take_limits_alert(&mut self) -> bool {
+        std::mem::take(&mut self.limits_alert)
     }
 
     /// The selected shape when it is a raster image (the primary selection).

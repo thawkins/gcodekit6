@@ -426,3 +426,16 @@ fn test_frame_leaves_out_hidden_shapes() {
     assert!(frame.contains("G1 X40.000 Y20.000"), "{frame}");
     assert!(!frame.contains("150.000"), "{frame}");
 }
+
+#[test]
+fn test_generate_out_of_limits_raises_the_modal_alert_once() {
+    let mut inside = pane_with_rects(&[(10.0, 20.0, 30.0, 40.0)]);
+    inside.generate_to_editor(&en());
+    assert!(!inside.take_limits_alert(), "inside the working area");
+
+    let mut outside = pane_with_rects(&[(-50.0, 20.0, 30.0, 40.0)]);
+    outside.generate_to_editor(&en());
+    assert!(outside.take_editor_gcode().is_some(), "still generated");
+    assert!(outside.take_limits_alert(), "left the working area");
+    assert!(!outside.take_limits_alert(), "taken once");
+}

@@ -47,6 +47,8 @@ mod test_geometry_helpers;
 mod test_image_engraver_camtools;
 #[path = "test_import_pdf_eps.rs"]
 mod test_import_pdf_eps;
+#[path = "test_import_svg_non_drawing.rs"]
+mod test_import_svg_non_drawing;
 #[path = "test_import_svg_rect_radius_units.rs"]
 mod test_import_svg_rect_radius_units;
 #[path = "test_import_transforms_units.rs"]
@@ -55,6 +57,8 @@ mod test_import_transforms_units;
 mod test_laser_merge_and_arc_ramp;
 #[path = "test_model_shape_transforms.rs"]
 mod test_model_shape_transforms;
+#[path = "test_offset_open_path.rs"]
+mod test_offset_open_path;
 #[path = "test_path_rotation.rs"]
 mod test_path_rotation;
 #[path = "test_pocket_bounds.rs"]

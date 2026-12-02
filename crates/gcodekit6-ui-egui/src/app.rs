@@ -671,7 +671,8 @@ impl GcodeKitApp {
             (
                 ConfirmRequest::Restart
                 | ConfirmRequest::ZeroAllAxes(_)
-                | ConfirmRequest::ClearEditor,
+                | ConfirmRequest::ClearEditor
+                | ConfirmRequest::OutOfLimits,
                 _,
             ) => self.cancel_quit(),
         }
@@ -809,6 +810,7 @@ impl GcodeKitApp {
         self.sync_designer();
         self.deliver_editor_gcode();
         self.deliver_designer_shapes();
+        self.poll_design_import(&ctx);
         self.ask_cam_preset();
         self.ask_cam_folder();
         self.ask_cam_image();
@@ -1340,6 +1342,11 @@ impl GcodeKitApp {
                 self.workspace.confirmed(*request, *choice, &mut panes);
                 self.queue.extend(queue);
             }
+            // A warning: closing it is the whole answer.
+            DialogAnswer::Confirm {
+                request: ConfirmRequest::OutOfLimits,
+                ..
+            } => {}
             DialogAnswer::Unavailable { reason, .. } => {
                 tracing::warn!(%reason, "dialog unavailable");
             }

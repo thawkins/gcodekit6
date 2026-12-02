@@ -104,13 +104,42 @@ impl VectorImporter {
     /// The format is not a supported vector format (a raster image, for example), the file
     /// cannot be parsed, or it exceeds the reader's limits.
     pub fn import_bytes(&self, name: &str, bytes: &[u8]) -> Result<ImportedDesign> {
-        let scene = match craft_file_import::import(name, bytes, Limits::default())
-            .map_err(|e| anyhow!("{e}"))?
-        {
-            Imported::Vector(scene) => scene,
-            Imported::Raster(_) => anyhow::bail!("{name} is a raster image, not a vector file"),
+        let limits = Limits::default();
+        let mut skipped = Vec::new();
+        let cleaned;
+        let (name, bytes) = match craft_file_import::format_for(name, bytes) {
+            Some(format @ (ImportFormat::Svg | ImportFormat::Svgz)) => {
+                let text = craft_svg::svgz::text(bytes, limits.max_input_bytes)
+                    .map_err(|e| anyhow!("{e}"))?;
+                let (text, kinds) = strip_non_drawing(&text);
+                skipped = kinds;
+                cleaned = text;
+                // The text is plain SVG now; an SVGZ name would read it as compressed.
+                let name = if format == ImportFormat::Svgz {
+                    format!("{name}.svg")
+                } else {
+                    name.to_string()
+                };
+                (name, cleaned.as_bytes())
+            }
+            Some(
+                ImportFormat::Dxf | ImportFormat::Pdf | ImportFormat::Eps | ImportFormat::Raster,
+            )
+            | None => (name.to_string(), bytes),
         };
-        Ok(self.design(scene))
+        let scene =
+            match craft_file_import::import(&name, bytes, limits).map_err(|e| anyhow!("{e}"))? {
+                Imported::Vector(scene) => scene,
+                Imported::Raster(_) => anyhow::bail!("{name} is a raster image, not a vector file"),
+            };
+        let mut design = self.design(scene);
+        design.warnings.splice(
+            0..0,
+            skipped
+                .iter()
+                .map(|kind| format!("Skipped <{kind}> elements: they draw no cuttable geometry")),
+        );
+        Ok(design)
     }
 
     /// Converts a decoded scene into path shapes.
@@ -164,6 +193,77 @@ impl VectorImporter {
             layer_count: layers.len(),
             mesh_3d: None,
             warnings,
+        }
+    }
+}
+
+/// SVG elements in the SVG namespace that draw nothing the designer can cut, or that the
+/// reader cannot convert (text, images); removed before reading, with a warning, instead
+/// of stopping the import.
+const SKIPPED_SVG_ELEMENTS: &[&str] = &[
+    "script",
+    "meshgradient",
+    "meshrow",
+    "meshpatch",
+    "hatch",
+    "hatchpath",
+    "solidcolor",
+    "text",
+    "image",
+    "foreignObject",
+];
+
+/// The SVG namespace URI.
+const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
+
+/// `text` without the elements in [`SKIPPED_SVG_ELEMENTS`] and without elements of other
+/// namespaces (editor data such as `sodipodi:` and `inkscape:` elements), with the names of
+/// the skipped SVG kinds, each once, in document order. Foreign-namespace elements are
+/// editor metadata no SVG viewer draws, so they are removed without a warning. Text that
+/// does not parse is returned unchanged for the reader to report.
+fn strip_non_drawing(text: &str) -> (String, Vec<String>) {
+    let options = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        ..roxmltree::ParsingOptions::default()
+    };
+    let Ok(document) = roxmltree::Document::parse_with_options(text, options) else {
+        return (text.to_string(), Vec::new());
+    };
+    let mut ranges = Vec::new();
+    let mut kinds: Vec<String> = Vec::new();
+    collect_non_drawing(document.root_element(), &mut ranges, &mut kinds);
+    if ranges.is_empty() {
+        return (text.to_string(), kinds);
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut from = 0;
+    for range in ranges {
+        out.push_str(text.get(from..range.start).unwrap_or_default());
+        from = range.end;
+    }
+    out.push_str(text.get(from..).unwrap_or_default());
+    (out, kinds)
+}
+
+/// Adds the byte range of each element under `node` to remove to `ranges` (outermost only,
+/// in document order) and each skipped SVG kind, once, to `kinds`.
+fn collect_non_drawing(
+    node: roxmltree::Node<'_, '_>,
+    ranges: &mut Vec<std::ops::Range<usize>>,
+    kinds: &mut Vec<String>,
+) {
+    for child in node.children().filter(roxmltree::Node::is_element) {
+        let tag = child.tag_name();
+        let foreign = tag.namespace().is_some_and(|ns| ns != SVG_NAMESPACE);
+        if foreign {
+            ranges.push(child.range());
+        } else if SKIPPED_SVG_ELEMENTS.contains(&tag.name()) {
+            ranges.push(child.range());
+            if !kinds.iter().any(|kind| kind == tag.name()) {
+                kinds.push(tag.name().to_string());
+            }
+        } else {
+            collect_non_drawing(child, ranges, kinds);
         }
     }
 }

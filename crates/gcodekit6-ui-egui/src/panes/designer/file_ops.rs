@@ -18,7 +18,8 @@
 //!   applies a DXF entity's elevation and thickness, switches to CNC mode when any shape has
 //!   depth, fits the view and reports discarded solids and replaced numbers. An image becomes a
 //!   raster shape, in laser mode only. Files over [`MAX_IMPORT_BYTES`] are refused before
-//!   they are read.
+//!   they are read. The app's Import reads the file on a worker thread
+//!   ([`DesignerPane::start_import`]) and shows the wait cursor until it is added.
 //!
 //! New and Open also forget the layers panel's hidden and locked shapes: they are view state
 //! keyed by shape id, and ids repeat between documents. The outcome is shown as the pane's
@@ -29,7 +30,8 @@
 //! Dependencies: `gcodekit6-designer` (serialization, importers), `gcodekit6-app`
 //! (translations), `anyhow`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc;
 
 use gcodekit6_app::i18n::Translator;
 use gcodekit6_designer::DesignerState;
@@ -217,7 +219,7 @@ impl DesignerPane {
     }
 
     /// Imports the shapes of the vector file `path` (SVG, SVGZ, DXF, PDF, EPS, PostScript or
-    /// Illustrator; STL when allowed) into the design.
+    /// Illustrator; STL when allowed) into the design, on this thread.
     ///
     /// # Arguments
     /// * `path` - The file; its extension picks the importer.
@@ -229,26 +231,69 @@ impl DesignerPane {
         if self.refuse_large_import(path, tr) {
             return false;
         }
-        let extension = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(str::to_lowercase);
-        let result = match extension.as_deref() {
-            Some(ext) if gcodekit6_designer::import::vector_extensions().contains(&ext) => {
-                VectorImporter::new(1.0, 0.0, 0.0).import_file(path)
+        let result = read_import(path, self.stl_import);
+        self.finish_import(path, result, tr)
+    }
+
+    /// Starts importing `path` as [`DesignerPane::import_file`] does, reading the file on a
+    /// worker thread so the window keeps drawing; [`DesignerPane::poll_import`] adds the
+    /// shapes once it is read. A newer import replaces one still being read.
+    ///
+    /// # Arguments
+    /// * `path` - The file; its extension picks the importer.
+    /// * `wake` - Repainted when the file is read, so the result is taken without input.
+    /// * `tr` - Translator for the notice.
+    pub fn start_import(&mut self, path: PathBuf, wake: Option<egui::Context>, tr: &Translator) {
+        if self.refuse_large_import(&path, tr) {
+            return;
+        }
+        let (sender, receiver) = mpsc::channel();
+        let stl_import = self.stl_import;
+        let read_path = path.clone();
+        std::thread::spawn(move || {
+            // The receiver is gone when a newer import replaced this one.
+            let _ = sender.send(read_import(&read_path, stl_import));
+            if let Some(ctx) = wake {
+                ctx.request_repaint();
             }
-            // The model's shadow, unscaled and where the model is, only when the
-            // settings allow STL import.
-            Some("stl") if self.stl_import => StlImporter::new()
-                .with_scale(1.0)
-                .with_centering(false)
-                .import_file(&path.to_string_lossy()),
-            Some("stl") => Err(anyhow::anyhow!(
-                "STL import requires the STL import feature to be enabled in settings"
-            )),
-            Some(_) => Err(anyhow::anyhow!("Unsupported file format")),
-            None => Err(anyhow::anyhow!("Unknown file extension")),
+        });
+        self.importing = Some((path, receiver));
+    }
+
+    /// Finishes an import started by [`DesignerPane::start_import`] once its file is read.
+    ///
+    /// # Arguments
+    /// * `tr` - Translator for the notice.
+    ///
+    /// # Returns
+    /// Whether an import is still being read (the app shows the wait cursor meanwhile).
+    pub fn poll_import(&mut self, tr: &Translator) -> bool {
+        let Some((path, receiver)) = &self.importing else {
+            return false;
         };
+        let result = match receiver.try_recv() {
+            Ok(result) => result,
+            Err(mpsc::TryRecvError::Empty) => return true,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                Err(anyhow::anyhow!("the import stopped unexpectedly"))
+            }
+        };
+        let path = path.clone();
+        self.importing = None;
+        self.finish_import(&path, result, tr);
+        false
+    }
+
+    /// Adds the shapes `result` read from `path`, or shows why it failed, as the notice.
+    ///
+    /// # Returns
+    /// Whether anything was imported.
+    fn finish_import(
+        &mut self,
+        path: &Path,
+        result: anyhow::Result<ImportedDesign>,
+        tr: &Translator,
+    ) -> bool {
         match result {
             Ok(design) if design.shapes.is_empty() => {
                 // A reader that skips what it cannot parse may find nothing at all.
@@ -388,5 +433,33 @@ impl DesignerPane {
         if close {
             self.notice = None;
         }
+    }
+}
+
+/// Reads the shapes of the vector file `path` (STL only when `stl_import`); runs on the
+/// import's worker thread.
+///
+/// # Errors
+/// The extension is unknown or not supported, or the importer fails.
+fn read_import(path: &Path, stl_import: bool) -> anyhow::Result<ImportedDesign> {
+    let extension = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_lowercase);
+    match extension.as_deref() {
+        Some(ext) if gcodekit6_designer::import::vector_extensions().contains(&ext) => {
+            VectorImporter::new(1.0, 0.0, 0.0).import_file(path)
+        }
+        // The model's shadow, unscaled and where the model is, only when the
+        // settings allow STL import.
+        Some("stl") if stl_import => StlImporter::new()
+            .with_scale(1.0)
+            .with_centering(false)
+            .import_file(&path.to_string_lossy()),
+        Some("stl") => Err(anyhow::anyhow!(
+            "STL import requires the STL import feature to be enabled in settings"
+        )),
+        Some(_) => Err(anyhow::anyhow!("Unsupported file format")),
+        None => Err(anyhow::anyhow!("Unknown file extension")),
     }
 }

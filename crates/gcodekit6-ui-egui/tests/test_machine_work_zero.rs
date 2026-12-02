@@ -932,3 +932,72 @@ fn test_smoothieware_connection_keeps_its_selection_after_a_switch_to_a_grbl_pro
     assert!(!wrote(&shared, "$G"), "$G sent to Smoothieware");
     assert!(!wrote(&shared, "G10 L20 P1 Y0"), "zero written to G54");
 }
+
+/// The pane app connected to the loopback as a serial port, which resets an Arduino GRBL.
+fn serial_app() -> (
+    Harness<'static, GcodeKitApp>,
+    std::sync::Arc<LoopbackShared>,
+) {
+    let (mut harness, shared) = pane_app(Duration::from_millis(1), false);
+    let serial = gcodekit6_settings::ConnectionSettings {
+        connection_type: gcodekit6_settings::ConnectionType::Serial,
+        port: "/dev/ttyUSB0".to_string(),
+        ..gcodekit6_settings::ConnectionSettings::default()
+    };
+    gcodekit6_ui_egui::machine::lock(harness.state().state().machine.controller())
+        .connect(&serial)
+        .expect("connect");
+    assert!(
+        step_until(&mut harness, |app| app.state().machine.status().connected),
+        "no Connected event"
+    );
+    (harness, shared)
+}
+
+/// Steps frames for `time`.
+fn step_for(harness: &mut Harness<'_, GcodeKitApp>, time: Duration) {
+    let deadline = Instant::now() + time;
+    while Instant::now() < deadline {
+        harness.step();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// A serial connect resets an Arduino GRBL: `$G` waits for its banner rather than being
+/// written into the boot (where it arrives garbled and is answered `error:20`).
+#[test]
+fn test_serial_connect_asks_dollar_g_after_the_banner() {
+    let (mut harness, shared) = serial_app();
+    step_for(&mut harness, Duration::from_millis(300));
+    assert_eq!(
+        count_dollar_g(&shared),
+        0,
+        "$G written while the controller boots"
+    );
+    shared.inject("\r\nGrbl 1.1h ['$' for help]\r\n");
+    assert!(
+        step_until(&mut harness, |_| wrote(&shared, "$G")),
+        "no $G after the banner: {:?}",
+        shared.log()
+    );
+    step_for(&mut harness, Duration::from_millis(100));
+    assert_eq!(count_dollar_g(&shared), 1);
+}
+
+/// A serial controller that did not reset (no banner) is asked once it answers a status query.
+#[test]
+fn test_serial_connect_asks_dollar_g_after_a_status_report() {
+    let (mut harness, shared) = serial_app();
+    step_for(&mut harness, Duration::from_millis(300));
+    assert_eq!(
+        count_dollar_g(&shared),
+        0,
+        "$G written before the controller answered"
+    );
+    report_idle(&mut harness, &shared);
+    assert!(
+        step_until(&mut harness, |_| wrote(&shared, "$G")),
+        "no $G after a status report: {:?}",
+        shared.log()
+    );
+}

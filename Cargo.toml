@@ -34,7 +34,9 @@ tempfile = "3.8"
 # [patch.crates-io] block below replicates craft-libs' egui/winit forks.
 egui = { version = "0.37", default-features = false }
 # `links`: egui-winit opens the URL of a clicked hyperlink (the help browser's web links).
-eframe = { version = "0.37", default-features = false, features = ["default_fonts", "wgpu", "accesskit", "wayland", "x11", "links"] }
+# `clipboard`: cut/copy/paste reach the system clipboard; without it egui-winit only
+# simulates a clipboard inside the app, so Ctrl+C and every Copy button copied nowhere.
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "wgpu", "accesskit", "wayland", "x11", "links", "clipboard"] }
 egui_extras = { version = "0.37", default-features = false }
 # Window handles for craft-dialogs' parent window (the version eframe and craft-dialogs use).
 raw-window-handle = "0.6.2"
@@ -52,6 +54,7 @@ craft-platform = { git = "https://github.com/storytold/craft-libs", rev = "d15bf
 craft-quit = { git = "https://github.com/storytold/craft-libs", rev = "d15bf1f35b17b759870f9e5111b9a5d243f64888" }
 craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "d15bf1f35b17b759870f9e5111b9a5d243f64888" }
 craft-file-import = { git = "https://github.com/storytold/craft-libs", rev = "d15bf1f35b17b759870f9e5111b9a5d243f64888" }
+craft-svg = { git = "https://github.com/storytold/craft-libs", rev = "d15bf1f35b17b759870f9e5111b9a5d243f64888" }
 kurbo = "0.13"
 
 [package]

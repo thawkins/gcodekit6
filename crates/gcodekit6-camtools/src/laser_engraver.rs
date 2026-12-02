@@ -658,6 +658,11 @@ impl BitmapImageEngraver {
     /// last pixel back to the first. Segment endpoints are placed on pixel edges so that
     /// single-pixel runs still burn a full pixel and reverse passes cover the same area as
     /// forward passes.
+    ///
+    /// With overscan, a blank gap no longer than the run-out plus the next run-up (twice
+    /// [`EngravingParameters::overscan_mm`]) is crossed at feed with the laser dark (`S0`):
+    /// running out past the burn and then rapiding to the next run-up would move the head
+    /// back against the direction of travel.
     fn scan_line(
         &self,
         gcode: &mut String,
@@ -672,6 +677,9 @@ impl BitmapImageEngraver {
         let mut current_power = 0u32;
         let mut segment_start = 0.0f64;
         let mut segment_end = 0.0f64;
+        // The end of the last burn while the line is in a blank gap after it.
+        let mut gap_from: Option<f64> = None;
+        let bridge = 2.0 * self.params.overscan_mm;
 
         for i in 0..n {
             let k = if forward { i } else { n - 1 - i };
@@ -689,6 +697,15 @@ impl BitmapImageEngraver {
                     first_segment_of_burst = true;
                     current_power = power_value;
                     segment_start = entry;
+                    if let Some(end) = gap_from.take() {
+                        if self.params.overscan_mm > 0.0 && (entry - end).abs() <= bridge {
+                            // Cross the gap dark at feed and keep going.
+                            self.emit_dark_feed(gcode, entry, axes);
+                            first_segment_of_burst = false;
+                        } else {
+                            self.emit_runout(gcode, end, axes, forward);
+                        }
+                    }
                 } else if power_value != current_power {
                     self.emit_segment(
                         gcode,
@@ -712,7 +729,7 @@ impl BitmapImageEngraver {
                     current_power,
                     first_segment_of_burst,
                 );
-                self.emit_runout(gcode, segment_end, axes, forward);
+                gap_from = Some(segment_end);
                 in_burn = false;
             }
         }
@@ -726,8 +743,20 @@ impl BitmapImageEngraver {
                 current_power,
                 first_segment_of_burst,
             );
-            self.emit_runout(gcode, segment_end, axes, forward);
+            gap_from = Some(segment_end);
         }
+        if let Some(end) = gap_from {
+            self.emit_runout(gcode, end, axes, forward);
+        }
+    }
+
+    /// Emit a laser-off feed move to `to` (image-relative) along the scan axis.
+    fn emit_dark_feed(&self, gcode: &mut String, to: f64, axes: ScanAxes) {
+        let (scan_axis, scan_offset) = match axes {
+            ScanAxes::X { .. } => ('X', self.params.offset_x),
+            ScanAxes::Y { .. } => ('Y', self.params.offset_y),
+        };
+        gcode.push_str(&format!("G1 {}{:.3} S0\n", scan_axis, to + scan_offset));
     }
 
     /// Emit the laser-off run-out of [`EngravingParameters::overscan_mm`] past `end`

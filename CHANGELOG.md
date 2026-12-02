@@ -5,6 +5,27 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Release notes are generated from the
 `## [x.y.z]` sections by `scripts/release_notes.py`.
 
+## [Unreleased]
+
+### Fixed
+- Copy reaches the system clipboard: eframe now builds with its `clipboard` feature, so
+  Ctrl+C in the G-code editor and console and the console's Copy button work.
+- Connecting over serial no longer answers `$G` with `error: unsupported gcode command`: the
+  active-WCS query waits for GRBL's reset banner or first status report.
+- Bitmap engraving with overscan no longer moves the head back a few mm between burns: a
+  blank gap up to twice the overscan is crossed dark at feed (`S0`).
+- SVG import skips elements that draw nothing (`<script>`, mesh gradients, hatches, text,
+  images, editor metadata) with a warning instead of stopping the import.
+- Offsetting an open polyline no longer deletes it; the Offset field is disabled while an
+  open shape is selected.
+- Visualizer: designer CNC programs simulate the stock above the bed (Stock Z0 at bottom), so
+  the cut result appears; generating from the 2D designer opens the 2D view; the **?**
+  button lists the mouse and keyboard controls; the wheel zooms by a constant 15 % per notch.
+
+### Added
+- Out-of-limits G-code from the designer raises a warning dialog that must be acknowledged.
+- The wait cursor shows while a design file imports; the import runs off the UI thread.
+
 ## [2.0.0-alpha.10] - 2026-12-01
 
 ### Changed

@@ -96,3 +96,20 @@ fn test_dxf_with_unsupported_entities_imports_with_a_warning() -> std::io::Resul
     );
     Ok(())
 }
+
+#[test]
+fn test_import_in_background_adds_shapes_when_read() {
+    let mut pane = DesignerPane::new();
+    pane.start_import(fixture("shapes.svg"), None, &en());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while pane.poll_import(&en()) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "import never finished"
+        );
+        std::thread::yield_now();
+    }
+    assert_eq!(ids(&pane).len(), 2, "a rectangle and a circle");
+    assert!(pane.notice().is_some_and(|n| n.starts_with("Imported:")));
+    assert!(!pane.poll_import(&en()), "nothing left to read");
+}

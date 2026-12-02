@@ -627,12 +627,29 @@ fn test_designer_generate_seeds_the_stock() -> TestResult {
     crate::test_designer_files_app::frames(&mut h, 3);
     let seed = h.state().state().stock_seed.ok_or("no seed")?;
     assert_eq!(
-        (seed.stock, seed.tool_diameter),
-        (Some([80.0, 60.0, 6.0]), 2.0)
+        (seed.stock, seed.tool_diameter, seed.zero, seed.view_2d),
+        (
+            Some([80.0, 60.0, 6.0]),
+            2.0,
+            Some(StockZeroReference::Bottom),
+            false
+        )
     );
-    let gcode = h.state().editor().borrow().buffer().text().to_string();
+    // The program as the machine holds it: its comments, the Stock Z0 header included, are
+    // stripped, so the seed carries the stock bottom zero.
+    let streamed = h
+        .state()
+        .state()
+        .machine
+        .program()
+        .ok_or("no program")?
+        .clone();
+    assert!(
+        streamed.iter().all(|line| !line.contains("Stock Z0")),
+        "the machine strips the header"
+    );
 
-    // The visualizer takes the seed with the program; the header says Stock Z0: bottom.
+    // The visualizer takes the seed with the program.
     let tr = Translator::new("en");
     let mut pane = VisualizerPane::new();
     pane.configure(&config(true));
@@ -649,7 +666,8 @@ fn test_designer_generate_seeds_the_stock() -> TestResult {
     let ctx = harness.ctx.clone();
     harness.state_mut().set_stock_shown(true, &ctx);
     harness.run();
-    load(&mut harness, &gcode);
+    let ctx = harness.ctx.clone();
+    harness.state_mut().load_program(Some(streamed), &ctx);
     settle(&mut harness)?;
     let pane = harness.state();
     let setup = pane.stock_setup();
@@ -699,6 +717,51 @@ fn test_designer_generate_seeds_the_stock() -> TestResult {
         !over_corner.is_empty() && over_corner.iter().all(|z| *z == 6.0),
         "the travel from the origin did not cut: {over_corner:?}"
     );
+    Ok(())
+}
+
+/// Generating from the Designer shows the visualizer in the Designer's mode: 2D for a 2D
+/// (laser) design, 3D for a CNC one, whichever mode the visualizer was in.
+#[test]
+fn test_designer_generate_shows_the_visualizer_in_its_mode() -> TestResult {
+    use gcodekit6_designer::designer_state::MachineMode;
+    for (mode, view_2d) in [(MachineMode::Laser2D, true), (MachineMode::Cnc3D, false)] {
+        let (mut h, _script) =
+            crate::test_designer_files_app::app(crate::test_designer_files_app::default_state());
+        cnc_design(&mut h);
+        h.state()
+            .designer()
+            .borrow_mut()
+            .state_mut()
+            .set_machine_mode(mode);
+        h.state()
+            .designer()
+            .borrow_mut()
+            .request_to_editor(gcodekit6_ui_egui::panes::designer::ToEditor::Generate);
+        crate::test_designer_files_app::frames(&mut h, 3);
+        let seed = h.state().state().stock_seed.ok_or("no seed")?;
+        assert_eq!(seed.view_2d, view_2d, "{mode:?}");
+
+        let tr = Translator::new("en");
+        let mut pane = VisualizerPane::new();
+        // The visualizer starts in the other mode.
+        pane.set_2d(!view_2d);
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(730.0, 600.0))
+            .build_ui_state(
+                move |ui, pane: &mut VisualizerPane| {
+                    let mut requested = Vec::new();
+                    let mut ctx = PaneContext::new(&tr, &mut requested).with_stock_seed(Some(seed));
+                    pane.ui(ui, &mut ctx);
+                },
+                pane,
+            );
+        harness.run();
+        assert_eq!(harness.state().is_2d(), view_2d, "{mode:?}");
+        if view_2d {
+            assert_eq!(harness.state().camera().angles(), StdView::Top.angles());
+        }
+    }
     Ok(())
 }
 

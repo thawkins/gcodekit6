@@ -1210,3 +1210,33 @@ fn test_file_dialogs_start_in_the_remembered_folder() -> TestResult {
     assert_eq!(started, [Some(first), Some(second)]);
     Ok(())
 }
+
+/// The texts this frame put on the clipboard.
+fn copied(harness: &Harness<'_, GcodeKitApp>) -> Vec<String> {
+    harness
+        .output()
+        .platform_output
+        .commands
+        .iter()
+        .filter_map(|c| match c {
+            egui::OutputCommand::CopyText(text) => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Ctrl+C (egui-winit's Copy event) in the focused editor on the Machine Control page puts
+/// the selected text on the clipboard.
+#[test]
+fn test_editor_copy_puts_selection_on_clipboard() {
+    let mut harness = editor_app("G1 X10\nG1 Y20\n");
+    harness
+        .get_by_role_and_label(egui::accesskit::Role::TextInput, "G-Code Editor")
+        .click();
+    harness.step();
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    harness.step();
+    harness.event(egui::Event::Copy);
+    harness.step();
+    assert_eq!(copied(&harness), ["G1 X10\nG1 Y20\n"]);
+}

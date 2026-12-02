@@ -64,6 +64,8 @@ mod test_cam_tabbed_box;
 mod test_cam_tools;
 #[path = "test_cam_validation_gaps.rs"]
 mod test_cam_validation_gaps;
+#[path = "test_clipboard_feature.rs"]
+mod test_clipboard_feature;
 #[path = "test_commands.rs"]
 mod test_commands;
 #[path = "test_communication_layering.rs"]

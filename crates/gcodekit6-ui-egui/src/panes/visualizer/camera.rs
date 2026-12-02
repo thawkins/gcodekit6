@@ -2,8 +2,8 @@
 //!
 //! The camera wraps the shared
 //! [`gcodekit6_visualizer::Camera3D`] (Z up, yaw and pitch around a target): the drag and
-//! wheel sensitivities and the standard view angles match the original
-//! behaviour. A standard view (within 5
+//! sensitivities and the standard view angles match the original
+//! behaviour; the wheel zooms by a constant share per notch ([`Camera::zoom_scroll`]). A standard view (within 5
 //! degrees) is drawn with an orthographic projection and any other angle in perspective.
 //!
 //! Fitting deliberately differs from the original: it fits the box's bounding sphere to the
@@ -16,6 +16,12 @@ use glam::{Mat4, Vec3};
 
 /// Isometric pitch in degrees (`atan(1 / sqrt(2))`).
 const ISO_PITCH: f32 = 35.264;
+
+/// Points of scroll egui reports for one mouse wheel notch (its default line scroll speed).
+pub const SCROLL_POINTS_PER_NOTCH: f32 = 40.0;
+/// The eye distance is multiplied by this per wheel notch toward the target (15% closer),
+/// and divided by it per notch away, so a notch zooms the same share at any distance.
+pub const WHEEL_ZOOM_FACTOR: f32 = 0.85;
 
 /// An axis-aligned box in millimetres.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -166,6 +172,22 @@ impl Camera {
     /// * `delta` - Millimetres to move closer.
     pub fn zoom(&mut self, delta: f32) {
         self.inner.zoom(delta);
+    }
+
+    /// Zooms for a wheel scroll of `points`: each notch
+    /// ([`SCROLL_POINTS_PER_NOTCH`]) multiplies the eye distance by [`WHEEL_ZOOM_FACTOR`]
+    /// (in) or its inverse (out), within the camera's distance limits.
+    ///
+    /// # Arguments
+    /// * `points` - Scroll toward the target in points (negative zooms out).
+    pub fn zoom_scroll(&mut self, points: f32) {
+        let notches = points / SCROLL_POINTS_PER_NOTCH;
+        let distance = (self.inner.distance * WHEEL_ZOOM_FACTOR.powf(notches))
+            .clamp(self.inner.min_distance, self.inner.max_distance);
+        // Only a NaN scroll gives NaN; an infinite factor clamps to a limit.
+        if !distance.is_nan() {
+            self.inner.distance = distance;
+        }
     }
 
     /// Centres `bounds` and moves the eye back until the whole box is in view.

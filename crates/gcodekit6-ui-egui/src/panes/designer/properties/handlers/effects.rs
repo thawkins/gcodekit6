@@ -4,7 +4,8 @@
 //! the warning colour); committing applies it as one step, and only when it differs from a
 //! shape's value by more than the shown precision (so moving through the field records
 //! nothing, and a path's fillet is kept). A chamfer is 0 or more and clears a path's
-//! fillet, as in the model; an offset may be negative (inward).
+//! fillet, as in the model; an offset may be negative (inward). The offset field is
+//! disabled while an open path or line is selected (it has no inside or outside).
 //!
 //! Dependencies: `egui`, `gcodekit6-designer` (model, `ops`).
 
@@ -34,6 +35,9 @@ struct Effect {
     current: fn(&DrawingObject) -> f64,
     apply: fn(&mut DesignerState, f64),
     valid: fn(f64) -> Result<f64, &'static str>,
+    /// Whether the effect applies to a shape; the field is disabled when a selected
+    /// shape does not take it.
+    applies: fn(&Shape) -> bool,
 }
 
 /// Half the last shown digit in `units`, mm: a smaller difference is display rounding.
@@ -54,6 +58,8 @@ fn effects() -> [Effect; 2] {
             current: |o| o.offset,
             apply: DesignerState::set_offset_selected,
             valid: Ok,
+            // An open path has no inside or outside to offset.
+            applies: |s| !s.is_open(),
         },
         Effect {
             key: KEYS[1],
@@ -62,6 +68,7 @@ fn effects() -> [Effect; 2] {
             current: |o| o.chamfer,
             apply: DesignerState::set_chamfer_selected,
             valid: non_negative,
+            applies: |_| true,
         },
     ]
 }
@@ -105,6 +112,13 @@ fn effect_row(ui: &mut egui::Ui, cx: &mut Ctx<'_>, effect: &Effect) {
     let units = cx.units;
     let tr = cx.tr;
     let shown = length_text((effect.current)(&cx.summary.first), units);
+    let enabled = cx
+        .designer
+        .state()
+        .canvas
+        .shapes()
+        .filter(|s| s.selected)
+        .all(|s| (effect.applies)(&s.shape));
     let event = entry(
         ui,
         &mut cx.fields(),
@@ -112,7 +126,7 @@ fn effect_row(ui: &mut egui::Ui, cx: &mut Ctx<'_>, effect: &Effect) {
         &tr.tr(effect.msgid),
         &shown,
         length_unit(units),
-        true,
+        enabled,
     );
     if let FieldEvent::Typed(text) = event {
         let shapes = length(&text, units).map_or_else(

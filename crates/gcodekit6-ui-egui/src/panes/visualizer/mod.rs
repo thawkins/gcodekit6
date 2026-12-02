@@ -89,8 +89,6 @@ pub const SIDEBAR_KEY: &str = "visualizer_sidebar";
 pub const ZOOM_STEP: f32 = 10.0;
 /// How long a stock field must stay unchanged before the simulation restarts with it.
 pub const STOCK_EDIT_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(250);
-/// Millimetres of zoom per point of wheel scroll (5 mm per wheel notch).
-const ZOOM_PER_SCROLL_POINT: f32 = 0.1;
 
 /// The work area of `profile`: its X, Y and Z limits in mm (the machine bounds).
 ///
@@ -319,7 +317,8 @@ impl VisualizerPane {
         }
     }
 
-    /// Takes the Designer's stock and tool when it generated a program not applied yet.
+    /// Takes the Designer's stock, tool, stock Z0 and 2D/3D mode when it generated a
+    /// program not applied yet.
     ///
     /// # Returns
     /// Whether the stock changed.
@@ -328,6 +327,14 @@ impl VisualizerPane {
             return false;
         };
         self.stock_seed_serial = Some(seed.serial);
+        // The program arrives without its header comments, so the seed's Stock Z0 stands in
+        // for the one the header records.
+        if let Some(zero) = seed.zero {
+            self.stock_zero_choice = zero;
+        }
+        if seed.view_2d != self.view_2d {
+            self.set_2d(seed.view_2d);
+        }
         let seeded = seed.apply(self.stock_setup);
         let changed = seeded != self.stock_setup;
         self.stock_setup = seeded;
@@ -671,8 +678,8 @@ impl VisualizerPane {
         if response.hovered() {
             let scroll = ui.input(|i| i.smooth_scroll_delta.y);
             if scroll != 0.0 {
-                // Zoom in as the wheel turns toward the user.
-                self.camera.zoom(-scroll * ZOOM_PER_SCROLL_POINT);
+                // Zoom in as the wheel turns toward the user, by a share per notch.
+                self.camera.zoom_scroll(-scroll);
             }
         }
     }

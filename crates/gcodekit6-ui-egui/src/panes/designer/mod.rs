@@ -113,6 +113,15 @@ pub struct DesignerPane {
     notice: Option<String>,
     /// G-code for the editor (Generate G-Code, Frame), until the app takes it.
     editor_gcode: Option<String>,
+    /// The last generated G-code leaves the machine limits; the app shows the modal
+    /// warning ([`DesignerPane::take_limits_alert`]).
+    limits_alert: bool,
+    /// An import being read on a worker thread ([`DesignerPane::start_import`]): the file
+    /// and where its shapes arrive.
+    importing: Option<(
+        std::path::PathBuf,
+        std::sync::mpsc::Receiver<anyhow::Result<gcodekit6_designer::import::ImportedDesign>>,
+    )>,
     /// The machine's working area for the out-of-limits check: the device profile's, else
     /// a profile's defaults ([`DesignerPane::machine_limits`]).
     limits: Option<MachineLimits>,
@@ -174,6 +183,8 @@ impl DesignerPane {
             toolpaths: ToolpathPreview::default(),
             notice: None,
             editor_gcode: None,
+            limits_alert: false,
+            importing: None,
             limits: Some(default_limits()),
             device: None,
             stl_import: false,

@@ -1,6 +1,8 @@
 //! Laser engraver overscan (audit T23): with `overscan_mm` set, every burn is preceded by a
 //! laser-off run-up of at least that length in its own direction and followed by a run-out;
-//! with the default of 0 the program is exactly the one the engraver made before overscan.
+//! a gap shorter than a run-out plus a run-up is crossed dark at feed, so the head never
+//! moves back along a line; with the default of 0 the program is exactly the one the
+//! engraver made before overscan.
 
 use gcodekit6_camtools::laser_engraver::{BitmapImageEngraver, EngravingParameters, ScanDirection};
 use image::{DynamicImage, GrayImage, Luma};
@@ -78,7 +80,9 @@ fn moves(gcode: &str) -> Vec<Move> {
     out
 }
 
-/// Checks every burn's laser-off run-up and run-out; returns the number of burns.
+/// Checks every burn's laser-off run-up and run-out; returns the number of burns. A burn
+/// reached by crossing a short gap from the previous burn of its line (a dark feed move in
+/// the same direction, right after that burn) needs no run-up, nor does that burn a run-out.
 fn check_overscan(gcode: &str, overscan: f32) -> usize {
     let moves = moves(gcode);
     let mut burns = 0;
@@ -106,8 +110,9 @@ fn check_overscan(gcode: &str, overscan: f32) -> usize {
             len.signum(),
             "run-up the wrong way: {gcode}"
         );
+        let crossed_gap = i >= 2 && moves[i - 2].burns();
         assert!(
-            r_len.abs() >= overscan - 1e-3,
+            crossed_gap || r_len.abs() >= overscan - 1e-3,
             "run-up {r_len} short: {gcode}"
         );
         // The run-out after this burn.
@@ -120,8 +125,11 @@ fn check_overscan(gcode: &str, overscan: f32) -> usize {
         let (o_axis, o_len) = last.along().expect("run-out axis");
         assert_eq!(o_axis, axis, "{gcode}");
         assert_eq!(o_len.signum(), len.signum(), "{gcode}");
+        let gap_follows = moves
+            .get(i + 1 + moves[i..].iter().take_while(|m| m.burns()).count())
+            .is_some_and(Move::burns);
         assert!(
-            o_len.abs() >= overscan - 1e-3,
+            gap_follows || o_len.abs() >= overscan - 1e-3,
             "run-out {o_len} short: {gcode}"
         );
     }
@@ -267,3 +275,40 @@ M5 ; Laser off
 
 G0 X0.000 Y0.000 ; Return to work origin offset
 "#;
+
+/// Along each raster line the head only moves in the line's direction of travel: with an
+/// overscan longer than the gaps between burns, the run-out of one burn and the run-up of the
+/// next used to rapid the head back a few millimetres at every gap.
+#[test]
+fn test_laser_overscan_never_moves_back_along_a_line() {
+    for direction in [ScanDirection::Horizontal, ScanDirection::Vertical] {
+        let gcode = engrave(EngravingParameters {
+            overscan_mm: 2.5,
+            ..params(direction)
+        });
+        let moves = moves(&gcode);
+        // A line starts at the move that changes the across axis (or the first move).
+        let mut line_sign = 0.0f32;
+        for (i, m) in moves.iter().enumerate() {
+            let (along, across) = match direction {
+                ScanDirection::Horizontal => (m.dx, m.dy),
+                ScanDirection::Vertical => (m.dy, m.dx),
+            };
+            if i == 0 || across.abs() > 1e-4 {
+                line_sign = 0.0;
+                continue;
+            }
+            if along.abs() < 1e-4 {
+                continue;
+            }
+            if line_sign == 0.0 {
+                line_sign = along.signum();
+            }
+            assert_eq!(
+                along.signum(),
+                line_sign,
+                "{direction:?}: move {i} goes back along its line: {gcode}"
+            );
+        }
+    }
+}
