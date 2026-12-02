@@ -410,8 +410,10 @@ impl DesignerPane {
     }
 
     /// Forgets the view state of the previous document: hidden and locked shapes, a drag or
-    /// polyline, the effect preview and an armed gallery shape.
+    /// polyline, the effect preview, an armed gallery shape and an import still being read
+    /// (its shapes belong to the previous document).
     fn forget_view_state(&mut self) {
+        self.importing = None;
         self.flags.clear();
         self.input.reset();
         self.preview.clear();
