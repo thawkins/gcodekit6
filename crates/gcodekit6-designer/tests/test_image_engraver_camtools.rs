@@ -117,7 +117,7 @@ fn test_designer_raster_default_invert_burns_the_dark_side() {
     };
     let dark = engrave(true);
     assert!(dark.contains("S1000"), "black burns at Max Power: {dark}");
-    assert!(first_segment(&dark).starts_with("G0 X7.500 "), "{dark}");
+    assert!(first_segment(&dark).starts_with("G0 X7.50 "), "{dark}");
     let light = engrave(false);
-    assert!(!first_segment(&light).starts_with("G0 X7.500 "), "{light}");
+    assert!(!first_segment(&light).starts_with("G0 X7.50 "), "{light}");
 }

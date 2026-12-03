@@ -84,7 +84,7 @@ fn test_send_over_unsaved_edits_asks_first() {
         .set_text("G1 X9\n".to_string());
     answer(&script, [Answer::Message(MessageResult::Cancel)]);
     request(&mut h, CamDelivery::Editor);
-    assert_eq!(shown(&script), ["Unsaved changes"]);
+    assert_eq!(shown(&script), ["Unsaved G-code"]);
     assert_eq!(editor_text(&h), "G1 X9\n");
 
     answer(&script, [discard()]);
@@ -147,7 +147,7 @@ fn test_second_handoff_while_one_waits_is_dropped_with_a_notice() {
         .request_to_editor(ToEditor::Generate);
     answer(&script, [discard()]);
     request(&mut h, CamDelivery::Editor);
-    assert_eq!(shown(&script), ["Unsaved changes"]);
+    assert_eq!(shown(&script), ["Unsaved G-code"]);
     let mut cam = h.state().cam_tools().borrow_mut();
     assert_eq!(cam.notice(), Some(DROPPED));
     assert_eq!(cam.take_editor_gcode(), None, "the dropped program is gone");

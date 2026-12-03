@@ -183,6 +183,10 @@ pub(super) struct WorkerState {
     /// The state-line sequence number of each manual line in `window`, oldest first (0 for
     /// a jog).
     pub(super) in_flight_seq: VecDeque<u64>,
+    /// One entry per `in_flight_seq` entry: true for the empty line of
+    /// [`MachineController::flush_line_buffer`](super::MachineController::flush_line_buffer),
+    /// whose reply is counted but never reported.
+    pub(super) in_flight_flush: VecDeque<bool>,
     /// Shared with the controller: the highest state-line sequence number answered or
     /// dropped, see [`MachineController::lines_answered`](super::MachineController::lines_answered).
     pub(super) answered: Arc<AtomicU64>,
@@ -280,6 +284,7 @@ impl WorkerState {
             window: CharCountWindow::default(),
             in_flight_is_program: VecDeque::new(),
             in_flight_seq: VecDeque::new(),
+            in_flight_flush: VecDeque::new(),
             answered,
             jogs_answered,
             splitter: ResponseLineSplitter::new(),
@@ -740,11 +745,15 @@ impl WorkerState {
                 self.jog_outstanding = true;
                 self.jog_seen = false;
             }
-            self.window.on_sent(line.trim_end_matches('\n'));
-            self.sink
-                .emit(MachineEvent::Sent(line.trim_end_matches('\n').to_string()));
+            let line = line.trim_end_matches('\n');
+            self.window.on_sent(line);
+            // The flush's empty line is not one the user sent.
+            if !line.is_empty() {
+                self.sink.emit(MachineEvent::Sent(line.to_string()));
+            }
             self.in_flight_is_program.push_back(false);
             self.in_flight_seq.push_back(seq);
+            self.in_flight_flush.push_back(line.is_empty());
             self.written_seq = self.written_seq.max(seq);
             self.manual.pop_front();
         }
@@ -879,7 +888,9 @@ impl WorkerState {
     /// manual line answered, a program line acknowledged.
     pub(super) fn complete_oldest(&mut self, error: Option<String>) {
         let is_program = self.in_flight_is_program.pop_front().unwrap_or(false);
+        let mut flush = false;
         if !is_program && let Some(seq) = self.in_flight_seq.pop_front() {
+            flush = self.in_flight_flush.pop_front().unwrap_or(false);
             if seq == 0 {
                 self.jogs_answered.fetch_add(1, Ordering::SeqCst);
             } else {
@@ -889,7 +900,10 @@ impl WorkerState {
         let stream = match self.stream.as_mut() {
             Some(stream) if is_program => stream,
             _ => {
-                if let Some(code) = error {
+                // The flush's reply answers the noise it ended: not the user's error.
+                if let Some(code) = error
+                    && !flush
+                {
                     self.sink.emit(MachineEvent::Error(format!("error:{code}")));
                 }
                 return;
@@ -1041,6 +1055,7 @@ impl WorkerState {
         self.written_seq = self.written_seq.max(dropped);
         // Every line in flight or queued is answered or dropped.
         self.in_flight_seq.clear();
+        self.in_flight_flush.clear();
         self.answered.fetch_max(self.written_seq, Ordering::SeqCst);
         self.splitter.clear();
     }

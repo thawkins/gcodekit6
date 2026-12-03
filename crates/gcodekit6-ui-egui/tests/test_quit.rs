@@ -145,7 +145,8 @@ fn quit_from(harness: &mut Harness<'_, GcodeKitApp>, source: QuitSource) -> Vec<
 
 fn expected_prompt(work: Work) -> &'static str {
     match work {
-        Work::EditorDirty | Work::DesignerDirty => "Unsaved changes",
+        Work::EditorDirty => "Unsaved G-code",
+        Work::DesignerDirty => "Unsaved design",
         Work::Streaming => "Stop job and quit?",
         Work::Clean => panic!("a clean app shows no prompt"),
     }
@@ -330,7 +331,7 @@ fn test_quit_asks_job_first_then_unsaved_work() {
     let commands = frame(&mut harness, false);
     assert_eq!(
         *shown.lock().expect("shown"),
-        ["Stop job and quit?", "Unsaved changes", "Unsaved changes"]
+        ["Stop job and quit?", "Unsaved G-code", "Unsaved design"]
     );
     assert!(commands.contains(&ViewportCommand::Close), "{commands:?}");
 }
@@ -381,7 +382,7 @@ fn test_quit_save_without_save_path_keeps_app_open() {
     assert!(!commands.contains(&ViewportCommand::Close), "{commands:?}");
     assert!(!harness.state().quit_confirmed());
     let shown = shown.lock().map(|s| s.clone()).unwrap_or_default();
-    assert_eq!(shown, ["Unsaved changes", "Save G-Code File"]);
+    assert_eq!(shown, ["Unsaved G-code", "Save G-Code File"]);
 }
 
 /// "Save" for G-code with no file yet: the chosen file is written, then the app quits.
@@ -426,7 +427,7 @@ fn test_quit_save_with_path_saves_and_quits() -> std::io::Result<()> {
     assert!(commands.contains(&ViewportCommand::Close), "{commands:?}");
     assert_eq!(std::fs::read_to_string(&path)?, "G0 X7\n");
     let shown = shown.lock().map(|s| s.clone()).unwrap_or_default();
-    assert_eq!(shown, ["Unsaved changes"]);
+    assert_eq!(shown, ["Unsaved G-code"]);
     Ok(())
 }
 
@@ -458,7 +459,7 @@ fn test_cancelled_restart_does_not_relaunch_later_quit() {
     let commands = frame(&mut harness, false);
     assert_eq!(
         *shown.lock().expect("shown"),
-        ["Restart to apply settings?", "Unsaved changes"]
+        ["Restart to apply settings?", "Unsaved G-code"]
     );
     assert!(!commands.contains(&ViewportCommand::Close), "{commands:?}");
     assert!(

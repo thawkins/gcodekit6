@@ -21,6 +21,21 @@ All notable changes to this project are documented here. The format follows
 - Visualizer: designer CNC programs simulate the stock above the bed (Stock Z0 at bottom), so
   the cut result appears; generating from the 2D designer opens the 2D view; the **?**
   button lists the mouse and keyboard controls; the wheel zooms by a constant 15 % per notch.
+- File > Open, Save and Save As follow the page shown until a pane is clicked: at startup on
+  the Designer page Open asks for a `.gckd` design, on Machine Control for G-code.
+- The unsaved-changes prompts are titled "Unsaved G-code" and "Unsaved design", so the two
+  asked on quit are no longer mistaken for one shown twice.
+- The out-of-limits warning checks the path an arc actually sweeps, not its centre: an arc
+  whose centre lies outside the work area but whose cut stays inside no longer warns.
+- The first `$G` after connecting follows an empty line that ends any boot noise in the
+  controller's line buffer (an ESP32 prints garbage on reset), so it is no longer refused
+  with `error: expected command letter`; the empty line's reply is not shown.
+- Machine Control's status bar drops a controller error once a later command is accepted or
+  a new job starts, instead of showing it for the rest of the session.
+
+### Changed
+- Raster image G-code writes X/Y to hundredths of a mm (was thousandths), shortening the
+  lines streamed for large images; vector G-code keeps thousandths.
 
 ### Added
 - Out-of-limits G-code from the designer raises a warning dialog that must be acknowledged.

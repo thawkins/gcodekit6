@@ -128,8 +128,8 @@ fn test_laser_single_pixel_burns_full_pixel_width() {
         .generate_gcode()
         .expect("regression test setup should succeed");
     // Pixel 1 spans X0.1..X0.2; previously this was a zero-length G1.
-    assert!(gcode.contains("G0 X0.100 Y0.000 S0"), "{gcode}");
-    assert!(gcode.contains("G1 X0.200 S"), "{gcode}");
+    assert!(gcode.contains("G0 X0.10 Y0.00 S0"), "{gcode}");
+    assert!(gcode.contains("G1 X0.20 S"), "{gcode}");
 }
 
 #[test]
@@ -140,8 +140,8 @@ fn test_laser_reverse_pass_travels_right_to_left() {
         .generate_gcode()
         .expect("regression test setup should succeed");
     // Second (reverse) line must start at the right edge of the pixel and burn leftward.
-    assert!(gcode.contains("G0 X0.200 Y0.100 S0"), "{gcode}");
-    assert!(gcode.contains("G1 X0.100 S"), "{gcode}");
+    assert!(gcode.contains("G0 X0.20 Y0.10 S0"), "{gcode}");
+    assert!(gcode.contains("G1 X0.10 S"), "{gcode}");
 }
 
 #[test]

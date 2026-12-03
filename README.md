@@ -58,7 +58,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the crate dependency graph and data f
 - **Per-object properties**: each object can use the global laser or CAM settings, or its own values (untick "Use global values")
 - **Images and vectors together**: several images and vector objects on one canvas, cut in the order set in the object list; each image has its own engraving settings; images are saved in the `.gckd` file
 - **CNC 3D mode**: objects have depth, and the Z passes follow the Global CAM Properties (or the object's own values). The G-code path begins at the top of the stock; Z depth is entered as a positive value and cut as -Z. A safety Z height is added to the stock thickness before the first plunge
-- **Boundary check**: G-code that falls outside the machine working area gets a warning comment in the G-code and a warning dialog
+- **Boundary check**: G-code whose toolpath leaves the machine working area gets a warning comment in the G-code and a warning dialog (arc centres outside the area do not count)
 - **Toolpath generation**: designs to G-code, plus a Frame button that generates bounds G-code
 
 <img src="crates/gcodekit6-ui-egui/resources/help_images/visualizer3d2.png" alt="Visualizer" width="800">

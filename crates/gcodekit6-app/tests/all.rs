@@ -35,6 +35,8 @@ mod test_i18n;
 mod test_job_preferences;
 #[path = "test_machine_controller.rs"]
 mod test_machine_controller;
+#[path = "test_machine_flush.rs"]
+mod test_machine_flush;
 #[path = "test_machine_lines_answered.rs"]
 mod test_machine_lines_answered;
 #[path = "test_machine_probe_stream.rs"]

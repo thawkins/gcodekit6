@@ -11,6 +11,8 @@
 //! or not the Machine Control page is shown. After a serial connect it waits until the
 //! controller is up (its reset banner or a status report): opening the port resets an
 //! Arduino-based GRBL, and a line written while it boots arrives garbled (`error:20`).
+//! The first `$G` after a connect follows an empty line that ends any noise the controller
+//! read while it booted (an ESP32 prints garbage on reset), which would be glued to `$G`.
 //! Only a controller that never reports its parser state falls back to the user's last
 //! selection (G54 at first).
 //!
@@ -124,6 +126,9 @@ pub(super) struct WcsPanel {
     /// For the stream in progress: whether its program may select a system (`None` when no
     /// stream was seen starting).
     stream_selects_wcs: Option<bool>,
+    /// Just connected: the next `$G` follows an empty line that ends any boot noise in the
+    /// controller's line buffer, which would otherwise be glued to `$G` and refused.
+    flush_first: bool,
 }
 
 impl WcsPanel {
@@ -230,7 +235,10 @@ impl WcsPanel {
     pub(super) fn follow(&mut self, events: &[MachineEvent]) {
         for event in events {
             match event {
-                MachineEvent::Connected => self.query = Query::Booting,
+                MachineEvent::Connected => {
+                    self.query = Query::Booting;
+                    self.flush_first = true;
+                }
                 MachineEvent::StreamFinished { .. } | MachineEvent::StreamStopped { .. } => {
                     // A stream not seen starting may have selected one: ask.
                     if self.stream_selects_wcs.take() != Some(false) {
@@ -301,6 +309,11 @@ impl WcsPanel {
                 let mut controller = lock(machine.controller());
                 if controller.is_streaming() || !controller.lines_answered() {
                     return;
+                }
+                if std::mem::take(&mut self.flush_first)
+                    && let Err(error) = controller.flush_line_buffer()
+                {
+                    tracing::debug!(%error, "line buffer flush not sent");
                 }
                 // A query: it leaves the latest report fresh, so jogging is not held up.
                 match controller.send_query(PARSER_STATE_QUERY) {

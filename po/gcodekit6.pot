@@ -1152,6 +1152,12 @@ msgstr ""
 msgid "Import failed:"
 msgstr ""
 
+msgid "Unsaved G-code"
+msgstr ""
+
+msgid "Unsaved design"
+msgstr ""
+
 msgid "Unsaved changes"
 msgstr ""
 

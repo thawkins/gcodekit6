@@ -1191,6 +1191,12 @@ msgstr "Paramètres importés depuis"
 msgid "Import failed:"
 msgstr "Échec de l'import :"
 
+msgid "Unsaved G-code"
+msgstr "G-code non enregistré"
+
+msgid "Unsaved design"
+msgstr "Conception non enregistrée"
+
 msgid "Unsaved changes"
 msgstr "Modifications non enregistrées"
 

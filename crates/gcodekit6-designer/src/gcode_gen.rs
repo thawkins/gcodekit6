@@ -687,7 +687,8 @@ impl ToolpathToGcode {
 
     /// Reports whether a toolpath leaves the allowed working volume.
     ///
-    /// XY coordinates (segment endpoints and arc centres) are checked against
+    /// XY coordinates (segment endpoints and the outermost points an arc sweeps through,
+    /// never its centre) are checked against
     /// [`Self::machine_limits`] when set. Z is checked only against
     /// [`Self::z_min_limit`] when set: a negative Z on its own is a normal cut
     /// below a Z0-at-stock-top origin and is not a violation.
@@ -728,7 +729,7 @@ impl ToolpathToGcode {
         toolpath.segments.iter().any(|segment| {
             outside(&segment.start)
                 || outside(&segment.end)
-                || segment.center.as_ref().is_some_and(outside)
+                || arc_extremes(segment).iter().any(outside)
         })
     }
 
@@ -749,4 +750,40 @@ impl Default for ToolpathToGcode {
     fn default() -> Self {
         Self::new(10.0)
     }
+}
+
+/// The points where an arc segment reaches its extreme X or Y: those of the 0, 90, 180 and
+/// 270 degree directions around its centre that the arc sweeps through. Empty for a line,
+/// a rapid, or an arc without a centre. An arc ending where it starts is a full circle.
+///
+/// # Arguments
+/// * `segment` - The segment to inspect.
+///
+/// # Returns
+/// The arc's extreme points, at most four.
+fn arc_extremes(segment: &ToolpathSegment) -> Vec<Point> {
+    use std::f64::consts::{FRAC_PI_2, TAU};
+    let ccw = match segment.segment_type {
+        ToolpathSegmentType::ArcCCW => true,
+        ToolpathSegmentType::ArcCW => false,
+        ToolpathSegmentType::RapidMove | ToolpathSegmentType::LinearMove => return Vec::new(),
+    };
+    let Some(c) = segment.center else {
+        return Vec::new();
+    };
+    let (s, e) = (&segment.start, &segment.end);
+    let radius = (s.x - c.x).hypot(s.y - c.y);
+    let a0 = (s.y - c.y).atan2(s.x - c.x);
+    let a1 = (e.y - c.y).atan2(e.x - c.x);
+    // Angle travelled from the start to `a`, in the arc's direction.
+    let travel = |a: f64| if ccw { a - a0 } else { a0 - a }.rem_euclid(TAU);
+    let sweep = match travel(a1) {
+        t if t < 1e-9 => TAU,
+        t => t,
+    };
+    (0..4)
+        .map(|k| f64::from(k) * FRAC_PI_2)
+        .filter(|&a| travel(a) <= sweep)
+        .map(|a| Point::new(c.x + radius * a.cos(), c.y + radius * a.sin()))
+        .collect()
 }

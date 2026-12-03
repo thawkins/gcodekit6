@@ -69,7 +69,8 @@ pub struct MachineStatus {
     /// The latest override percentages (GRBL sends `Ov:` only every few reports and on a
     /// change).
     pub overrides: Option<OverrideState>,
-    /// The latest error reported by the controller or transport.
+    /// The latest error reported by the controller or transport; cleared when a later
+    /// command is accepted outside a job, or a new job starts.
     pub last_error: Option<String>,
     /// X, Y and Z max travel in mm (`$130`-`$132`), once the controller reported them.
     pub grbl_travel: [Option<f32>; 3],
@@ -302,10 +303,16 @@ impl MachineStatus {
                         // A Repetier firmware restarted: an emergency stop is over.
                         self.estopped = false;
                     }
+                    let response = classify_response(line);
+                    if !self.streaming && matches!(response, GrblResponseLine::Ok) {
+                        // A later command was accepted: the error is behind the user. During
+                        // a job the `ok` may answer a line sent before the error.
+                        self.last_error = None;
+                    }
                     if let Some(word) = parser_state_wcs(line) {
                         self.set_wcs(word);
                         self.wcs_reported = true;
-                    } else if matches!(classify_response(line), GrblResponseLine::Reset(_)) {
+                    } else if matches!(response, GrblResponseLine::Reset(_)) {
                         // A reset restores the default system: unknown until reported
                         // again (without reports the last one stays as the fallback).
                         if self.wcs_reported {
@@ -332,6 +339,8 @@ impl MachineStatus {
                     if !self.streaming {
                         self.stream_end = None;
                         self.stream_started = Some(Instant::now());
+                        // A new job: an error from before it is no longer current.
+                        self.last_error = None;
                     }
                     self.streaming = true;
                     self.progress = Some(Progress {

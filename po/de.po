@@ -1182,6 +1182,12 @@ msgstr "Einstellungen importiert aus"
 msgid "Import failed:"
 msgstr "Import fehlgeschlagen:"
 
+msgid "Unsaved G-code"
+msgstr "Ungespeicherter G-Code"
+
+msgid "Unsaved design"
+msgstr "Ungespeichertes Design"
+
 msgid "Unsaved changes"
 msgstr "Ungespeicherte Änderungen"
 

@@ -43,7 +43,7 @@ use crate::dialogs::{Asked, ConfirmRequest, DialogAnswer, FilePurpose};
 use crate::panes::cam_tools::CamDelivery;
 use crate::panes::designer::ToEditor;
 use crate::panes::visualizer::StockSeed;
-use crate::workspace::PaneId;
+use crate::workspace::{Page, PaneId};
 
 /// A request to replace the editor's program, and who made it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,12 +144,17 @@ fn with_default_extension(path: &Path, extension: &str) -> std::path::PathBuf {
 }
 
 impl GcodeKitApp {
-    /// Whether the design is the document the user works in: a designer pane is active.
+    /// Whether the design is the document the user works in: a designer pane is active, or,
+    /// before any press on the page shown (at startup, after changing page), the Designer
+    /// page is shown.
     pub(super) fn designer_active(&self) -> bool {
-        matches!(
-            self.workspace.active_pane(),
-            Some(PaneId::Designer | PaneId::DesignerLayers | PaneId::DesignerProperties)
-        )
+        match self.workspace.active_pane() {
+            Some(pane) => matches!(
+                pane,
+                PaneId::Designer | PaneId::DesignerLayers | PaneId::DesignerProperties
+            ),
+            None => self.workspace.page() == Page::Designer,
+        }
     }
 
     /// Runs a design command; returns `false` for a command that is not one (or, for Open,

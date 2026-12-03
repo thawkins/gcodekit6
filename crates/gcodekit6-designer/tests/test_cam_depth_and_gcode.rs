@@ -159,6 +159,44 @@ fn test_boundary_violation_checks_xy_limits() {
     assert!(generator.has_boundary_violation(&tp));
 }
 
+fn arc(kind: ToolpathSegmentType, from: Point, to: Point, center: Point) -> Toolpath {
+    let mut tp = Toolpath::new(3.0, -1.0);
+    let mut s = ToolpathSegment::new(kind, from, to, 1000.0, 12000);
+    s.center = Some(center);
+    tp.add_segment(s);
+    tp
+}
+
+/// An arc whose centre lies outside the work area but whose path stays inside it is not a
+/// violation; the same circle swept the long way round leaves the area and is one.
+#[test]
+fn test_boundary_violation_checks_the_arc_path_not_its_centre() {
+    let generator = ToolpathToGcode::new(10.0).with_machine_limits(limits());
+    let (from, to, center) = (
+        Point::new(10.0, 1.0),
+        Point::new(20.0, 1.0),
+        Point::new(15.0, -50.0),
+    );
+    // Clockwise from (10,1) to (20,1) passes over the top at y = 1.24.
+    assert!(!generator.has_boundary_violation(&arc(ToolpathSegmentType::ArcCW, from, to, center)));
+    assert!(generator.has_boundary_violation(&arc(ToolpathSegmentType::ArcCCW, from, to, center)));
+}
+
+/// An arc whose endpoints are inside but whose bulge crosses a limit is a violation.
+#[test]
+fn test_boundary_violation_checks_the_arc_bulge() {
+    let generator = ToolpathToGcode::new(10.0).with_machine_limits(limits());
+    // Half circle of radius 10 around (50,95), counter-clockwise from (60,95) to (40,95):
+    // its top reaches y = 105.
+    let tp = arc(
+        ToolpathSegmentType::ArcCCW,
+        Point::new(60.0, 95.0),
+        Point::new(40.0, 95.0),
+        Point::new(50.0, 95.0),
+    );
+    assert!(generator.has_boundary_violation(&tp));
+}
+
 #[test]
 fn test_boundary_violation_checks_z_against_configured_floor() {
     let generator = ToolpathToGcode::new(10.0)
