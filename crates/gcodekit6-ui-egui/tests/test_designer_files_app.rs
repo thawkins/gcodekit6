@@ -178,6 +178,34 @@ fn test_open_routes_to_the_designer_while_it_is_active() -> std::io::Result<()> 
     Ok(())
 }
 
+/// At startup no pane has been pressed yet: Open follows the page shown, a design file on
+/// the Designer page and a G-code file on the Machine Control page.
+#[test]
+fn test_open_follows_the_page_shown_before_any_press() {
+    for (page, title) in [
+        (PaneId::Designer, "Open Design File"),
+        (PaneId::MachineControl, "Open G-Code File"),
+    ] {
+        let mut app = GcodeKitApp::from_state(default_state());
+        let titles: Arc<Mutex<Vec<String>>> = Arc::default();
+        let t = Arc::clone(&titles);
+        app.dialogs_mut()
+            .set_override(Some(Box::new(move |request: &Request| {
+                if let (Request::File(f), Ok(mut t)) = (request, t.lock()) {
+                    t.push(f.title.clone().unwrap_or_default());
+                }
+                Answer::Cancelled
+            })));
+        let mut h = crate::machine_support::app_harness(app);
+        h.state_mut().workspace_mut().show_pane(page);
+        h.run();
+        h.state_mut().dispatch(Command::FileOpen);
+        frames(&mut h, 3);
+        let titles = titles.lock().map(|t| t.clone()).unwrap_or_default();
+        assert_eq!(titles, [title], "{page:?}");
+    }
+}
+
 #[test]
 fn test_new_with_unsaved_changes_asks_first() {
     let (mut h, script) = app(default_state());
@@ -186,7 +214,7 @@ fn test_new_with_unsaved_changes_asks_first() {
     answer(&script, [Answer::Message(MessageResult::Cancel)]);
     h.state_mut().dispatch(Command::FileNew3d);
     frames(&mut h, 3);
-    assert_eq!(shown(&script), ["Unsaved changes"]);
+    assert_eq!(shown(&script), ["Unsaved design"]);
     let designer = std::rc::Rc::clone(h.state().designer());
     assert_eq!(designer.borrow().state().canvas.shape_count(), 1);
     // Discard: a new 3D design.
@@ -214,7 +242,7 @@ fn test_new_with_save_saves_first() -> std::io::Result<()> {
     answer(&script, [save(), path(&target)]);
     h.state_mut().dispatch(Command::FileNew);
     frames(&mut h, 4);
-    assert_eq!(shown(&script), ["Unsaved changes", "Save Design File"]);
+    assert_eq!(shown(&script), ["Unsaved design", "Save Design File"]);
     assert!(target.exists());
     assert_eq!(
         h.state().designer().borrow().state().canvas.shape_count(),
@@ -233,7 +261,7 @@ fn test_quit_save_saves_the_design_then_quits() -> std::io::Result<()> {
     answer(&script, [save(), Answer::Cancelled]);
     h.state_mut().request_quit(QuitSource::MenuQuit);
     let commands = frames(&mut h, 4);
-    assert_eq!(shown(&script), ["Unsaved changes", "Save Design File"]);
+    assert_eq!(shown(&script), ["Unsaved design", "Save Design File"]);
     assert!(!commands.contains(&ViewportCommand::Close), "{commands:?}");
     assert!(!h.state().quit_confirmed());
 
@@ -257,7 +285,7 @@ fn test_quit_save_to_known_file_does_not_ask_where() -> std::io::Result<()> {
     answer(&script, [save()]);
     h.state_mut().request_quit(QuitSource::WindowClose);
     let commands = frames(&mut h, 3);
-    assert_eq!(shown(&script), ["Unsaved changes"]);
+    assert_eq!(shown(&script), ["Unsaved design"]);
     assert!(commands.contains(&ViewportCommand::Close), "{commands:?}");
     let mut reopened = gcodekit6_ui_egui::panes::designer::DesignerPane::new();
     assert!(reopened.open_design(&target, &tr));
@@ -337,7 +365,7 @@ fn test_quit_asks_about_the_editor_then_the_design() {
     answer(&script, [discard(), discard()]);
     h.state_mut().request_quit(QuitSource::MenuQuit);
     let commands = frames(&mut h, 4);
-    assert_eq!(shown(&script), ["Unsaved changes", "Unsaved changes"]);
+    assert_eq!(shown(&script), ["Unsaved G-code", "Unsaved design"]);
     let details = details(&script);
     assert!(details[0].contains("G-code in the editor"), "{details:?}");
     assert!(details[1].contains("current design"), "{details:?}");

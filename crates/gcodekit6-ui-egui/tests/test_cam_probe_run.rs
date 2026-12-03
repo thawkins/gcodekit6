@@ -97,6 +97,24 @@ pub fn probe_app_with(
             step_until(&mut h, |app| machine_state(app).as_deref() == Some(&state)),
             "no {state} report"
         );
+        if hold {
+            // Answer the connect-time line-buffer flush and `$G`, as a controller does at
+            // once, so a reply a test injects answers the routine's lines.
+            assert!(
+                step_until(&mut h, |_| shared
+                    .log()
+                    .contains(&Wrote::Line("$G".to_string()))),
+                "no $G"
+            );
+            reply(&shared, "ok");
+            reply(&shared, "[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]");
+            reply(&shared, "ok");
+            assert!(
+                step_until(&mut h, |app| lock(app.state().machine.controller())
+                    .lines_answered()),
+                "connect-time lines unanswered"
+            );
+        }
         frames(&mut h, 2);
     }
     (h, shared)

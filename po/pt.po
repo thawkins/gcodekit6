@@ -1183,6 +1183,12 @@ msgstr "Definições importadas de"
 msgid "Import failed:"
 msgstr "Falha na importação:"
 
+msgid "Unsaved G-code"
+msgstr "G-code não guardado"
+
+msgid "Unsaved design"
+msgstr "Projeto não guardado"
+
 msgid "Unsaved changes"
 msgstr "Alterações não guardadas"
 

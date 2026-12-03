@@ -313,11 +313,11 @@ impl ConfirmRequest {
     fn msgids(self) -> (&'static str, &'static str) {
         match self {
             Self::UnsavedGcode => (
-                n_!("Unsaved changes"),
+                n_!("Unsaved G-code"),
                 n_!("The G-code in the editor has unsaved changes. Save them before continuing?"),
             ),
             Self::UnsavedDesign => (
-                n_!("Unsaved changes"),
+                n_!("Unsaved design"),
                 n_!("The current design has unsaved changes. Save them before continuing?"),
             ),
             Self::UnsavedTool => (

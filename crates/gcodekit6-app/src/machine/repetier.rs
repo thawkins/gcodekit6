@@ -193,6 +193,7 @@ impl WorkerState {
                         self.set_in_flight(count, false);
                         self.in_flight_is_program.push_back(false);
                         self.in_flight_seq.push_back(seq);
+                        self.in_flight_flush.push_back(false);
                         self.written_seq = self.written_seq.max(seq);
                         self.sink.emit(MachineEvent::Sent(line));
                     }

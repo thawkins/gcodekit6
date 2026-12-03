@@ -460,6 +460,27 @@ impl MachineController {
         Ok(())
     }
 
+    /// Queues an empty line that ends whatever the controller's line buffer holds: noise
+    /// read while it booted (an ESP32 prints garbage on reset) would otherwise be glued to
+    /// the next line, which is then refused (`error:1`). It is answered like a
+    /// [`send_query`](Self::send_query) line, but its reply is never reported and it is not
+    /// shown as sent. Nothing is sent to a Repetier controller, which numbers its lines.
+    ///
+    /// # Errors
+    /// [`MachineError::Halted`] while halted, or as [`send_line`](Self::send_line) when the
+    /// worker is gone.
+    pub fn flush_line_buffer(&mut self) -> Result<(), MachineError> {
+        if self.is_halted() {
+            return Err(MachineError::Halted);
+        }
+        if self.is_repetier() {
+            return Ok(());
+        }
+        self.send(Command::Line(String::new(), Instant::now()))?;
+        self.jogs_requested += 1;
+        Ok(())
+    }
+
     /// The checks of [`send_line`](Self::send_line); returns the line trimmed of spaces.
     fn check_line<'a>(&self, line: &'a str) -> Result<&'a str, MachineError> {
         let line = line.trim_matches(' ');

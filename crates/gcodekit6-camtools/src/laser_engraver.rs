@@ -4,6 +4,8 @@
 //! Supports halftoning via pepecore, mirroring, rotation, grayscale power modulation,
 //! bidirectional scanning, and various image formats.
 //! Images are rendered from bottom to top to match device coordinate space where Y increases upward.
+//! Move coordinates are written to hundredths of a mm: a laser does not resolve finer, and
+//! the shorter lines lighten the stream of a large raster (vector G-code keeps thousandths).
 //!
 //! Power polarity: dark pixels get more power (black = `max_power`, white = `min_power`), so
 //! a photo engraves as a positive. [`ImageTransformations::invert`] engraves the light areas
@@ -560,7 +562,7 @@ impl BitmapImageEngraver {
         gcode.push('\n');
 
         gcode.push_str(&format!(
-            "G0 X{:.3} Y{:.3} ; Return to work origin offset\n",
+            "G0 X{:.2} Y{:.2} ; Return to work origin offset\n",
             self.params.offset_x, self.params.offset_y
         ));
 
@@ -756,7 +758,7 @@ impl BitmapImageEngraver {
             ScanAxes::X { .. } => ('X', self.params.offset_x),
             ScanAxes::Y { .. } => ('Y', self.params.offset_y),
         };
-        gcode.push_str(&format!("G1 {}{:.3} S0\n", scan_axis, to + scan_offset));
+        gcode.push_str(&format!("G1 {}{:.2} S0\n", scan_axis, to + scan_offset));
     }
 
     /// Emit the laser-off run-out of [`EngravingParameters::overscan_mm`] past `end`
@@ -772,7 +774,7 @@ impl BitmapImageEngraver {
         };
         let sign = if forward { 1.0 } else { -1.0 };
         gcode.push_str(&format!(
-            "G1 {}{:.3} S0\n",
+            "G1 {}{:.2} S0\n",
             scan_axis,
             end + scan_offset + sign * overscan
         ));
@@ -803,28 +805,28 @@ impl BitmapImageEngraver {
             let entry = start - sign * overscan;
             match axes {
                 ScanAxes::X { y } => {
-                    gcode.push_str(&format!("G0 X{:.3} Y{:.3} S0\n", entry, y));
+                    gcode.push_str(&format!("G0 X{:.2} Y{:.2} S0\n", entry, y));
                 }
                 ScanAxes::Y { x } => {
-                    gcode.push_str(&format!("G0 X{:.3} Y{:.3} S0\n", x, entry));
+                    gcode.push_str(&format!("G0 X{:.2} Y{:.2} S0\n", x, entry));
                 }
             }
             if overscan > 0.0 {
                 // Laser-off run-up at feed rate, then the burn.
                 gcode.push_str(&format!(
-                    "G1 {}{:.3} S0 F{:.0} M4\n",
+                    "G1 {}{:.2} S0 F{:.0} M4\n",
                     scan_axis, start, self.params.feed_rate
                 ));
-                gcode.push_str(&format!("G1 {}{:.3} S{}\n", scan_axis, end, power));
+                gcode.push_str(&format!("G1 {}{:.2} S{}\n", scan_axis, end, power));
             } else {
                 gcode.push_str(&format!(
-                    "G1 {}{:.3} S{} F{:.0} M4\n",
+                    "G1 {}{:.2} S{} F{:.0} M4\n",
                     scan_axis, end, power, self.params.feed_rate
                 ));
             }
         } else {
             // Continuation of the burst at a new power level
-            gcode.push_str(&format!("G1 {}{:.3} S{}\n", scan_axis, end, power));
+            gcode.push_str(&format!("G1 {}{:.2} S{}\n", scan_axis, end, power));
         }
     }
 

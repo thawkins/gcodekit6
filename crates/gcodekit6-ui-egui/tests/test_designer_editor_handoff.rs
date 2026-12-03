@@ -83,7 +83,7 @@ fn test_generate_over_unsaved_edits_asks_cancel_and_discard() {
         .set_text("G1 X1\n".to_string());
     answer(&script, [Answer::Message(MessageResult::Cancel)]);
     generate(&mut h);
-    assert_eq!(shown(&script), ["Unsaved changes"]);
+    assert_eq!(shown(&script), ["Unsaved G-code"]);
     assert_eq!(editor_text(&h), "G1 X1\n");
     // A later frame does not deliver the cancelled program either.
     frames(&mut h, 2);
@@ -110,7 +110,7 @@ fn test_generate_over_unsaved_edits_save_first() -> std::io::Result<()> {
     add_rect(&mut h);
     answer(&script, [save()]);
     generate(&mut h);
-    assert_eq!(shown(&script), ["Unsaved changes"]);
+    assert_eq!(shown(&script), ["Unsaved G-code"]);
     assert_eq!(std::fs::read_to_string(&file)?, "G1 X5\n");
     assert!(editor_text(&h).contains(GENERATED));
     Ok(())
@@ -128,7 +128,7 @@ fn test_generate_over_unsaved_edits_save_cancelled_delivers_nothing() {
     add_rect(&mut h);
     answer(&script, [save(), Answer::Cancelled]);
     generate(&mut h);
-    assert_eq!(shown(&script), ["Unsaved changes", "Save G-Code File"]);
+    assert_eq!(shown(&script), ["Unsaved G-code", "Save G-Code File"]);
     assert_eq!(editor_text(&h), "G1 X5\n");
 }
 
@@ -197,7 +197,7 @@ fn test_handoff_while_open_asks_is_refused_and_the_answer_goes_to_open() {
     answer(&script, [discard(), Answer::Cancelled]);
     h.state_mut().dispatch(Command::FileOpen);
     generate(&mut h);
-    assert_eq!(shown(&script), ["Unsaved changes", "Open G-Code File"]);
+    assert_eq!(shown(&script), ["Unsaved G-code", "Open G-Code File"]);
     assert_eq!(editor_text(&h), "G1 X9\n", "the handoff took Open's answer");
     let mut designer = h.state().designer().borrow_mut();
     assert_eq!(designer.notice(), Some(HANDOFF_BEHIND_OPEN));
@@ -237,7 +237,7 @@ fn test_open_while_a_handoff_asks_is_refused_and_the_answer_goes_to_the_handoff(
         .dialogs_mut()
         .end_frame(None::<&eframe::Frame>);
     frames(&mut h, 3);
-    assert_eq!(shown(&script), ["Unsaved changes"]);
+    assert_eq!(shown(&script), ["Unsaved G-code"]);
     assert!(editor_text(&h).contains(GENERATED));
 }
 
@@ -277,7 +277,7 @@ fn test_regenerate_after_a_design_change_delivers_the_new_program() {
         .buffer_mut()
         .set_text(edited.clone());
     generate(&mut h);
-    assert_eq!(shown(&script), ["Unsaved changes"]);
+    assert_eq!(shown(&script), ["Unsaved G-code"]);
     assert_eq!(editor_text(&h), edited);
 }
 

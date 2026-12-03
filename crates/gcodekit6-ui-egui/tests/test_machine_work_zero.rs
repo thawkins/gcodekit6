@@ -1001,3 +1001,29 @@ fn test_serial_connect_asks_dollar_g_after_a_status_report() {
         shared.log()
     );
 }
+
+/// The first `$G` after a connect follows an empty line, which ends any boot noise in the
+/// controller's line buffer (an ESP32 prints garbage on reset) so `$G` is not refused.
+#[test]
+fn test_connect_flushes_the_line_buffer_before_dollar_g() {
+    let (mut harness, shared) = serial_app();
+    shared.inject("\r\nGrbl 1.1h ['$' for help]\r\n");
+    assert!(
+        step_until(&mut harness, |_| wrote(&shared, "$G")),
+        "no $G: {:?}",
+        shared.log()
+    );
+    let lines: Vec<Wrote> = shared
+        .log()
+        .into_iter()
+        .filter(|w| matches!(w, Wrote::Line(_)))
+        .collect();
+    let at = lines
+        .iter()
+        .position(|w| *w == Wrote::Line("$G".to_string()))
+        .expect("$G");
+    assert!(
+        at > 0 && lines[at - 1] == Wrote::Line(String::new()),
+        "{lines:?}"
+    );
+}

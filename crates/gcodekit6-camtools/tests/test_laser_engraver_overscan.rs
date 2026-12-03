@@ -159,7 +159,7 @@ fn test_laser_overscan_runs_up_before_every_burn() {
         let burns = check_overscan(&gcode, 2.5);
         assert!(burns >= 6, "{direction:?}: {burns} burns: {gcode}");
         // The run-up is not clamped: at origin 0 it starts below 0 with the laser off.
-        assert!(gcode.contains("-2.500"), "{direction:?}: {gcode}");
+        assert!(gcode.contains("-2.50 "), "{direction:?}: {gcode}");
     }
 }
 
@@ -211,23 +211,23 @@ G17 ; XY plane selection
 ; Runs in the active work coordinate system: set the X/Y/Z work zero first
 ; Image origin (lower-left) at X0.00 Y0.00
 
-G0 X0.200 Y0.000 S0
-G1 X0.400 S1000 F1000 M4
-G0 X0.600 Y0.100 S0
-G1 X0.400 S1000 F1000 M4
-G0 X0.200 Y0.100 S0
-G1 X0.000 S1000 F1000 M4
-G0 X0.200 Y0.200 S0
-G1 X0.400 S1000 F1000 M4
-G0 X0.600 Y0.300 S0
-G1 X0.400 S1000 F1000 M4
-G0 X0.200 Y0.300 S0
-G1 X0.000 S1000 F1000 M4
+G0 X0.20 Y0.00 S0
+G1 X0.40 S1000 F1000 M4
+G0 X0.60 Y0.10 S0
+G1 X0.40 S1000 F1000 M4
+G0 X0.20 Y0.10 S0
+G1 X0.00 S1000 F1000 M4
+G0 X0.20 Y0.20 S0
+G1 X0.40 S1000 F1000 M4
+G0 X0.60 Y0.30 S0
+G1 X0.40 S1000 F1000 M4
+G0 X0.20 Y0.30 S0
+G1 X0.00 S1000 F1000 M4
 
 ; End of engraving
 M5 ; Laser off
 
-G0 X0.000 Y0.000 ; Return to work origin offset
+G0 X0.00 Y0.00 ; Return to work origin offset
 "#;
 
 /// The engraver's vertical output without overscan.
@@ -245,35 +245,35 @@ G17 ; XY plane selection
 ; Runs in the active work coordinate system: set the X/Y/Z work zero first
 ; Image origin (lower-left) at X0.00 Y0.00
 
-G0 X0.000 Y0.100 S0
-G1 Y0.200 S1000 F1000 M4
-G0 X0.000 Y0.300 S0
-G1 Y0.400 S1000 F1000 M4
-G0 X0.100 Y0.400 S0
-G1 Y0.300 S1000 F1000 M4
-G0 X0.100 Y0.200 S0
-G1 Y0.100 S1000 F1000 M4
-G0 X0.200 Y0.000 S0
-G1 Y0.100 S1000 F1000 M4
-G0 X0.200 Y0.200 S0
-G1 Y0.300 S1000 F1000 M4
-G0 X0.300 Y0.300 S0
-G1 Y0.200 S1000 F1000 M4
-G0 X0.300 Y0.100 S0
-G1 Y0.000 S1000 F1000 M4
-G0 X0.400 Y0.100 S0
-G1 Y0.200 S1000 F1000 M4
-G0 X0.400 Y0.300 S0
-G1 Y0.400 S1000 F1000 M4
-G0 X0.500 Y0.400 S0
-G1 Y0.300 S1000 F1000 M4
-G0 X0.500 Y0.200 S0
-G1 Y0.100 S1000 F1000 M4
+G0 X0.00 Y0.10 S0
+G1 Y0.20 S1000 F1000 M4
+G0 X0.00 Y0.30 S0
+G1 Y0.40 S1000 F1000 M4
+G0 X0.10 Y0.40 S0
+G1 Y0.30 S1000 F1000 M4
+G0 X0.10 Y0.20 S0
+G1 Y0.10 S1000 F1000 M4
+G0 X0.20 Y0.00 S0
+G1 Y0.10 S1000 F1000 M4
+G0 X0.20 Y0.20 S0
+G1 Y0.30 S1000 F1000 M4
+G0 X0.30 Y0.30 S0
+G1 Y0.20 S1000 F1000 M4
+G0 X0.30 Y0.10 S0
+G1 Y0.00 S1000 F1000 M4
+G0 X0.40 Y0.10 S0
+G1 Y0.20 S1000 F1000 M4
+G0 X0.40 Y0.30 S0
+G1 Y0.40 S1000 F1000 M4
+G0 X0.50 Y0.40 S0
+G1 Y0.30 S1000 F1000 M4
+G0 X0.50 Y0.20 S0
+G1 Y0.10 S1000 F1000 M4
 
 ; End of engraving
 M5 ; Laser off
 
-G0 X0.000 Y0.000 ; Return to work origin offset
+G0 X0.00 Y0.00 ; Return to work origin offset
 "#;
 
 /// Along each raster line the head only moves in the line's direction of travel: with an
@@ -309,6 +309,32 @@ fn test_laser_overscan_never_moves_back_along_a_line() {
                 line_sign,
                 "{direction:?}: move {i} goes back along its line: {gcode}"
             );
+        }
+    }
+}
+
+/// Raster moves carry X and Y to hundredths (a laser does not resolve thousandths, and the
+/// shorter lines lighten the stream), with an offset and overscan that are not round.
+#[test]
+fn test_laser_raster_coordinates_have_two_decimals() {
+    for direction in [ScanDirection::Horizontal, ScanDirection::Vertical] {
+        let gcode = engrave(EngravingParameters {
+            offset_x: 1.2345,
+            offset_y: 2.3456,
+            overscan_mm: 0.5678,
+            ..params(direction)
+        });
+        let words: Vec<&str> = gcode
+            .lines()
+            .map(|l| l.split(';').next().unwrap_or_default())
+            .filter(|l| l.starts_with("G0") || l.starts_with("G1"))
+            .flat_map(str::split_whitespace)
+            .filter(|w| w.starts_with('X') || w.starts_with('Y'))
+            .collect();
+        assert!(!words.is_empty(), "{gcode}");
+        for word in words {
+            let decimals = word.split_once('.').map_or(0, |(_, d)| d.len());
+            assert_eq!(decimals, 2, "{word} in {direction:?}");
         }
     }
 }

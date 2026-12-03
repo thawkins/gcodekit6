@@ -117,7 +117,7 @@ The picker lists 9 tools (`crates/gcodekit6-ui-egui/src/panes/cam_tools/tools.rs
   No Left/Right; X and Y dividers with divider keying (Walls and Floor, Walls Only, Floor
   Only, None); finger styles Rectangular, Springs, Barbs and Snap Fit; Optimize Layout
   packs the parts.
-- **Laser Image Engraver**: raster images to laser G-code.
+- **Laser Image Engraver**: raster images to laser G-code (X/Y to hundredths of a millimetre).
 - **Speeds and Feeds Calculator**: uses the tool and material libraries.
 - **Spoilboard Surfacing** and **Create Spoilboard Grid**.
 - **Gerber to G-Code**: PCB isolation milling. G36/G37 regions are filled (linear and

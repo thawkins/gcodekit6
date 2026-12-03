@@ -218,6 +218,29 @@ fn test_status_bar_summary_times_while_streaming() {
     assert_eq!(summary(&status, MeasurementSystem::Metric, &tr).times, None);
 }
 
+/// An error stays shown until it is resolved: a later command the controller accepts
+/// (`ok`) or a new job clears it; an `ok` during a job (for an earlier line) does not.
+#[test]
+fn test_status_bar_error_clears_once_resolved() {
+    use gcodekit6_app::machine::MachineEvent;
+    let error = || MachineEvent::Error("error:20".to_string());
+    let mut status = MachineStatus::default();
+    status.apply(&[error()]);
+    status.apply(&[MachineEvent::Received("[MSG:x]".to_string())]);
+    assert!(status.last_error.is_some(), "kept until resolved");
+    status.apply(&[MachineEvent::Received("ok".to_string())]);
+    assert_eq!(status.last_error, None, "an accepted command clears it");
+    status.apply(&[error()]);
+    status.apply(&[MachineEvent::StreamProgress {
+        sent: 1,
+        acked: 0,
+        total: 3,
+    }]);
+    assert_eq!(status.last_error, None, "a new job clears it");
+    status.apply(&[error(), MachineEvent::Received("ok".to_string())]);
+    assert!(status.last_error.is_some(), "kept for the rest of the job");
+}
+
 /// Starting a stream records its start time; ending it clears it.
 #[test]
 fn test_status_bar_stream_start_time_follows_stream() {
