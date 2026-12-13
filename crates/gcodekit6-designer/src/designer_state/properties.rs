@@ -308,6 +308,7 @@ impl DesignerState {
                     crate::model::Shape::Gear(s) => s.rotation = rotation,
                     crate::model::Shape::Sprocket(s) => s.rotation = rotation,
                     crate::model::Shape::RasterImage(s) => s.rotation = rotation,
+                    crate::model::Shape::Shade(s) => s.boundary.rotation = rotation,
                 }
                 true
             });

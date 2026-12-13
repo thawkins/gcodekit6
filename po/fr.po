@@ -4812,3 +4812,12 @@ msgstr "Ouvrir le Gestionnaire de périphériques"
 
 msgid "Not now"
 msgstr "Pas maintenant"
+
+msgid "Shade"
+msgstr "Ombrage"
+
+msgid "Shade Engraving"
+msgstr "Gravure d'ombrage"
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr "Seul un chemin dont tous les contours sont fermés peut être ombré"

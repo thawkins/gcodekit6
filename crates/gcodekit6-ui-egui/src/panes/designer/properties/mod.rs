@@ -7,8 +7,8 @@
 //!   [`handlers::geometry`]);
 //! - per shape: Corner, Text, Polygon, Path, Gear, Sprocket, Timing Pulley;
 //! - Geometry Operations (offset, chamfer; not for raster images or text only);
-//! - CAM Properties (CNC mode), Laser Engraving (a raster image), Laser Config (laser
-//!   mode).
+//! - CAM Properties (CNC mode), Laser Engraving (a raster image), Shade Engraving (a
+//!   shade), Laser Config (laser mode).
 //!
 //! Text fields apply on Enter or when the focus leaves them, so each edit is one undo step
 //! ([`builders`]). The edit applies to the shapes selected when the typing began, even if
@@ -38,7 +38,9 @@ use gcodekit6_designer::model::Shape;
 use super::DesignerPane;
 use crate::workspace::{Pane, PaneContext, PaneId};
 use builders::Edit;
-use handlers::{Ctx, cam, dimensions, effects, gear_sprocket, geometry, image, laser_override};
+use handlers::{
+    Ctx, cam, dimensions, effects, gear_sprocket, geometry, image, laser_override, shade,
+};
 use update::Summary;
 
 /// The msgid shown when nothing is selected.
@@ -57,6 +59,7 @@ pub fn msgids() -> Vec<&'static str> {
     ids.extend(effects::msgids());
     ids.extend(cam::msgids());
     ids.extend(image::msgids());
+    ids.extend(shade::msgids());
     ids.extend(laser_override::msgids());
     ids
 }
@@ -208,6 +211,7 @@ impl PropertiesPane {
             cam::show(ui, &mut cx);
         }
         image::show(ui, &mut cx);
+        shade::show(ui, &mut cx);
         if summary.laser_mode && !summary.raster {
             laser_override::show(ui, &mut cx);
         }

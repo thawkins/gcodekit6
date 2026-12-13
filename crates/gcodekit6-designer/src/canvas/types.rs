@@ -176,6 +176,7 @@ impl DrawingObject {
             ShapeType::Gear => "Gear",
             ShapeType::Sprocket => "Sprocket",
             ShapeType::RasterImage => "Raster Image",
+            ShapeType::Shade => "Shade",
         }
         .to_string();
 

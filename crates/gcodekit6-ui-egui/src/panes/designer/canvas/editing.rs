@@ -106,6 +106,9 @@ pub fn selection_bounds(shape: &Shape) -> Bounds {
         Shape::Path(path) if path.rotation.abs() > 1e-9 => {
             rotated_box(path.bounds(), path.rotation)
         }
+        Shape::Shade(shade) if shade.boundary.rotation.abs() > 1e-9 => {
+            rotated_box(shade.boundary.bounds(), shade.boundary.rotation)
+        }
         other => other.bounds(),
     }
 }
@@ -373,6 +376,20 @@ fn scale_point(p: &mut Point, sx: f64, sy: f64, anchor: Point) {
     p.y = anchor.y + (p.y - anchor.y) * sy;
 }
 
+/// Scales `path` by `(sx, sy)` about `anchor`, re-placing an unrotated path so its box
+/// corner follows the anchor.
+fn scale_path(path: &mut DesignPath, sx: f64, sy: f64, anchor: Point) {
+    let (ox, oy, _, _) = path.bounds();
+    path.scale(sx, sy, anchor);
+    if path.rotation.abs() <= 1e-9 {
+        let (px, py, _, _) = path.bounds();
+        path.translate(
+            anchor.x + (ox - anchor.x) * sx - px,
+            anchor.y + (oy - anchor.y) * sy - py,
+        );
+    }
+}
+
 /// Scales `shape` by `(sx, sy)` about `anchor` as a resize does: round shapes scale by the
 /// smaller factor, a path is re-placed so its box corner follows the anchor.
 fn scale_shape(shape: &mut Shape, sx: f64, sy: f64, anchor: Point) {
@@ -399,17 +416,8 @@ fn scale_shape(shape: &mut Shape, sx: f64, sy: f64, anchor: Point) {
             scale_point(&mut line.start, sx, sy, anchor);
             scale_point(&mut line.end, sx, sy, anchor);
         }
-        Shape::Path(path) => {
-            let (ox, oy, _, _) = path.bounds();
-            path.scale(sx, sy, anchor);
-            if path.rotation.abs() <= 1e-9 {
-                let (px, py, _, _) = path.bounds();
-                path.translate(
-                    anchor.x + (ox - anchor.x) * sx - px,
-                    anchor.y + (oy - anchor.y) * sy - py,
-                );
-            }
-        }
+        Shape::Path(path) => scale_path(path, sx, sy, anchor),
+        Shape::Shade(shade) => scale_path(&mut shade.boundary, sx, sy, anchor),
         Shape::Text(text) => text.scale(sx, sy, anchor),
         Shape::Triangle(triangle) => {
             scale_point(&mut triangle.center, sx, sy, anchor);

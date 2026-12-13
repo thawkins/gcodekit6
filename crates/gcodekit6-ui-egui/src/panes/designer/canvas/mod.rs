@@ -25,6 +25,7 @@ pub mod overlay;
 pub mod picking;
 pub mod raster_texture;
 pub mod rendering;
+pub mod shade_fill;
 pub mod text_outline;
 pub mod text_tool;
 pub mod toolpath_preview;

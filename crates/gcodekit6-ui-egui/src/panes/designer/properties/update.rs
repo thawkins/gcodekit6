@@ -77,7 +77,7 @@ impl LaserSummary {
     }
 }
 
-/// The laser parameters embedded in `shape` (a raster image has none).
+/// The laser parameters embedded in `shape` (a raster image and a shade have none).
 pub fn shape_laser_params(shape: &Shape) -> Option<LaserParams> {
     match shape {
         Shape::Rectangle(s) => Some(s.laser_params),
@@ -90,7 +90,7 @@ pub fn shape_laser_params(shape: &Shape) -> Option<LaserParams> {
         Shape::Text(s) => Some(s.laser_params),
         Shape::Gear(s) => Some(s.laser_params),
         Shape::Sprocket(s) => Some(s.laser_params),
-        Shape::RasterImage(_) => None,
+        Shape::RasterImage(_) | Shape::Shade(_) => None,
     }
 }
 
@@ -126,7 +126,7 @@ pub struct Summary {
     pub rotation: f64,
     /// Whether the machine is a 2D laser.
     pub laser_mode: bool,
-    /// Whether the one selected shape is a raster image.
+    /// Whether the one selected shape is engraved by scan lines: a raster image or a shade.
     pub raster: bool,
     /// Whether some selected shape is not text (the geometry operations apply).
     pub any_not_text: bool,
@@ -158,7 +158,7 @@ impl Summary {
             Some(shape) => shape_size_and_rotation(shape),
             None => ((x1 - x0, y1 - y0), 0.0),
         };
-        let raster = matches!(single, Some(Shape::RasterImage(_)));
+        let raster = matches!(single, Some(Shape::RasterImage(_) | Shape::Shade(_)));
         let params: Vec<LaserParams> = selected
             .iter()
             .filter_map(|o| shape_laser_params(&o.shape))
@@ -248,6 +248,7 @@ fn shape_size_and_rotation(shape: &Shape) -> ((f64, f64), f64) {
         Shape::Circle(c) => ((c.radius * 2.0, c.radius * 2.0), 0.0),
         Shape::Polygon(p) => ((p.radius * 2.0, p.radius * 2.0), p.rotation),
         Shape::Path(p) => (bounds, p.rotation),
+        Shape::Shade(s) => (bounds, s.boundary.rotation),
         Shape::RasterImage(r) => ((r.width_mm, r.height_mm), r.rotation),
         Shape::Line(_) | Shape::Text(_) | Shape::Gear(_) | Shape::Sprocket(_) => (bounds, 0.0),
     }

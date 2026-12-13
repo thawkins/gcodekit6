@@ -19,12 +19,14 @@ mod history;
 mod path_edit;
 mod properties;
 mod selection;
+mod shade;
 mod shapes;
 mod transforms;
 mod viewport;
 
 pub use file_io::{LoadReport, ShapeLoadIssue};
 pub use path_edit::JoinPathError;
+pub use shade::CreateShadeError;
 
 use crate::commands::DesignerCommand;
 use crate::stock_removal::StockMaterial;

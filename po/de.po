@@ -4806,3 +4806,12 @@ msgstr "Gerätemanager öffnen"
 
 msgid "Not now"
 msgstr "Nicht jetzt"
+
+msgid "Shade"
+msgstr "Schraffur"
+
+msgid "Shade Engraving"
+msgstr "Schraffur-Gravur"
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr "Nur ein Pfad mit ausschließlich geschlossenen Konturen kann schraffiert werden"

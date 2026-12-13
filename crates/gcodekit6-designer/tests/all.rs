@@ -71,6 +71,8 @@ mod test_pocket_bounds;
 mod test_pocket_holes;
 #[path = "test_select_smallest_first.rs"]
 mod test_select_smallest_first;
+#[path = "test_shade_object.rs"]
+mod test_shade_object;
 #[path = "test_shape_model_mirror_bounds.rs"]
 mod test_shape_model_mirror_bounds;
 #[path = "test_text_convert_to_path.rs"]

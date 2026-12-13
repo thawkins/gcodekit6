@@ -1,7 +1,7 @@
 //! Paints the design canvas with `egui::Painter`: the grid
 //! (minor lines at a fifth of the spacing), the work-area bounds, the origin axes, the shapes
 //! (selected in the error colour, grouped in the success colour, with offset/fillet/chamfer
-//! in the warning colour), text as its glyph outlines, the properties panel's live effect
+//! in the warning colour), text as its glyph outlines, a shade filled translucent orange, the properties panel's live effect
 //! preview (warning colour), the selection handles, the dashed box of a drag, and the polyline
 //! being drawn with its rubber band.
 //!
@@ -16,7 +16,7 @@ use gcodekit6_designer::model::{DesignerShape, Shape};
 use lyon::path::iterator::PathIterator;
 
 use super::editing::{self, HANDLE_SIZE_PT};
-use super::{CanvasInput, CanvasView, ShapeFlags, text_outline};
+use super::{CanvasInput, CanvasView, ShapeFlags, shade_fill, text_outline};
 use crate::theme::{self, Palette};
 
 /// Grid and line widths, in points.
@@ -110,6 +110,11 @@ pub fn paint(
         };
         if let Shape::RasterImage(raster) = &obj.shape {
             super::raster_texture::paint(painter, view, obj.id, raster);
+        }
+        if let Shape::Shade(shade) = &obj.shape
+            && let Some(mesh) = shade_fill::fill_mesh(view, shade, shade_fill::SHADE_FILL)
+        {
+            painter.add(EguiShape::mesh(mesh));
         }
         if modified {
             paint_shape(painter, view, &obj.get_effective_shape(), stroke);
@@ -227,6 +232,7 @@ fn outlines(view: &CanvasView, shape: &Shape) -> Vec<(Vec<Pos2>, bool)> {
     let path = match shape {
         Shape::Text(text) => text_outline::text_path(text).unwrap_or_else(|| shape.render()),
         Shape::Path(path) => path.rotated_render(),
+        Shape::Shade(shade) => shade.boundary.rotated_render(),
         _ => shape.render(),
     };
     for event in path.iter().flattened(tolerance) {

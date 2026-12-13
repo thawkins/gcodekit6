@@ -45,6 +45,11 @@ All notable changes to this project are documented here. The format follows
   lines streamed for large images; vector G-code keeps thousandths.
 
 ### Added
+- Designer: Shade object. With one closed path selected, the context menu's Shade adds a
+  filled copy (the path is kept), drawn translucent orange, with its own feed, travel,
+  power, PPI and scan direction in a Shade Engraving section. In Laser 2D it engraves as
+  scan lines `25.4 / PPI` mm apart, alternating direction, with holes left empty (even-odd);
+  CNC modes skip it. Saved as `shade`; one undo step. An open path is refused with a notice.
 - Designer: Divide and Join in the canvas context menu. Divide (one selected path) cuts it
   at the vertex right-clicked; a closed contour is also cut at its start, so both pieces are
   open. Join (two selected paths) connects every pair of open endpoints within 0.1 mm, and

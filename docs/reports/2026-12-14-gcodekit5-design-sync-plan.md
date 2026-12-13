@@ -57,7 +57,7 @@ nextest for the touched crate, CHANGELOG and SPEC entry. One PR per step.
 5. **[Done 2026-12-14] Divide and Join paths (gap 5).** Designer functions `split_path_at(id, point, tol)` and
    `join_paths(a, b)` (0.1 mm endpoint match, refuse ambiguous/mismatched); context-menu entries; undo.
    Verify: port the cases of the fork's `test_path_split.rs`. About 6 h.
-6. **Shade object (gap 6).** New `Shape::Shade` (boundary path + feed, travel, power, PPI, direction),
+6. **[Done 2026-12-14] Shade object (gap 6).** New `Shape::Shade` (boundary path + feed, travel, power, PPI, direction),
    serialized as `shade`; `shade_engraver` for Laser 2D (spacing 25.4/PPI, even-odd spans, G0 to span,
    G1 with S); canvas fill; properties; context-menu "Shade" on one closed path. Verify: port
    `test_shade_object.rs` cases. About 1.5 days.

@@ -16,7 +16,8 @@
 //! - Right-click with a selection: a context menu with Cut, Copy, Paste, Delete, Mirror
 //!   on X / Y, Array... (the pane opens the Array dialog), Rotate, Align, Group / Ungroup
 //!   (also Ctrl+G / Ctrl+Shift+G), the boolean operations (Union, Diff, Inter) and Convert
-//!   to Path / Rectangle; with one path selected Divide (at the vertex right-clicked),
+//!   to Path / Rectangle; with one path selected Divide (at the vertex right-clicked) and
+//!   Shade (a filled copy for Laser 2D),
 //!   with two paths Join (at their matching open endpoints). With only a clipboard the same menu opens for Paste, the entries
 //!   that need a selection disabled. Cut, Copy and Paste use the design's own clipboard
 //!   (`DesignerState::clipboard`), not the system clipboard; Paste centres the
@@ -32,7 +33,7 @@ use egui::{Modifiers, PointerButton, Pos2, Response};
 use gcodekit6_app::i18n::Translator;
 use gcodekit6_designer::DesignerState;
 use gcodekit6_designer::commands::{DesignerCommand, MoveShapes};
-use gcodekit6_designer::designer_state::JoinPathError;
+use gcodekit6_designer::designer_state::{CreateShadeError, JoinPathError};
 use gcodekit6_designer::model::Point;
 use gcodekit6_designer::model::Shape;
 
@@ -88,7 +89,7 @@ pub struct CanvasInput {
     /// The world point of the last right-click: where the context menu's Paste puts the
     /// clipboard (the pointer position).
     pub(crate) menu_at: (f64, f64),
-    /// Why a context-menu Divide or Join did nothing (a msgid), until the pane shows it.
+    /// Why a context-menu Divide, Shade or Join did nothing (a msgid), until the pane shows it.
     pub(crate) menu_notice: Option<&'static str>,
 }
 
@@ -126,7 +127,7 @@ impl CanvasInput {
         self.text_click = None;
     }
 
-    /// Why the context menu's Divide or Join did nothing, since the last call (a msgid).
+    /// Why the context menu's Divide, Shade or Join did nothing, since the last call (a msgid).
     pub(crate) fn take_menu_notice(&mut self) -> Option<&'static str> {
         self.menu_notice.take()
     }
@@ -598,6 +599,8 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Divide"),
         n_!("Join"),
         n_!("Right-click on a vertex of the path to divide it there"),
+        n_!("Shade"),
+        n_!("Only a path whose contours are all closed can be shaded"),
     ]);
     ids.extend(JOIN_ERRORS.iter().map(|(_, msgid)| *msgid));
     ids
@@ -636,15 +639,15 @@ fn selected_paths(state: &DesignerState) -> Vec<u64> {
 /// The right-click menu, in order: Cut, Copy, Paste (while the clipboard holds
 /// shapes), Delete, Group and Ungroup (when the selection can be), for two shapes or more
 /// Union, Diff and Inter, Mirror on X and Y, Array..., Rotate by a fixed angle, for two
-/// shapes or more Align, then Convert to Path and Convert to Rectangle, then Divide for one
-/// selected path and Join for two. Without a selection
+/// shapes or more Align, then Convert to Path and Convert to Rectangle, then Divide and
+/// Shade for one selected path and Join for two. Without a selection
 /// (a menu for Paste) the entries that need one are shown disabled. Each edit is one undo
 /// step.
 ///
 /// # Arguments
 /// * `at` - The world point right-clicked, where Paste centres the clipboard and Divide
 ///   looks for a vertex.
-/// * `notice` - Set to why Divide or Join did nothing.
+/// * `notice` - Set to why Divide, Shade or Join did nothing.
 ///
 /// # Returns
 /// Whether "Array..." was chosen.
@@ -744,6 +747,16 @@ fn context_menu(
                         "Right-click on a vertex of the path to divide it there"
                     ));
                 }
+            }
+            if item(ui, true, "Shade") {
+                *notice = match state.create_shade() {
+                    Ok(_) => None,
+                    Err(CreateShadeError::OpenContour | CreateShadeError::InvalidSelection) => {
+                        Some(n_!(
+                            "Only a path whose contours are all closed can be shaded"
+                        ))
+                    }
+                };
             }
         }
         [a, b] => {

@@ -15,6 +15,7 @@ pub mod gear_sprocket;
 pub mod geometry;
 pub mod image;
 pub mod laser_override;
+pub mod shade;
 pub mod text;
 
 use gcodekit6_app::i18n::Translator;
@@ -74,7 +75,7 @@ type SectionApply = fn(&mut Ctx<'_>, &str, &str) -> Option<Check>;
 /// # Errors
 /// The inline error's msgid when the text is invalid or out of range (nothing applied).
 pub fn apply(cx: &mut Ctx<'_>, key: &str, text: &str) -> Check {
-    let sections: [SectionApply; 8] = [
+    let sections: [SectionApply; 9] = [
         dimensions::apply,
         geometry::apply,
         text::apply,
@@ -82,6 +83,7 @@ pub fn apply(cx: &mut Ctx<'_>, key: &str, text: &str) -> Check {
         effects::apply,
         cam::apply,
         image::apply,
+        shade::apply,
         laser_override::apply,
     ];
     sections

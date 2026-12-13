@@ -204,6 +204,14 @@ impl DesignerState {
                 Self::emit_raster_gcode(gcode, shape, raster);
                 continue; // Saltar el procesamiento normal para este shape
             }
+            // A shade is a Laser 2D scan-line fill; CNC modes skip it.
+            if let crate::model::Shape::Shade(shade) = &shape.shape {
+                if gcode_gen.is_laser_2d {
+                    gcode.push_str(&format!("\n; Shape: {} (Shade)\n", shape.name));
+                    gcode.push_str(&crate::engraving::generate_shade_gcode(shade));
+                }
+                continue;
+            }
 
             self.emit_shape_comments(gcode, gcode_gen, shape, *pocket_fallback_to_profile);
 
@@ -563,6 +571,13 @@ impl DesignerState {
                 if let Some(path) = &raster.original_path {
                     gcode.push_str(&format!("; Original file: {}\n", path.display()));
                 }
+            }
+            crate::model::Shape::Shade(shade) => {
+                let (x1, y1, x2, y2) = shade.bounds();
+                gcode.push_str(&format!(
+                    "; Shade: ({:.3}, {:.3}) to ({:.3}, {:.3})\n",
+                    x1, y1, x2, y2
+                ));
             }
         }
     }

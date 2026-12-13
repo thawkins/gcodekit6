@@ -4801,3 +4801,12 @@ msgstr "Abrir Gestor de Dispositivos"
 
 msgid "Not now"
 msgstr "Agora não"
+
+msgid "Shade"
+msgstr "Sombreamento"
+
+msgid "Shade Engraving"
+msgstr "Gravação de sombreamento"
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr "Só um caminho com todos os contornos fechados pode ser sombreado"

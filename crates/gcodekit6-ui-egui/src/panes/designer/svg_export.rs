@@ -122,6 +122,11 @@ fn element(shape: &Shape, flip: &dyn Fn(f64) -> f64) -> String {
             "<path d=\"{}\" style=\"{STYLE}\" />",
             path_data(&p.rotated_render(), flip)
         ),
+        // A shade's outline (its fill is a laser setting, not geometry).
+        Shape::Shade(s) => format!(
+            "<path d=\"{}\" style=\"{STYLE}\" />",
+            path_data(&s.boundary.rotated_render(), flip)
+        ),
         Shape::Triangle(_) | Shape::Polygon(_) | Shape::Gear(_) | Shape::Sprocket(_) => format!(
             "<path d=\"{}\" style=\"{STYLE}\" />",
             path_data(&shape.render(), flip)

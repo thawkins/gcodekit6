@@ -1,6 +1,6 @@
-//! The canvas context menu's Divide (one selected path, at the vertex right-clicked) and
-//! Join (two selected paths, at matching open endpoints): each one undo step, and a
-//! refusal shown as the pane's notice.
+//! The canvas context menu's Divide (one selected path, at the vertex right-clicked),
+//! Shade (one selected closed path) and Join (two selected paths, at matching open
+//! endpoints): each one undo step, and a refusal shown as the pane's notice.
 
 use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
@@ -66,6 +66,28 @@ fn test_designer_path_edit_join_two_paths_and_refusal_notice() {
     assert_eq!(ids(h.state()).len(), 2);
     assert!(
         h.query_by_label_contains("no open endpoints within 0.1 mm")
+            .is_some()
+    );
+}
+
+#[test]
+fn test_designer_path_edit_shade_closed_path_and_open_path_notice() {
+    let mut h = harness(pane_with_paths(&["M 0 0 L 20 0 L 20 20 L 0 20 Z"]));
+    right_click_item(&mut h, 20.0, 0.0, "Shade");
+    let shapes: Vec<bool> = h
+        .state()
+        .state()
+        .canvas
+        .shapes()
+        .map(|o| matches!(o.shape, Shape::Shade(_)))
+        .collect();
+    assert_eq!(shapes, [false, true]);
+
+    let mut h = harness(pane_with_paths(&["M 0 0 L 20 0 L 20 20"]));
+    right_click_item(&mut h, 20.0, 0.0, "Shade");
+    assert_eq!(ids(h.state()).len(), 1);
+    assert!(
+        h.query_by_label_contains("contours are all closed")
             .is_some()
     );
 }

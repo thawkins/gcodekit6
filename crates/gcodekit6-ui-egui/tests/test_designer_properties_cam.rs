@@ -1,13 +1,13 @@
 //! Designer properties panel, the machining sections: CAM properties in CNC mode (use
 //! global values, operation, step down/in, ramp angle, strategy, raster fill), the laser
-//! override in laser mode (one shape and several, with mixed values), and a raster image's
-//! engraving settings.
+//! override in laser mode (one shape and several, with mixed values), and the engraving
+//! settings of a raster image and of a shade.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use egui_kittest::kittest::{NodeT, Queryable};
-use gcodekit6_designer::model::{DesignRectangle, RasterImage, Shape};
+use gcodekit6_designer::model::{DesignPath, DesignRectangle, DesignShade, RasterImage, Shape};
 use gcodekit6_designer::pocket_operations::PocketStrategy;
 use gcodekit6_designer::shapes::OperationType;
 use gcodekit6_ui_egui::panes::designer::DesignerPane;
@@ -235,4 +235,28 @@ fn test_laser_override_rejects_zero_feed_and_passes() {
     h.get_by_label("Enter a whole number of 1 or more");
     let p = laser(&first(&h));
     assert!(close(p.feed_rate, before.feed_rate) && p.passes == before.passes);
+}
+
+#[test]
+fn test_shade_engraving_settings() {
+    let boundary = DesignPath::from_svg_path("M 0 0 L 10 0 L 10 10 L 0 10 Z").expect("path");
+    let d = design(vec![Shape::Shade(DesignShade::new(boundary))], 1);
+    let mut h = both(Rc::clone(&d));
+    assert!(h.query_by_label("Shade Engraving").is_some());
+    assert!(
+        h.query_by_label("Feed rate:").is_none(),
+        "no laser override for shades"
+    );
+    assert!(h.query_by_label("Offset:").is_none());
+    set_field(&mut h, "Feed Rate:", "1500");
+    set_field(&mut h, "Power:", "250");
+    set_field(&mut h, "Resolution:", "127");
+    pick(&mut h, 0, "Vertical");
+    let Shape::Shade(s) = first(&h) else {
+        panic!("shade");
+    };
+    assert!(close(s.feed_rate, 1500.0));
+    assert!(close(s.power_percent, 100.0), "clamped");
+    assert!(close(s.ppi, 127.0));
+    assert_eq!(s.scan_direction, "vertical");
 }

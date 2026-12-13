@@ -4809,3 +4809,12 @@ msgstr "Abrir el Administrador de dispositivos"
 
 msgid "Not now"
 msgstr "Ahora no"
+
+msgid "Shade"
+msgstr "Sombreado"
+
+msgid "Shade Engraving"
+msgstr "Grabado de sombreado"
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr "Solo se puede sombrear un trazado con todos sus contornos cerrados"

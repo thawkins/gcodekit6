@@ -508,6 +508,7 @@ impl DesignFile {
             ShapeType::Gear => "gear",
             ShapeType::Sprocket => "sprocket",
             ShapeType::RasterImage => "raster_image",
+            ShapeType::Shade => "shade",
         }
     }
 
@@ -565,6 +566,14 @@ impl DesignFile {
                 data.scan_direction = raster.scan_direction.clone();
                 data.dithering = raster.dithering.clone();
                 data.halftone_threshold = raster.halftone_threshold;
+            }
+            Shape::Shade(shade) => {
+                data.path_data = shade.boundary.to_svg_path();
+                data.feed_rate = shade.feed_rate;
+                data.travel_rate = shade.travel_rate;
+                data.max_power = shade.power_percent;
+                data.ppi = shade.ppi;
+                data.scan_direction = shade.scan_direction.clone();
             }
             Shape::Triangle(t) => data.right_angle_corner = t.right_angle_corner,
             Shape::Circle(_) | Shape::Ellipse(_) => {}
@@ -694,6 +703,18 @@ impl DesignFile {
                 sprocket.laser_params = laser_params;
                 Shape::Sprocket(sprocket)
             }
+            "shade" => {
+                let Some(boundary) = PathShape::from_svg_path(&data.path_data) else {
+                    anyhow::bail!("Invalid shade boundary path data");
+                };
+                let mut shade = crate::model::DesignShade::new(boundary);
+                shade.feed_rate = data.feed_rate;
+                shade.travel_rate = data.travel_rate;
+                shade.power_percent = data.max_power;
+                shade.ppi = data.ppi;
+                shade.scan_direction = data.scan_direction.clone();
+                Shape::Shade(shade)
+            }
             "raster_image" => {
                 let center = Point::new(data.x, data.y);
                 let original_path = data.original_path.as_ref().map(std::path::PathBuf::from);
@@ -760,6 +781,7 @@ impl DesignFile {
             Shape::Gear(s) => s.rotation = data.rotation,
             Shape::Sprocket(s) => s.rotation = data.rotation,
             Shape::RasterImage(s) => s.rotation = data.rotation,
+            Shape::Shade(s) => s.boundary.rotation = data.rotation,
         }
 
         let operation_type = match data.operation_type.as_str() {
@@ -779,6 +801,7 @@ impl DesignFile {
             crate::model::ShapeType::Gear => "Gear",
             crate::model::ShapeType::Sprocket => "Sprocket",
             crate::model::ShapeType::RasterImage => "Raster Image",
+            crate::model::ShapeType::Shade => "Shade",
         };
 
         Ok(DrawingObject {

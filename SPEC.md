@@ -91,6 +91,10 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
   is applied first and the offset to that outline. "Keep original" also draws and cuts the
   shape without its offset.
 - Convert to Path turns text into its glyph outlines.
+- Shade (`Shape::Shade`, `DesignerState::create_shade`): a filled area made from one selected
+  closed path (context menu "Shade"), with feed, travel, power, PPI and scan direction.
+  Laser 2D only: scan lines `25.4 / PPI` mm apart, alternating, even-odd holes
+  (`engraving::generate_shade_gcode`); saved as shape type `shade`.
 - Path editing from the context menu: Divide one selected path at the vertex right-clicked
   (within the 6 pt hit tolerance), and Join two selected paths at their open endpoints that
   lie within 0.1 mm (`DesignerState::split_path_at_vertex`, `join_paths`). Join requires

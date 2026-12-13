@@ -4734,3 +4734,12 @@ msgstr ""
 
 msgid "Not now"
 msgstr ""
+
+msgid "Shade"
+msgstr ""
+
+msgid "Shade Engraving"
+msgstr ""
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr ""
