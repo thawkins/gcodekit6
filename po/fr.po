@@ -1728,6 +1728,9 @@ msgstr "Opérations géométriques"
 msgid "Offset:"
 msgstr "Décalage :"
 
+msgid "Keep original"
+msgstr "Conserver l'original"
+
 msgid "Chamfer:"
 msgstr "Chanfrein :"
 
@@ -4662,6 +4665,27 @@ msgstr "Convertir en chemin"
 
 msgid "Convert to Rectangle"
 msgstr "Convertir en rectangle"
+
+msgid "Divide"
+msgstr "Diviser"
+
+msgid "Join"
+msgstr "Joindre"
+
+msgid "Right-click on a vertex of the path to divide it there"
+msgstr "Cliquez avec le bouton droit sur un sommet du chemin pour le diviser à cet endroit"
+
+msgid "Select two paths to join"
+msgstr "Sélectionnez deux chemins à joindre"
+
+msgid "Paths with different settings or groups cannot be joined"
+msgstr "Les chemins ayant des réglages ou des groupes différents ne peuvent pas être joints"
+
+msgid "The paths have no open endpoints within 0.1 mm of each other"
+msgstr "Les chemins n'ont pas d'extrémités ouvertes à moins de 0,1 mm l'une de l'autre"
+
+msgid "An endpoint meets more than one endpoint of the other path"
+msgstr "Une extrémité rejoint plus d'une extrémité de l'autre chemin"
 
 msgid "Reset All"
 msgstr "Tout réinitialiser"

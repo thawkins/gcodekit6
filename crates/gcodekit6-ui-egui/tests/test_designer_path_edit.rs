@@ -1,0 +1,71 @@
+//! The canvas context menu's Divide (one selected path, at the vertex right-clicked) and
+//! Join (two selected paths, at matching open endpoints): each one undo step, and a
+//! refusal shown as the pane's notice.
+
+use egui::{Modifiers, PointerButton};
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
+use gcodekit6_designer::model::{DesignPath, Shape};
+use gcodekit6_ui_egui::panes::designer::DesignerPane;
+
+use crate::test_designer_canvas::{click_with, harness, ids, screen};
+
+/// A pane holding the SVG paths `paths`, all selected.
+fn pane_with_paths(paths: &[&str]) -> DesignerPane {
+    let mut pane = DesignerPane::new();
+    for d in paths {
+        let path = DesignPath::from_svg_path(d).expect("valid SVG path");
+        pane.state_mut().add_shape_with_undo(Shape::Path(path));
+    }
+    pane.state_mut().select_all();
+    pane
+}
+
+/// Right-clicks world `(x, y)`, keeping the selection, and clicks `item` in the menu.
+fn right_click_item(h: &mut Harness<'_, DesignerPane>, x: f32, y: f32, item: &str) {
+    let p = screen(h, x, y);
+    click_with(h, p, PointerButton::Secondary, Modifiers::NONE);
+    h.get_by_label(item).click();
+    h.run();
+}
+
+#[test]
+fn test_designer_path_edit_divide_at_right_clicked_vertex() {
+    let mut h = harness(pane_with_paths(&["M 0 0 L 20 0 L 20 20"]));
+    let original = ids(h.state());
+    right_click_item(&mut h, 20.0, 0.0, "Divide");
+    assert_eq!(ids(h.state()).len(), 2);
+    assert_eq!(h.state().state().selected_count(), 2);
+    h.state_mut().undo();
+    h.run();
+    assert_eq!(ids(h.state()), original);
+}
+
+#[test]
+fn test_designer_path_edit_divide_away_from_vertex_shows_notice() {
+    let mut h = harness(pane_with_paths(&["M 0 0 L 20 0 L 20 20"]));
+    right_click_item(&mut h, 10.0, 0.0, "Divide");
+    assert_eq!(ids(h.state()).len(), 1);
+    assert!(
+        h.query_by_label_contains("Right-click on a vertex")
+            .is_some()
+    );
+}
+
+#[test]
+fn test_designer_path_edit_join_two_paths_and_refusal_notice() {
+    let mut h = harness(pane_with_paths(&["M 0 0 L 20 0", "M 20 0 L 20 20"]));
+    right_click_item(&mut h, 10.0, 0.0, "Join");
+    assert_eq!(ids(h.state()).len(), 1);
+    h.state_mut().undo();
+    h.run();
+    assert_eq!(ids(h.state()).len(), 2);
+
+    let mut h = harness(pane_with_paths(&["M 0 0 L 20 0", "M 40 0 L 60 0"]));
+    right_click_item(&mut h, 10.0, 0.0, "Join");
+    assert_eq!(ids(h.state()).len(), 2);
+    assert!(
+        h.query_by_label_contains("no open endpoints within 0.1 mm")
+            .is_some()
+    );
+}

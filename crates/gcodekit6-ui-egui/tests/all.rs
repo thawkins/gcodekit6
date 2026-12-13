@@ -94,10 +94,14 @@ mod test_designer_gallery;
 mod test_designer_import;
 #[path = "test_designer_layers.rs"]
 mod test_designer_layers;
+#[path = "test_designer_nested_pick.rs"]
+mod test_designer_nested_pick;
 #[path = "test_designer_new_file.rs"]
 mod test_designer_new_file;
 #[path = "test_designer_page_layout.rs"]
 mod test_designer_page_layout;
+#[path = "test_designer_path_edit.rs"]
+mod test_designer_path_edit;
 #[path = "test_designer_preview_cam_dispatch.rs"]
 mod test_designer_preview_cam_dispatch;
 #[path = "test_designer_properties.rs"]

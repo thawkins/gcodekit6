@@ -16,6 +16,7 @@ pub mod cam;
 mod file_io;
 mod gcode;
 mod history;
+mod path_edit;
 mod properties;
 mod selection;
 mod shapes;
@@ -23,6 +24,7 @@ mod transforms;
 mod viewport;
 
 pub use file_io::{LoadReport, ShapeLoadIssue};
+pub use path_edit::JoinPathError;
 
 use crate::commands::DesignerCommand;
 use crate::stock_removal::StockMaterial;

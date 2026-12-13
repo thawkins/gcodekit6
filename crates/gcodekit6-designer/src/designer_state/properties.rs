@@ -609,8 +609,14 @@ impl DesignerState {
         let mut builder = lyon::path::Path::builder();
 
         for obj in &selected {
-            let path_shape = obj.shape.to_path_shape();
-            for event in path_shape.render().iter() {
+            // A text renders as its bounding rectangle, so take its glyph outlines.
+            let rendered = match &obj.shape {
+                Shape::Text(text) => text
+                    .outline_path()
+                    .unwrap_or_else(|| obj.shape.to_path_shape().render()),
+                other => other.to_path_shape().render(),
+            };
+            for event in rendered.iter() {
                 match event {
                     lyon::path::Event::Begin { at } => {
                         builder.begin(at);

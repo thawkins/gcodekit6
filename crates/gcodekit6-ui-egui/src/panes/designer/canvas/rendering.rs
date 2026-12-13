@@ -113,6 +113,10 @@ pub fn paint(
         }
         if modified {
             paint_shape(painter, view, &obj.get_effective_shape(), stroke);
+            // "Keep original": also draw the shape without its offset, as it is cut.
+            if let Some(original) = obj.original_copy() {
+                paint_shape(painter, view, &original.get_effective_shape(), stroke);
+            }
         } else {
             paint_shape(painter, view, &obj.shape, stroke);
         }

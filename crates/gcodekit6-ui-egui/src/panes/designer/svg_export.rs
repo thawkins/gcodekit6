@@ -23,7 +23,12 @@ const PADDING: f64 = 10.0;
 /// # Arguments
 /// * `objects` - The shapes to export, in draw order.
 pub fn design_svg(objects: &[&DrawingObject]) -> Option<String> {
-    let shapes: Vec<Shape> = objects.iter().map(|o| o.get_effective_shape()).collect();
+    // An offset with "Keep original" exports the original outline too.
+    let shapes: Vec<Shape> = objects
+        .iter()
+        .flat_map(|o| std::iter::once((*o).clone()).chain(o.original_copy()))
+        .map(|o| o.get_effective_shape())
+        .collect();
     let (min_x, min_y, max_x, max_y) = shapes
         .iter()
         .map(DesignerShape::bounds)

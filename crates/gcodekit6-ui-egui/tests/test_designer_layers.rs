@@ -12,7 +12,7 @@ use egui_kittest::{Harness, SnapshotOptions};
 use gcodekit6_app::i18n::Translator;
 use gcodekit6_designer::model::Point;
 use gcodekit6_ui_egui::panes::designer::DesignerPane;
-use gcodekit6_ui_egui::panes::designer::canvas::picking::topmost_shape_at;
+use gcodekit6_ui_egui::panes::designer::canvas::picking::shape_at;
 use gcodekit6_ui_egui::panes::designer::canvas::rendering::{self, LineWidths};
 use gcodekit6_ui_egui::panes::designer::canvas::{CanvasInput, CanvasView};
 use gcodekit6_ui_egui::panes::designer::layers::LayersPane;
@@ -251,7 +251,7 @@ fn test_layer_visibility_hides_shape() {
     assert_eq!(painted_outlines(&d), 2);
     // Not hit-testable, by the canvas helper or by a click.
     let at = Point::new(60.0, 20.0);
-    assert_eq!(topmost_shape_at(d.state(), d.flags(), &at, 1.0), None);
+    assert_eq!(shape_at(d.state(), d.flags(), &at, 1.0), None);
     drop(d);
     let pos = canvas_pos(&h, 1);
     click(&mut h, pos);

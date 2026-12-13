@@ -1725,6 +1725,9 @@ msgstr "Operaciones geométricas"
 msgid "Offset:"
 msgstr "Desfase:"
 
+msgid "Keep original"
+msgstr "Conservar original"
+
 msgid "Chamfer:"
 msgstr "Chaflán:"
 
@@ -4659,6 +4662,27 @@ msgstr "Convertir en trazado"
 
 msgid "Convert to Rectangle"
 msgstr "Convertir en rectángulo"
+
+msgid "Divide"
+msgstr "Dividir"
+
+msgid "Join"
+msgstr "Unir"
+
+msgid "Right-click on a vertex of the path to divide it there"
+msgstr "Haga clic derecho en un vértice del trazado para dividirlo allí"
+
+msgid "Select two paths to join"
+msgstr "Seleccione dos trazados para unir"
+
+msgid "Paths with different settings or groups cannot be joined"
+msgstr "No se pueden unir trazados con distintos ajustes o grupos"
+
+msgid "The paths have no open endpoints within 0.1 mm of each other"
+msgstr "Los trazados no tienen extremos abiertos a menos de 0,1 mm entre sí"
+
+msgid "An endpoint meets more than one endpoint of the other path"
+msgstr "Un extremo coincide con más de un extremo del otro trazado"
 
 msgid "Reset All"
 msgstr "Restablecer todo"

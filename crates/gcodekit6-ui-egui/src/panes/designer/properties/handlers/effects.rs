@@ -6,6 +6,7 @@
 //! nothing, and a path's fillet is kept). A chamfer is 0 or more and clears a path's
 //! fillet, as in the model; an offset may be negative (inward). The offset field is
 //! disabled while an open path or line is selected (it has no inside or outside).
+//! "Keep original" (one undo step) also draws and cuts each shape without its offset.
 //!
 //! Dependencies: `egui`, `gcodekit6-designer` (model, `ops`).
 
@@ -15,7 +16,7 @@ use gcodekit6_designer::canvas::DrawingObject;
 use gcodekit6_designer::model::Shape;
 
 use super::super::builders::{
-    Check, FieldEvent, entry, length, length_text, length_unit, non_negative, section,
+    Check, FieldEvent, check, entry, length, length_text, length_unit, non_negative, section,
 };
 use super::Ctx;
 
@@ -24,7 +25,12 @@ pub const KEYS: [&str; 2] = ["offset", "chamfer"];
 
 /// The msgids of this section.
 pub fn msgids() -> Vec<&'static str> {
-    vec![n_!("Geometry Operations"), n_!("Offset:"), n_!("Chamfer:")]
+    vec![
+        n_!("Geometry Operations"),
+        n_!("Offset:"),
+        n_!("Keep original"),
+        n_!("Chamfer:"),
+    ]
 }
 
 /// The parts of an effect that differ.
@@ -103,8 +109,26 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Ctx<'_>) {
     section(ui, &tr.tr("Geometry Operations"), |ui| {
         for effect in effects() {
             effect_row(ui, cx, &effect);
+            if effect.key == KEYS[0] {
+                keep_original_row(ui, cx);
+            }
         }
     });
+}
+
+/// The "Keep original" row under the offset: enabled where the offset is.
+fn keep_original_row(ui: &mut egui::Ui, cx: &mut Ctx<'_>) {
+    let label = cx.tr.tr("Keep original");
+    let enabled = cx
+        .designer
+        .state()
+        .canvas
+        .shapes()
+        .filter(|s| s.selected)
+        .all(|s| !s.shape.is_open());
+    if let Some(keep) = check(ui, &label, cx.summary.first.keep_original, enabled) {
+        cx.state().set_keep_original_selected(keep);
+    }
 }
 
 /// One effect's row: a live preview while typing (the panel applies the commit).

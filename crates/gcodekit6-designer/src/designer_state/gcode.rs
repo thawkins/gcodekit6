@@ -156,12 +156,18 @@ impl DesignerState {
                 continue; // skip shapes outside the selection
             }
 
-            let built = cam.shape_toolpaths(&mut self.toolpath_generator, shape_obj);
-            shape_toolpaths.push((
-                built.object,
-                built.toolpaths,
-                built.pocket_fallback_to_profile,
-            ));
+            // An offset with "Keep original" cuts the offset shape and the original.
+            let objects: Vec<DrawingObject> = std::iter::once(shape_obj.clone())
+                .chain(shape_obj.original_copy())
+                .collect();
+            for object in &objects {
+                let built = cam.shape_toolpaths(&mut self.toolpath_generator, object);
+                shape_toolpaths.push((
+                    built.object,
+                    built.toolpaths,
+                    built.pocket_fallback_to_profile,
+                ));
+            }
         }
 
         shape_toolpaths

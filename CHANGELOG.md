@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- Designer: Convert to Path on text gives the glyph outlines (the contours that are cut)
+  instead of the text's bounding rectangle.
+- Designer: the chamfer (or a path's fillet) is applied before the offset, so both
+  accumulate instead of the corner treatment being applied to the offset result.
 - Copy reaches the system clipboard: eframe now builds with its `clipboard` feature, so
   Ctrl+C in the G-code editor and console and the console's Copy button work.
 - Connecting over serial no longer answers `$G` with `error: unsupported gcode command`: the
@@ -34,10 +38,22 @@ All notable changes to this project are documented here. The format follows
   a new job starts, instead of showing it for the rest of the session.
 
 ### Changed
+- Designer: a click selects the smallest shape under the pointer (by bounding-box area;
+  equal areas keep the topmost), so a shape nested inside a bigger one can be picked even
+  when the bigger one is drawn over it. Groups are still selected whole.
 - Raster image G-code writes X/Y to hundredths of a mm (was thousandths), shortening the
   lines streamed for large images; vector G-code keeps thousandths.
 
 ### Added
+- Designer: Divide and Join in the canvas context menu. Divide (one selected path) cuts it
+  at the vertex right-clicked; a closed contour is also cut at its start, so both pieces are
+  open. Join (two selected paths) connects every pair of open endpoints within 0.1 mm, and
+  closes a chain that returns to its start. Curves and other sub-paths are kept, rotation is
+  baked in, and each is one undo step. Join refuses paths with different settings or groups,
+  or an endpoint that meets more than one other, with a notice.
+- Designer: "Keep original" under Geometry Operations > Offset. With an offset set, the
+  shape without its offset is drawn, cut, previewed and exported to SVG next to the offset
+  result. One undo step; saved in the design (`keep_original`, default off).
 - Out-of-limits G-code from the designer raises a warning dialog that must be acknowledged.
 - The wait cursor shows while a design file imports; the import runs off the UI thread.
 

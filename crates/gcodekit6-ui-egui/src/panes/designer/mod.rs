@@ -528,6 +528,9 @@ impl DesignerPane {
             self.text_tool.open(at);
         }
         self.text_tool.show(ui.ctx(), &mut self.state, tr);
+        if let Some(msgid) = self.input.take_menu_notice() {
+            self.notice = Some(tr.tr(msgid).into_owned());
+        }
         if self.input.take_array_click() {
             self.array.open();
         }

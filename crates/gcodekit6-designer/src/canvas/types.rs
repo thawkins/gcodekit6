@@ -75,6 +75,8 @@ pub struct DrawingObject {
     pub pocket_strategy: PocketStrategy,
     pub raster_fill_ratio: f64,
     pub offset: f64,
+    /// Keep the shape without its offset (drawn and cut) next to the offset result.
+    pub keep_original: bool,
     pub fillet: f64,
     pub chamfer: f64,
     pub lock_aspect_ratio: bool,
@@ -98,18 +100,42 @@ impl DrawingObject {
         }
     }
 
+    /// The shape as drawn and cut: the fillet and chamfer first, then the offset of that
+    /// outline, so the corner treatment is kept and grows or shrinks with the offset.
     pub fn get_effective_shape(&self) -> Shape {
         let mut shape = self.shape.clone();
-        if self.offset != 0.0 {
-            shape = crate::ops::perform_offset(&shape, self.offset);
-        }
         if self.fillet != 0.0 {
             shape = crate::ops::perform_fillet(&shape, self.fillet);
         }
         if self.chamfer != 0.0 {
             shape = crate::ops::perform_chamfer(&shape, self.chamfer);
         }
+        if self.offset != 0.0 {
+            shape = crate::ops::perform_offset(&shape, self.offset);
+        }
         shape
+    }
+
+    /// The object without its offset (fillet and chamfer kept), drawn and cut next to the
+    /// offset result.
+    ///
+    /// # Returns
+    /// The copy, or `None` unless `keep_original` is set and the offset is not zero.
+    pub fn original_copy(&self) -> Option<DrawingObject> {
+        if !self.keep_original || self.offset.abs() < 1e-6 {
+            return None;
+        }
+        let mut original = self.clone();
+        original.offset = 0.0;
+        original.keep_original = false;
+        Some(original)
+    }
+
+    /// The area of [`Self::get_total_bounds`], mm squared: how a click ranks the shapes
+    /// under the pointer (the smallest is picked, so nested shapes can be clicked).
+    pub fn bounds_area(&self) -> f64 {
+        let (x1, y1, x2, y2) = self.get_total_bounds();
+        (x2 - x1).abs() * (y2 - y1).abs()
     }
 
     pub fn get_total_bounds(&self) -> (f64, f64, f64, f64) {
@@ -169,6 +195,7 @@ impl DrawingObject {
             pocket_strategy: PocketStrategy::ContourParallel,
             raster_fill_ratio: 0.5,
             offset: 0.0,
+            keep_original: false,
             fillet: 0.0,
             chamfer: 0.0,
             lock_aspect_ratio: true, // lock default aspect ratio

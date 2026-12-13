@@ -1682,6 +1682,9 @@ msgstr ""
 msgid "Offset:"
 msgstr ""
 
+msgid "Keep original"
+msgstr ""
+
 msgid "Chamfer:"
 msgstr ""
 
@@ -4571,6 +4574,27 @@ msgid "Convert to Path"
 msgstr ""
 
 msgid "Convert to Rectangle"
+msgstr ""
+
+msgid "Divide"
+msgstr ""
+
+msgid "Join"
+msgstr ""
+
+msgid "Right-click on a vertex of the path to divide it there"
+msgstr ""
+
+msgid "Select two paths to join"
+msgstr ""
+
+msgid "Paths with different settings or groups cannot be joined"
+msgstr ""
+
+msgid "The paths have no open endpoints within 0.1 mm of each other"
+msgstr ""
+
+msgid "An endpoint meets more than one endpoint of the other path"
 msgstr ""
 
 msgid "Reset All"

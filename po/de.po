@@ -1719,6 +1719,9 @@ msgstr "Geometrieoperationen"
 msgid "Offset:"
 msgstr "Versatz:"
 
+msgid "Keep original"
+msgstr "Original behalten"
+
 msgid "Chamfer:"
 msgstr "Fase:"
 
@@ -4656,6 +4659,27 @@ msgstr "In Pfad umwandeln"
 
 msgid "Convert to Rectangle"
 msgstr "In Rechteck umwandeln"
+
+msgid "Divide"
+msgstr "Teilen"
+
+msgid "Join"
+msgstr "Verbinden"
+
+msgid "Right-click on a vertex of the path to divide it there"
+msgstr "Rechtsklick auf einen Knoten des Pfads, um ihn dort zu teilen"
+
+msgid "Select two paths to join"
+msgstr "Zwei Pfade zum Verbinden auswählen"
+
+msgid "Paths with different settings or groups cannot be joined"
+msgstr "Pfade mit unterschiedlichen Einstellungen oder Gruppen können nicht verbunden werden"
+
+msgid "The paths have no open endpoints within 0.1 mm of each other"
+msgstr "Die Pfade haben keine offenen Endpunkte im Abstand von höchstens 0,1 mm"
+
+msgid "An endpoint meets more than one endpoint of the other path"
+msgstr "Ein Endpunkt trifft mehr als einen Endpunkt des anderen Pfads"
 
 msgid "Reset All"
 msgstr "Alle zurücksetzen"

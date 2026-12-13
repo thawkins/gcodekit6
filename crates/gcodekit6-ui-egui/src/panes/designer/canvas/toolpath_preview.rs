@@ -54,6 +54,14 @@ fn build(
             return None;
         }
         toolpaths.extend(settings.shape_toolpaths(&mut generator, shape).toolpaths);
+        // An offset with "Keep original" also cuts the original.
+        if let Some(original) = shape.original_copy() {
+            toolpaths.extend(
+                settings
+                    .shape_toolpaths(&mut generator, &original)
+                    .toolpaths,
+            );
+        }
         done.fetch_add(1, Ordering::Relaxed);
     }
     Some(toolpaths)

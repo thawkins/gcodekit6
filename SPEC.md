@@ -82,10 +82,19 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
   SVG elements that draw nothing (`<script>`, mesh gradients, hatches, text, images, editor
   metadata) are skipped with a warning. Imports run off the UI thread under the wait cursor.
 - G-code whose toolpath leaves the machine limits raises a warning dialog to acknowledge.
+- A click selects the smallest shape under the pointer (bounding-box area; ties keep the
+  topmost), so shapes nested inside bigger ones can be picked; a group is selected whole.
 - Undo/redo, copy/paste, group/ungroup, align (left, right, top, bottom, centre X/Y),
   arrays (Linear, Grid, Circular), Convert to Path and Convert to Rectangle.
 - Geometry operations on a shape: Offset and Chamfer. Offset is disabled for open shapes
-  (open paths and lines), which have no inside or outside.
+  (open paths and lines), which have no inside or outside. The chamfer (or a path's fillet)
+  is applied first and the offset to that outline. "Keep original" also draws and cuts the
+  shape without its offset.
+- Convert to Path turns text into its glyph outlines.
+- Path editing from the context menu: Divide one selected path at the vertex right-clicked
+  (within the 6 pt hit tolerance), and Join two selected paths at their open endpoints that
+  lie within 0.1 mm (`DesignerState::split_path_at_vertex`, `join_paths`). Join requires
+  matching machining settings and group; ambiguous endpoints are refused.
 - Pocket strategies (`PocketStrategy`): Raster (angle, bidirectional), Offset
   (contour-parallel, the default) and Adaptive (offset loops cut from the inside out).
 - Pockets with holes: paths (including imported SVG/DXF), gears, sprockets and text are
