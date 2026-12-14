@@ -222,13 +222,13 @@ impl DesignerState {
         self.push_command(cmd);
     }
 
-    /// Sets the offset for the selected shapes; open shapes (see `Shape::is_open`) have
-    /// no inside and keep theirs.
+    /// Sets the offset for the selected shapes that take one (see [`crate::ops::can_offset`]);
+    /// a line keeps its zero offset.
     pub fn set_offset_selected(&mut self, distance: f64) {
         let selected_ids: Vec<u64> = self
             .canvas
             .shapes()
-            .filter(|s| s.selected && !s.shape.is_open())
+            .filter(|s| s.selected && crate::ops::can_offset(&s.shape))
             .map(|s| s.id)
             .collect();
 

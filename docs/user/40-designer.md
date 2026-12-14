@@ -76,7 +76,7 @@ These operations modify shape geometry without destroying the original:
 
 | Operation | Description |
 |-----------|-------------|
-| **Offset:** | Expand or contract the shape boundary by a distance (Properties > Geometry Operations) |
+| **Offset:** | Expand or contract the shape boundary by a distance (Properties > Geometry Operations). An open polyline moves to a parallel line instead: a positive value to the left of the direction it was drawn in, a negative one to the right. Lines have no offset |
 | **Chamfer:** | Bevel corners at a specified distance (Properties > Geometry Operations) |
 | **Corner > Radius:** | Round a rectangle's corners or fillet a path's corners |
 

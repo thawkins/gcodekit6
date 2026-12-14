@@ -4,8 +4,9 @@
 //! the warning colour); committing applies it as one step, and only when it differs from a
 //! shape's value by more than the shown precision (so moving through the field records
 //! nothing, and a path's fillet is kept). A chamfer is 0 or more and clears a path's
-//! fillet, as in the model; an offset may be negative (inward). The offset field is
-//! disabled while an open path or line is selected (it has no inside or outside).
+//! fillet, as in the model; an offset may be negative (inward). An open path offsets to a
+//! parallel polyline (positive to the left of its direction); the offset field is disabled
+//! while a line is selected.
 //! "Keep original" (one undo step) also draws and cuts each shape without its offset.
 //!
 //! Dependencies: `egui`, `gcodekit6-designer` (model, `ops`).
@@ -64,8 +65,8 @@ fn effects() -> [Effect; 2] {
             current: |o| o.offset,
             apply: DesignerState::set_offset_selected,
             valid: Ok,
-            // An open path has no inside or outside to offset.
-            applies: |s| !s.is_open(),
+            // A line has no offset; an open path offsets to a parallel polyline.
+            applies: gcodekit6_designer::ops::can_offset,
         },
         Effect {
             key: KEYS[1],
@@ -125,7 +126,7 @@ fn keep_original_row(ui: &mut egui::Ui, cx: &mut Ctx<'_>) {
         .canvas
         .shapes()
         .filter(|s| s.selected)
-        .all(|s| !s.shape.is_open());
+        .all(|s| gcodekit6_designer::ops::can_offset(&s.shape));
     if let Some(keep) = check(ui, &label, cx.summary.first.keep_original, enabled) {
         cx.state().set_keep_original_selected(keep);
     }

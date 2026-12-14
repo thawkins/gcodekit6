@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Designer: an open polyline (or other open path of one piece) can be offset: it moves to a
+  parallel open polyline, a positive Offset to the left of the direction it was drawn in and
+  a negative one to the right, its corners mitred up to 4x the distance (from
+  gcodekit5-design). It used to be left unchanged and its Offset field disabled; lines
+  still have no offset. "Keep original" works for it too.
+
 ### Security
 - Dependencies: `serde_json` 1.0.154 to 1.0.157 for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
   RUSTSEC-2026-0659 (`cargo deny check` failed on them).

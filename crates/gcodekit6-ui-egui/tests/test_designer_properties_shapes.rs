@@ -293,3 +293,40 @@ fn test_offset_previews_while_typing_and_applies_on_commit() {
     set_field(&mut h, "Offset:", "2.001");
     assert_eq!(undo_depth(&h), before + 2);
 }
+
+/// The design's first object.
+fn first_object(
+    h: &egui_kittest::Harness<'_, crate::test_designer_properties::Both>,
+) -> gcodekit6_designer::canvas::DrawingObject {
+    let designer = h.state().designer.borrow();
+    designer
+        .state()
+        .canvas
+        .shapes()
+        .next()
+        .expect("an object")
+        .clone()
+}
+
+#[test]
+fn test_offset_takes_open_paths_but_not_lines() {
+    let polyline = DesignPath::from_points(
+        &[
+            Point::new(0.0, 0.0),
+            Point::new(20.0, 0.0),
+            Point::new(20.0, 10.0),
+        ],
+        false,
+    );
+    let mut h = both(design(vec![Shape::Path(polyline)], 1));
+    assert!(
+        field_enabled(&h, "Offset:"),
+        "an open path offsets to a parallel line"
+    );
+    set_field(&mut h, "Offset:", "2");
+    assert!(close(first_object(&h).offset, 2.0));
+    let line =
+        gcodekit6_designer::model::DesignLine::new(Point::new(0.0, 0.0), Point::new(10.0, 0.0));
+    let h = both(design(vec![Shape::Line(line)], 1));
+    assert!(!field_enabled(&h, "Offset:"), "a line has no offset");
+}

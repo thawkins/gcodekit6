@@ -584,11 +584,105 @@ fn interpolate_polyline_arcs(pline: &Polyline, tolerance: f64) -> Vec<[f64; 2]> 
     points
 }
 
-/// `shape` grown outward by `distance` mm (shrunk inward when negative). An open shape
-/// (see [`Shape::is_open`]) has no inside, so it is returned unchanged.
+/// Most a corner of an offset open path reaches out, as a multiple of the distance: a
+/// sharper corner is cut short instead of spiking.
+const OPEN_OFFSET_MITER_LIMIT: f64 = 4.0;
+
+/// The points of an open path as drawn (rotation applied, curves flattened), when it is
+/// one open piece of at least two points.
+fn open_path_points(path: &DesignPath) -> Option<Vec<Point>> {
+    let mut points = Vec::new();
+    for event in path.rotated_render().iter().flattened(0.1) {
+        match event {
+            lyon::path::Event::Begin { at } => {
+                if !points.is_empty() {
+                    return None;
+                }
+                points.push(Point::new(f64::from(at.x), f64::from(at.y)));
+            }
+            lyon::path::Event::Line { to, .. } => {
+                points.push(Point::new(f64::from(to.x), f64::from(to.y)));
+            }
+            lyon::path::Event::End { close: true, .. } => return None,
+            lyon::path::Event::End { close: false, .. }
+            | lyon::path::Event::Quadratic { .. }
+            | lyon::path::Event::Cubic { .. } => {}
+        }
+    }
+    points.dedup_by(|a, b| (a.x - b.x).hypot(a.y - b.y) < 1e-9);
+    (points.len() >= 2).then_some(points)
+}
+
+/// `points` moved `distance` mm to the left of their direction (right when negative):
+/// each end along its segment's normal, each corner along the bisector of its two
+/// segments' normals, mitred up to [`OPEN_OFFSET_MITER_LIMIT`] times the distance.
+/// Ported from gcodekit5-design `offset_open_points`.
+fn offset_open_points(points: &[Point], distance: f64) -> Vec<Point> {
+    let normals: Vec<(f64, f64)> = points
+        .windows(2)
+        .map(|pair| {
+            let (dx, dy) = (pair[1].x - pair[0].x, pair[1].y - pair[0].y);
+            let length = dx.hypot(dy);
+            (-dy / length, dx / length)
+        })
+        .collect();
+    let shifted = |p: &Point, (nx, ny): (f64, f64), d: f64| Point::new(p.x + nx * d, p.y + ny * d);
+    let (Some(&first), Some(&last)) = (normals.first(), normals.last()) else {
+        return points.to_vec();
+    };
+    let corners = normals.windows(2).zip(&points[1..]).map(|(pair, p)| {
+        let (n1, n2) = (pair[0], pair[1]);
+        let (bx, by) = (n1.0 + n2.0, n1.1 + n2.1);
+        let length = bx.hypot(by);
+        if length <= 1e-9 {
+            // A full reversal: no bisector, so move along the incoming normal.
+            return shifted(p, n1, distance);
+        }
+        let bisector = (bx / length, by / length);
+        let cos = (bisector.0 * n1.0 + bisector.1 * n1.1).max(1.0 / OPEN_OFFSET_MITER_LIMIT);
+        shifted(p, bisector, distance / cos)
+    });
+    std::iter::once(shifted(&points[0], first, distance))
+        .chain(corners)
+        .chain(std::iter::once(shifted(
+            &points[points.len() - 1],
+            last,
+            distance,
+        )))
+        .collect()
+}
+
+/// Whether [`perform_offset`] changes `shape` for a non-zero distance: every closed shape,
+/// and an open path of one piece (a line has no offset).
+///
+/// # Arguments
+/// * `shape` - The shape to offset.
+pub fn can_offset(shape: &Shape) -> bool {
+    match shape {
+        Shape::Path(path) if shape.is_open() => open_path_points(path).is_some(),
+        _ => !shape.is_open(),
+    }
+}
+
+/// `shape` grown outward by `distance` mm (shrunk inward when negative). An open path of
+/// one piece becomes a parallel open polyline `distance` mm to the left of its drawing
+/// direction (right when negative), its rotation applied; other open shapes (a line) are
+/// returned unchanged.
 pub fn perform_offset(shape: &Shape, distance: f64) -> Shape {
     if shape.is_open() {
-        return shape.clone();
+        return match shape {
+            Shape::Path(path) if distance.abs() > 1e-9 => match open_path_points(path) {
+                Some(points) => {
+                    let mut result =
+                        DesignPath::from_points(&offset_open_points(&points, distance), false);
+                    result.lock_aspect_ratio = path.lock_aspect_ratio;
+                    result.laser_params = path.laser_params;
+                    Shape::Path(result)
+                }
+                None => shape.clone(),
+            },
+            _ => shape.clone(),
+        };
     }
     let (sketch, rotation) = if let Some(path) = shape.as_any().downcast_ref::<DesignPath>() {
         if path.rotation.abs() > 1e-6 {
