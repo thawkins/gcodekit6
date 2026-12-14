@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0-alpha.11] - 2026-12-14
+
 ### Added
 - Docs: `docs/reports/2026-12-14-three-day-change-report.md` lists every change from
   2026-12-11 to 2026-12-14, where each came from (gcodekit5-design sync, Copilot review, CI
