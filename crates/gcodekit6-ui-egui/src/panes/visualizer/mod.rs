@@ -179,6 +179,8 @@ pub struct VisualizerPane {
     stock_enabled: bool,
     /// Whether "Show Stock Removal" is checked.
     show_stock: bool,
+    /// Whether "Show Edges Only" is checked: the stock's faces are hidden, its edges drawn.
+    stock_edges_only: bool,
     /// The stock and tool simulated.
     stock_setup: StockSetup,
     /// The user's last Stock Z0 choice, used when a program records none.
@@ -229,6 +231,7 @@ impl VisualizerPane {
             menu_cursor: None,
             stock_enabled: false,
             show_stock: false,
+            stock_edges_only: false,
             stock_setup: StockSetup::default(),
             stock_zero_choice: StockZeroReference::default(),
             stock: StockSimulation::new(),
@@ -245,6 +248,11 @@ impl VisualizerPane {
     /// Whether "Show Stock Removal" is checked.
     pub fn stock_shown(&self) -> bool {
         self.show_stock
+    }
+
+    /// Whether "Show Edges Only" is checked.
+    pub fn stock_edges_only(&self) -> bool {
+        self.stock_edges_only
     }
 
     /// The stock and tool simulated.
@@ -741,6 +749,7 @@ impl Pane for VisualizerPane {
         if !self.sidebar_hidden {
             let units = self.units;
             let mut show_stock = self.show_stock;
+            let mut edges_only = self.stock_edges_only;
             let mut setup = self.stock_setup;
             let notice = self.stock.notice().map(|n| n.text(ctx.tr));
             let progress = self.stock.progress();
@@ -760,6 +769,7 @@ impl Pane for VisualizerPane {
                         .show(ui, |ui| {
                             let simulation = enabled.then_some(sidebar::Simulation {
                                 show: &mut show_stock,
+                                edges_only: &mut edges_only,
                                 setup: &mut setup,
                                 progress,
                                 notice,
@@ -777,6 +787,7 @@ impl Pane for VisualizerPane {
                 .inner;
             self.edit_stock_setup(setup, ui.ctx());
             self.set_stock_shown(show_stock, ui.ctx());
+            self.stock_edges_only = edges_only;
             match clicked {
                 Some(sidebar::SidebarAction::Fit) => self.fit(),
                 Some(sidebar::SidebarAction::ResetView) => self.reset_view(),
@@ -827,6 +838,7 @@ impl Pane for VisualizerPane {
             preview: self.preview.position().filter(|_| self.display.marker),
             view: self.camera.view_matrix(),
             stock: self.stock.mesh().filter(|_| self.show_stock).cloned(),
+            stock_edges_only: self.stock_edges_only,
             rect,
             show_travel: self.display.rapids,
             show_cuts: self.display.cuts,

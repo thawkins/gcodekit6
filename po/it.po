@@ -4833,3 +4833,18 @@ msgstr "Maiusc+rotellina: scorrimento orizzontale"
 
 msgid "Ctrl+Mouse wheel: Scroll vertically"
 msgstr "Ctrl+rotellina: scorrimento verticale"
+
+msgid "Chain Standard:"
+msgstr "Standard catena:"
+
+msgid "Belt Profile:"
+msgstr "Profilo cinghia:"
+
+msgid "Custom"
+msgstr "Personalizzato"
+
+msgid "Show Edges Only"
+msgstr "Mostra solo spigoli"
+
+msgid "Hide solid faces and display only the stock edges"
+msgstr "Nasconde le facce piene e mostra solo gli spigoli del grezzo"

@@ -77,6 +77,10 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
 
 - Drawing tools: Select, Rectangle, Circle, Line, Ellipse, Polyline, Text, Triangle, Polygon,
   Gear, Sprocket and Pan. Raster images can be imported in Laser 2D mode.
+- Mechanical standards (`gcodekit6_designer::standards`): a gear's Module and Pressure Angle
+  pick from the standard values, a sprocket's Chain Standard (ISO/ANSI roller chains) sets
+  its pitch and roller and a timing pulley's Belt Profile its pitch; values no standard has
+  show as "Custom".
 - Machine modes: Laser 2D and CNC 3D, picked with the toolbox's icon buttons; two more icons
   beside them open and close the Tool Settings and Stock Settings sections.
 - Import SVG, SVGZ, DXF, PDF, EPS, PS and AI as paths (craft-libs `craft-file-import`); export G-code and SVG.
@@ -133,7 +137,8 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
   1220 x 2440 mm sheet; larger stock is refused before allocating. "Stock Z0 at:" and
   "Stock XY0 at:" place the stock in work coordinates; Designer CNC programs use Stock Z0 at
   bottom (the stock sits on the bed, Z 0 to +thickness). It runs on a background thread
-  with progress and cancel.
+  with progress and cancel. The stock's edges and the rims and floors of its cuts are drawn
+  as blue lines (`StockSimulator3D::edge_lines`); "Show Edges Only" hides the faces.
 
 ### 5.3 CAM Tools
 

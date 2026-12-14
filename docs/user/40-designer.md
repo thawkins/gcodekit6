@@ -25,8 +25,9 @@ Select a shape tool from the toolbox and click/drag on the canvas to create it.
 
 | Generator | Description |
 |-----------|-------------|
-| **Gear** | Involute spur gear with configurable module and tooth count |
-| **Sprocket** | Chain sprocket with configurable pitch and tooth count |
+| **Gear** | Involute spur gear: a standard **Module:** and **Pressure Angle:** (picked from lists), and a tooth count |
+| **Sprocket** | Chain sprocket: a **Chain Standard:** (ISO or ANSI; sets the pitch and roller) or a custom pitch and roller, and a tooth count |
+| **Timing Pulley** | Belt pulley: a **Belt Profile:** (GT2, HTD, T, MXL, XL, L; sets the pitch) or a custom pitch, a tooth count, belt width and hole |
 
 ### Fast Shape Gallery
 

@@ -75,8 +75,8 @@ nextest for the touched crate, CHANGELOG and SPEC entry. One PR per step.
 10. **[Done 2026-12-14] Compact icon toolbox (gap 12)** and **Convert enable rules (gap 14).** Icons with tooltips
     for the left panel; disable Convert to Path/Rectangle when already that type. Verify: UI test
     of the enable rule; screenshot check. About 0.5 day.
-11. **Standards presets (gap 8)** and **edges-only stock view (gap 11)**: owner to confirm they are
-    wanted; each about 0.5-1 day.
+11. **[Done 2026-12-14] Standards presets (gap 8)** and **edges-only stock view (gap 11)**: confirmed
+    by the owner. The fork's "Standard" check with scaling and its Library rename were not ported.
 
 Source for items 12-15: the gcodekit5-design author's 1.0.0/1.0.1 changelog, added on owner request
 2026-12-14. Its "boolean results are closed so offset keeps holes" fix is already covered in

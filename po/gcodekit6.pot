@@ -4758,3 +4758,18 @@ msgstr ""
 
 msgid "Ctrl+Mouse wheel: Scroll vertically"
 msgstr ""
+
+msgid "Chain Standard:"
+msgstr ""
+
+msgid "Belt Profile:"
+msgstr ""
+
+msgid "Custom"
+msgstr ""
+
+msgid "Show Edges Only"
+msgstr ""
+
+msgid "Hide solid faces and display only the stock edges"
+msgstr ""

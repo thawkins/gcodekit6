@@ -77,6 +77,8 @@ mod test_select_smallest_first;
 mod test_shade_object;
 #[path = "test_shape_model_mirror_bounds.rs"]
 mod test_shape_model_mirror_bounds;
+#[path = "test_standards.rs"]
+mod test_standards;
 #[path = "test_text_convert_to_path.rs"]
 mod test_text_convert_to_path;
 #[path = "test_text_layout.rs"]

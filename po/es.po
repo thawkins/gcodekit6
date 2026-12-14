@@ -4833,3 +4833,18 @@ msgstr "Shift+Rueda ratón: Desplazamiento horizontal"
 
 msgid "Ctrl+Mouse wheel: Scroll vertically"
 msgstr "Ctrl+Rueda ratón: Desplazamiento vertical"
+
+msgid "Chain Standard:"
+msgstr "Norma de cadena:"
+
+msgid "Belt Profile:"
+msgstr "Perfil de correa:"
+
+msgid "Custom"
+msgstr "Personalizado"
+
+msgid "Show Edges Only"
+msgstr "Mostrar solo aristas"
+
+msgid "Hide solid faces and display only the stock edges"
+msgstr "Oculta las caras sólidas y muestra solo las aristas del material"

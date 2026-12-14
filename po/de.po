@@ -4830,3 +4830,18 @@ msgstr "Umschalt+Mausrad: Horizontal scrollen"
 
 msgid "Ctrl+Mouse wheel: Scroll vertically"
 msgstr "Strg+Mausrad: Vertikal scrollen"
+
+msgid "Chain Standard:"
+msgstr "Kettenstandard:"
+
+msgid "Belt Profile:"
+msgstr "Riemenprofil:"
+
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+msgid "Show Edges Only"
+msgstr "Nur Kanten anzeigen"
+
+msgid "Hide solid faces and display only the stock edges"
+msgstr "Massive Flächen ausblenden und nur die Kanten des Rohmaterials anzeigen"

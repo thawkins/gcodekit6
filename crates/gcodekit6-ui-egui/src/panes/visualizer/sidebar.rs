@@ -10,8 +10,9 @@
 //! is also run by `Cmd+0`. The Inspector has the Bounds X/Y and the S-value
 //! statistics (Min S, Max S, Avg S with one decimal, N/A when no move sets a power).
 //!
-//! The Simulation section ("Show Stock Removal", and the stock, tool and zero references
-//! while it is checked) is shown only while the `enable_stock_removal_3d` setting is on.
+//! The Simulation section ("Show Stock Removal", and "Show Edges Only" with the stock,
+//! tool and zero references while it is checked) is shown only while the
+//! `enable_stock_removal_3d` setting is on.
 //! The stock fields start from the Designer's stock and are
 //! edited in place.
 //!
@@ -65,6 +66,8 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("to"),
         n_!("Simulation"),
         n_!("Show Stock Removal"),
+        n_!("Show Edges Only"),
+        n_!("Hide solid faces and display only the stock edges"),
         n_!("The simulation has a resolution of "),
         n_!("mm. Cuts smaller than "),
         n_!("mm will not be visually displayed, but the G-code will execute correctly."),
@@ -157,6 +160,8 @@ fn display(ui: &mut egui::Ui, display: &mut Display, units: MeasurementSystem, t
 pub struct Simulation<'a> {
     /// Whether "Show Stock Removal" is checked.
     pub show: &'a mut bool,
+    /// Whether "Show Edges Only" is checked.
+    pub edges_only: &'a mut bool,
     /// The stock and tool.
     pub setup: &'a mut StockSetup,
     /// The running simulation's progress in percent.
@@ -246,6 +251,8 @@ fn simulation(ui: &mut egui::Ui, sim: Simulation<'_>, units: MeasurementSystem, 
             if !*sim.show {
                 return;
             }
+            crate::theme::checkbox(ui, sim.edges_only, tr.tr("Show Edges Only"))
+                .on_hover_text(tr.tr("Hide solid faces and display only the stock edges"));
             crate::theme::group_frame(ui).show(ui, |ui| {
                 crate::theme::section_heading(ui, &tr.tr("Stock"));
                 let setup = sim.setup;

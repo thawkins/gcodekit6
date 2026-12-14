@@ -66,6 +66,15 @@ All notable changes to this project are documented here. The format follows
   lines streamed for large images; vector G-code keeps thousandths.
 
 ### Added
+- Designer: mechanical standards for the parametric shapes (from gcodekit5-design). A
+  gear's Module and Pressure Angle are drop-downs of the standard values (a non-standard
+  value of an existing gear is listed too); a sprocket has a Chain Standard drop-down (ISO
+  04B to 16B, ANSI 25 to 60) that sets its pitch and roller, and a timing pulley a Belt
+  Profile drop-down (GT2, GT3/HTD 3M, HTD 5M/T5, HTD 8M, T2.5, T10, MXL, XL, L) that sets
+  its pitch, each one undo step. Values no standard has show as "Custom".
+- Visualizer: the stock removal simulation outlines the stock's edges and the rims and
+  floors of its cuts in blue, and "Show Edges Only" hides the stock's faces to show just
+  those lines (from gcodekit5-design).
 - Designer: image masks. With one raster image and one closed boundary selected (circle,
   ellipse, rectangle, triangle, polygon or a straight-edged path, holes allowed), the
   operations bar's Image Mask groups them as a mask, one undo step: the canvas shows the

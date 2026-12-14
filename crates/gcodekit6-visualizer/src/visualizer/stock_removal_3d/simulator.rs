@@ -355,4 +355,72 @@ impl StockSimulator3D {
         }
         Some(mesh)
     }
+
+    /// The stock's edges in work coordinates, as line endpoint pairs: wherever two
+    /// neighbouring cells (or a cell and the outside) differ in height, the upper edge
+    /// (the rim of a cut or the stock's top outline) and, above the stock bottom, the
+    /// lower edge (a cut's floor). Runs of equal neighbours along a boundary are merged
+    /// into one line. Ported from gcodekit5-design `get_edge_lines`.
+    ///
+    /// # Returns
+    /// Two points per line.
+    pub fn edge_lines(&self) -> Vec<[f32; 3]> {
+        let map = &self.map;
+        let (cols, rows) = (map.cols, map.rows);
+        let (ox, oy) = self.origin_xy;
+        let oz = self.stock_top_z - map.thickness;
+        let ex = |c: usize| ox + map.edge(c, map.size_x);
+        let ey = |r: usize| oy + map.edge(r, map.size_y);
+        let mut lines = Vec::new();
+        let mut push = |a: (f32, f32), b: (f32, f32), heights: (f32, f32)| {
+            let (low, high) = (heights.0.min(heights.1), heights.0.max(heights.1));
+            lines.push([a.0, a.1, oz + high]);
+            lines.push([b.0, b.1, oz + high]);
+            if low > 0.0 {
+                lines.push([a.0, a.1, oz + low]);
+                lines.push([b.0, b.1, oz + low]);
+            }
+        };
+        // Lines along Y, on the boundary between columns b - 1 and b.
+        for b in 0..=cols {
+            let pair = |r: usize| {
+                (
+                    map.solid_height(b as isize - 1, r as isize),
+                    map.solid_height(b as isize, r as isize),
+                )
+            };
+            let mut row = 0;
+            while row < rows {
+                let heights = pair(row);
+                let end = (row + 1..rows)
+                    .find(|&r| pair(r) != heights)
+                    .unwrap_or(rows);
+                if heights.0 != heights.1 {
+                    push((ex(b), ey(row)), (ex(b), ey(end)), heights);
+                }
+                row = end;
+            }
+        }
+        // Lines along X, on the boundary between rows b - 1 and b.
+        for b in 0..=rows {
+            let pair = |c: usize| {
+                (
+                    map.solid_height(c as isize, b as isize - 1),
+                    map.solid_height(c as isize, b as isize),
+                )
+            };
+            let mut col = 0;
+            while col < cols {
+                let heights = pair(col);
+                let end = (col + 1..cols)
+                    .find(|&c| pair(c) != heights)
+                    .unwrap_or(cols);
+                if heights.0 != heights.1 {
+                    push((ex(col), ey(b)), (ex(end), ey(b)), heights);
+                }
+                col = end;
+            }
+        }
+        lines
+    }
 }
