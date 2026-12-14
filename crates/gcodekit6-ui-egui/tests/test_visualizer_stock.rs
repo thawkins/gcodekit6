@@ -915,3 +915,28 @@ fn test_machine_bounds_in_front_of_the_stock_stay_visible() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn test_show_edges_only_toggles_and_the_run_outlines_the_stock() -> TestResult {
+    let mut harness = pane_harness(VisualizerPane::new());
+    shown(&mut harness, small_stock());
+    load(&mut harness, PLUNGE);
+    settle(&mut harness)?;
+    let mesh = harness.state().stock().mesh().ok_or("no stock mesh")?;
+    let edges = mesh.edges.snapshot().ok_or("edges already uploaded")?;
+    assert!(
+        edges.len() > 8,
+        "the outline and the plunge's rim and floor"
+    );
+    assert!(edges.len() % 2 == 0, "line pairs");
+    assert!(!harness.state().stock_edges_only());
+    harness.get_by_label("Show Edges Only").click();
+    harness.run();
+    assert!(harness.state().stock_edges_only(), "checked by a click");
+    // The check lives under Show Stock Removal: hidden with it.
+    let ctx = harness.ctx.clone();
+    harness.state_mut().set_stock_shown(false, &ctx);
+    harness.run();
+    assert!(harness.query_by_label("Show Edges Only").is_none());
+    Ok(())
+}

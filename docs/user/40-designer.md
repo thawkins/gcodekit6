@@ -25,8 +25,9 @@ Select a shape tool from the toolbox and click/drag on the canvas to create it.
 
 | Generator | Description |
 |-----------|-------------|
-| **Gear** | Involute spur gear with configurable module and tooth count |
-| **Sprocket** | Chain sprocket with configurable pitch and tooth count |
+| **Gear** | Involute spur gear: a standard **Module:** and **Pressure Angle:** (picked from lists), and a tooth count |
+| **Sprocket** | Chain sprocket: a **Chain Standard:** (ISO or ANSI; sets the pitch and roller) or a custom pitch and roller, and a tooth count |
+| **Timing Pulley** | Belt pulley: a **Belt Profile:** (GT2, HTD, T, MXL, XL, L; sets the pitch) or a custom pitch, a tooth count, belt width and hole |
 
 ### Fast Shape Gallery
 
@@ -43,11 +44,19 @@ A gallery of pre-built parametric shape templates for quick insertion.
 - **Move** — Drag a selected shape to reposition (Shift locks the axis)
 - **Resize** — Drag corner handles to scale
 - **Rotate** — Right-click > **Rotate** by a fixed angle, or enter an exact **Rotation:** in Properties
-- **Mirror** — Right-click > **Mirror on X** / **Mirror on Y**
+- **Mirror** — **Mirror Horizontal** / **Mirror Vertical** on the operations bar
 - **Exact size** — Enter width and height in Properties. With **Lock Aspect:** on, editing the width sets height = width / ratio (and the reverse)
 
+### Operations Bar
+A row of icons at the top left of the canvas, under the view toolbar, runs the operations on the selection; each
+button is enabled only when the selection suits it (hover a button for its name):
+- **Union**, **Diff**, **Inter** (boolean operations): two or more shapes
+- **Mirror Horizontal**, **Mirror Vertical**: one shape or more
+- The six Align buttons: two shapes or more
+- **Image Mask**: one raster image and one closed shape
+
 ### Alignment
-Align two or more selected shapes from the right-click **Align** menu:
+Align two or more selected shapes with the operations bar's Align buttons:
 - Align Left, Align Right, Align Top, Align Bottom
 - Align Center X, Align Center Y
 
@@ -132,7 +141,10 @@ A pocket also has **Step In:** and a **Strategy:** of Raster, Offset or Adaptive
 
 ### Toolpath Parameters
 
-The toolbox's Tool Settings and Stock Settings hold the global values:
+The toolbox's four settings icons, two by two, pick the machine mode (**Laser 2D**, **CNC 3D**)
+and open or close the **Tool Settings** and **Stock Settings** sections under them (hover an
+icon for its name; the current mode and the open sections are drawn selected). The sections
+hold the global values:
 - CNC 3D: Feed Rate, Spindle Speed, Tool Dia, Step Down, Continuous Z
 - Laser 2D: Laser Speed, Laser Power, Laser Width, Passes
 - Stock: Stock Width, Stock Height, Stock Thickness, Safe Z Height

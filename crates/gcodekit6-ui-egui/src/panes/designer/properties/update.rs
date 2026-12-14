@@ -77,7 +77,7 @@ impl LaserSummary {
     }
 }
 
-/// The laser parameters embedded in `shape` (a raster image has none).
+/// The laser parameters embedded in `shape` (a raster image and a shade have none).
 pub fn shape_laser_params(shape: &Shape) -> Option<LaserParams> {
     match shape {
         Shape::Rectangle(s) => Some(s.laser_params),
@@ -90,7 +90,7 @@ pub fn shape_laser_params(shape: &Shape) -> Option<LaserParams> {
         Shape::Text(s) => Some(s.laser_params),
         Shape::Gear(s) => Some(s.laser_params),
         Shape::Sprocket(s) => Some(s.laser_params),
-        Shape::RasterImage(_) => None,
+        Shape::RasterImage(_) | Shape::Shade(_) => None,
     }
 }
 
@@ -111,6 +111,20 @@ pub fn timing_pulley(shape: &Shape) -> Option<(f64, usize, f64, f64)> {
     }
 }
 
+/// The masked image when `selected` is exactly a mask group: the image and its boundary.
+fn mask_group_image<'a>(
+    state: &'a DesignerState,
+    selected: &[&'a DrawingObject],
+) -> Option<&'a DrawingObject> {
+    let [a, b] = selected[..] else {
+        return None;
+    };
+    [(a, b), (b, a)].into_iter().find_map(|(image, other)| {
+        let boundary = state.mask_boundary(image.id).ok().flatten()?;
+        (boundary.id == other.id).then_some(image)
+    })
+}
+
 /// The selection as the panel shows it.
 #[derive(Clone, Debug)]
 pub struct Summary {
@@ -126,8 +140,12 @@ pub struct Summary {
     pub rotation: f64,
     /// Whether the machine is a 2D laser.
     pub laser_mode: bool,
-    /// Whether the one selected shape is a raster image.
+    /// Whether the one selected shape is engraved by scan lines: a raster image or a shade
+    /// (or the selection is a mask group).
     pub raster: bool,
+    /// The masked image, without pixels, when the selection is exactly a mask group (the
+    /// image and its boundary): the image's engraving settings are shown for it.
+    pub mask_image: Option<Shape>,
     /// Whether some selected shape is not text (the geometry operations apply).
     pub any_not_text: bool,
     /// The laser override values of the selection, if it has any.
@@ -158,7 +176,9 @@ impl Summary {
             Some(shape) => shape_size_and_rotation(shape),
             None => ((x1 - x0, y1 - y0), 0.0),
         };
-        let raster = matches!(single, Some(Shape::RasterImage(_)));
+        let mask_image = mask_group_image(state, &selected).map(|o| light_shape(&o.shape));
+        let raster =
+            mask_image.is_some() || matches!(single, Some(Shape::RasterImage(_) | Shape::Shade(_)));
         let params: Vec<LaserParams> = selected
             .iter()
             .filter_map(|o| shape_laser_params(&o.shape))
@@ -170,6 +190,7 @@ impl Summary {
             rotation,
             laser_mode: state.machine_mode() == MachineMode::Laser2D,
             raster,
+            mask_image,
             any_not_text: selected.iter().any(|o| !matches!(o.shape, Shape::Text(_))),
             laser: LaserSummary::from_params(&params, &state.tool_settings),
             first,
@@ -180,6 +201,15 @@ impl Summary {
     /// copied once per frame, not twice).
     pub fn single(&self) -> Option<&Shape> {
         (self.ids.len() == 1).then_some(&self.first.shape)
+    }
+
+    /// The raster image whose engraving settings are shown: the one selected shape, or a
+    /// selected mask group's image.
+    pub fn image(&self) -> Option<&Shape> {
+        match self.single() {
+            Some(shape @ Shape::RasterImage(_)) => Some(shape),
+            _ => self.mask_image.as_ref(),
+        }
     }
 
     /// Whether the one selected shape is rotated: its size fields are then read-only and
@@ -227,6 +257,7 @@ fn light_clone(obj: &DrawingObject) -> DrawingObject {
         pocket_strategy: obj.pocket_strategy,
         raster_fill_ratio: obj.raster_fill_ratio,
         offset: obj.offset,
+        keep_original: obj.keep_original,
         fillet: obj.fillet,
         chamfer: obj.chamfer,
         lock_aspect_ratio: obj.lock_aspect_ratio,
@@ -247,6 +278,7 @@ fn shape_size_and_rotation(shape: &Shape) -> ((f64, f64), f64) {
         Shape::Circle(c) => ((c.radius * 2.0, c.radius * 2.0), 0.0),
         Shape::Polygon(p) => ((p.radius * 2.0, p.radius * 2.0), p.rotation),
         Shape::Path(p) => (bounds, p.rotation),
+        Shape::Shade(s) => (bounds, s.boundary.rotation),
         Shape::RasterImage(r) => ((r.width_mm, r.height_mm), r.rotation),
         Shape::Line(_) | Shape::Text(_) | Shape::Gear(_) | Shape::Sprocket(_) => (bounds, 0.0),
     }

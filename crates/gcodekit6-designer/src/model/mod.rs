@@ -22,8 +22,10 @@ mod ellipse;
 mod gear;
 mod line;
 mod path;
+mod path_edit;
 mod polygon;
 mod rectangle;
+mod shade;
 mod sprocket;
 mod text;
 mod triangle;
@@ -34,8 +36,10 @@ pub use gear::DesignGear;
 pub use line::DesignLine;
 pub use path::DesignPath;
 pub use path::ParametricPathSource;
+pub use path_edit::PathJoinError;
 pub use polygon::DesignPolygon;
 pub use rectangle::DesignRectangle;
+pub use shade::DesignShade;
 pub use sprocket::DesignSprocket;
 pub use text::{DesignText, TextLayout};
 pub use triangle::DesignTriangle;
@@ -85,6 +89,10 @@ pub struct RasterImage {
     pub original_path: Option<std::path::PathBuf>,
     #[serde(skip)]
     pub image_data: Vec<u8>,
+    /// Whether the image's group is a mask: the image engraves only inside the group's one
+    /// boundary shape, which is not cut ([`crate::DesignerState::create_mask_group`]).
+    #[serde(default)]
+    pub mask_group: bool,
     pub feed_rate: f64,   // mm/s
     pub travel_rate: f64, // mm/s
     pub min_power: f64,   // %
@@ -106,6 +114,7 @@ impl Default for RasterImage {
             height_mm: 100.0,
             rotation: 0.0,
             image_data: Vec::new(),
+            mask_group: false,
             original_path: None,
             feed_rate: 2000.0,
             travel_rate: 3000.0,
@@ -356,6 +365,7 @@ pub enum ShapeType {
     Gear,
     Sprocket,
     RasterImage,
+    Shade,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -371,6 +381,7 @@ pub enum Shape {
     Gear(DesignGear),
     Sprocket(DesignSprocket),
     RasterImage(RasterImage),
+    Shade(DesignShade),
 }
 
 impl DesignerShape for Shape {
@@ -387,6 +398,7 @@ impl DesignerShape for Shape {
             Shape::Gear(s) => s.render(),
             Shape::Sprocket(s) => s.render(),
             Shape::RasterImage(s) => s.render(),
+            Shape::Shade(s) => s.render(),
         }
     }
 
@@ -403,6 +415,7 @@ impl DesignerShape for Shape {
             Shape::Gear(s) => s.as_csg(),
             Shape::Sprocket(s) => s.as_csg(),
             Shape::RasterImage(s) => s.as_csg(),
+            Shape::Shade(s) => s.as_csg(),
         }
     }
 
@@ -419,6 +432,7 @@ impl DesignerShape for Shape {
             Shape::Gear(s) => s.bounds(),
             Shape::Sprocket(s) => s.bounds(),
             Shape::RasterImage(s) => s.bounds(),
+            Shape::Shade(s) => s.bounds(),
         }
     }
 
@@ -435,6 +449,7 @@ impl DesignerShape for Shape {
             Shape::Gear(s) => s.transform(t),
             Shape::Sprocket(s) => s.transform(t),
             Shape::RasterImage(s) => s.transform(t),
+            Shape::Shade(s) => s.transform(t),
         }
     }
 
@@ -451,6 +466,7 @@ impl DesignerShape for Shape {
             Shape::Gear(s) => s.properties(),
             Shape::Sprocket(s) => s.properties(),
             Shape::RasterImage(s) => s.properties(),
+            Shape::Shade(s) => s.properties(),
         }
     }
 
@@ -467,6 +483,7 @@ impl DesignerShape for Shape {
             Shape::Gear(s) => s.contains_point(p, tolerance),
             Shape::Sprocket(s) => s.contains_point(p, tolerance),
             Shape::RasterImage(s) => s.contains_point(p, tolerance),
+            Shape::Shade(s) => s.contains_point(p, tolerance),
         }
     }
 
@@ -483,6 +500,7 @@ impl DesignerShape for Shape {
             Shape::Gear(s) => s.resize(handle, dx, dy),
             Shape::Sprocket(s) => s.resize(handle, dx, dy),
             Shape::RasterImage(s) => s.resize(handle, dx, dy),
+            Shape::Shade(s) => s.resize(handle, dx, dy),
         }
     }
 }
@@ -503,7 +521,8 @@ impl Shape {
             | Shape::Polygon(_)
             | Shape::Gear(_)
             | Shape::Sprocket(_)
-            | Shape::RasterImage(_) => false,
+            | Shape::RasterImage(_)
+            | Shape::Shade(_) => false,
         }
     }
 
@@ -520,6 +539,7 @@ impl Shape {
             Shape::Gear(_) => ShapeType::Gear,
             Shape::Sprocket(_) => ShapeType::Sprocket,
             Shape::RasterImage(_) => ShapeType::RasterImage,
+            Shape::Shade(_) => ShapeType::Shade,
         }
     }
 
@@ -537,6 +557,7 @@ impl Shape {
             Shape::Gear(s) => s.rotation,
             Shape::Sprocket(s) => s.rotation,
             Shape::RasterImage(s) => s.rotation,
+            Shape::Shade(s) => s.boundary.rotation,
         }
     }
 
@@ -553,6 +574,7 @@ impl Shape {
             Shape::Gear(s) => s,
             Shape::Sprocket(s) => s,
             Shape::RasterImage(s) => s,
+            Shape::Shade(s) => s,
         }
     }
 
@@ -571,6 +593,7 @@ impl Shape {
                 Shape::Gear(s) => s.rotation,
                 Shape::Sprocket(s) => s.rotation,
                 Shape::RasterImage(s) => s.rotation,
+                Shape::Shade(s) => s.boundary.rotation,
             },
             closed: false,
             original_path: None,

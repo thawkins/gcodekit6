@@ -183,14 +183,30 @@ pub fn icon_only_button(ui: &mut Ui, icon: Icon, tooltip: &str) -> Response {
 
 /// The app SVGs drawn in their own colours: they have coloured fills (or black strokes on a
 /// white fill) that a tint would spoil.
-const UNTINTED_APP_ICONS: [&str; 7] = [
+const UNTINTED_APP_ICONS: [&str; 23] = [
+    "align_b.svg",
+    "align_l.svg",
+    "align_r.svg",
+    "align_t.svg",
     "boxes.svg",
+    "centerH.svg",
+    "centerV.svg",
+    "cnc_machine.svg",
+    "difference.svg",
     "gear.svg",
+    "interference.svg",
+    "laser_machine.svg",
+    "mask.svg",
+    "mirrorH.svg",
+    "mirrorV.svg",
     "move_to_bottom.svg",
     "move_to_top.svg",
     "puzzle-piece.svg",
     "scroll_bars.svg",
+    "stock_mat.svg",
+    "tool_set.svg",
     "top_view.svg",
+    "union.svg",
 ];
 
 /// The grey line colours of the app SVGs, drawn white so the tint gives the text colour.

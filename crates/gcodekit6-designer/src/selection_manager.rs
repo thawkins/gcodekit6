@@ -182,27 +182,19 @@ impl SelectionManager {
             }
         }
 
-        let mut processed_groups = HashSet::new();
-
-        // Find the shape at the point (topmost first)
+        // The smallest shape under the point wins, so a shape nested inside a bigger one
+        // can be picked; equal areas keep the topmost (strict `<`, scanning top-down).
+        let mut best_area = f64::INFINITY;
         for id in store.draw_order_iter().rev() {
             if let Some(obj) = store.get(id) {
                 if !obj.contains_point(point, tolerance) {
                     continue;
                 }
-
-                if let Some(gid) = obj.group_id {
-                    if processed_groups.contains(&gid) {
-                        continue;
-                    }
-                    processed_groups.insert(gid);
+                let area = obj.bounds_area();
+                if area < best_area {
+                    best_area = area;
                     found_id = Some(obj.id);
-                    found_group_id = Some(gid);
-                    break;
-                } else {
-                    found_id = Some(obj.id);
-                    found_group_id = None;
-                    break;
+                    found_group_id = obj.group_id;
                 }
             }
         }

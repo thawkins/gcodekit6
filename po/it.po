@@ -1502,11 +1502,11 @@ msgstr "Differenza"
 msgid "Inter"
 msgstr "Intersezione"
 
-msgid "Mirror on X"
-msgstr "Specchia su X"
+msgid "Mirror Horizontal"
+msgstr "Specchia orizzontalmente"
 
-msgid "Mirror on Y"
-msgstr "Specchia su Y"
+msgid "Mirror Vertical"
+msgstr "Specchia verticalmente"
 
 msgid "Array..."
 msgstr "Serie..."
@@ -1720,6 +1720,9 @@ msgstr "Operazioni geometriche"
 
 msgid "Offset:"
 msgstr "Offset:"
+
+msgid "Keep original"
+msgstr "Mantieni l'originale"
 
 msgid "Chamfer:"
 msgstr "Smusso:"
@@ -4660,6 +4663,27 @@ msgstr "Converti in tracciato"
 msgid "Convert to Rectangle"
 msgstr "Converti in rettangolo"
 
+msgid "Divide"
+msgstr "Dividi"
+
+msgid "Join"
+msgstr "Unisci"
+
+msgid "Right-click on a vertex of the path to divide it there"
+msgstr "Fai clic destro su un vertice del percorso per dividerlo lì"
+
+msgid "Select two paths to join"
+msgstr "Seleziona due percorsi da unire"
+
+msgid "Paths with different settings or groups cannot be joined"
+msgstr "Non è possibile unire percorsi con impostazioni o gruppi diversi"
+
+msgid "The paths have no open endpoints within 0.1 mm of each other"
+msgstr "I percorsi non hanno estremità aperte entro 0,1 mm l'una dall'altra"
+
+msgid "An endpoint meets more than one endpoint of the other path"
+msgstr "Un'estremità coincide con più di un'estremità dell'altro percorso"
+
 msgid "Reset All"
 msgstr "Ripristina tutto"
 
@@ -4785,3 +4809,45 @@ msgstr "Apri Gestione Dispositivi"
 
 msgid "Not now"
 msgstr "Non ora"
+
+msgid "Shade"
+msgstr "Ombreggiatura"
+
+msgid "Shade Engraving"
+msgstr "Incisione ombreggiatura"
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr "Solo un percorso con tutti i contorni chiusi può essere ombreggiato"
+
+msgid "Image Mask"
+msgstr "Maschera immagine"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Fai clic sul pulsante centrale e trascina - Inquadratura"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+rotellina: zoom rapido +/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Maiusc+rotellina: scorrimento orizzontale"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Ctrl+rotellina: scorrimento verticale"
+
+msgid "Chain Standard:"
+msgstr "Standard catena:"
+
+msgid "Belt Profile:"
+msgstr "Profilo cinghia:"
+
+msgid "Custom"
+msgstr "Personalizzato"
+
+msgid "Show Edges Only"
+msgstr "Mostra solo spigoli"
+
+msgid "Hide solid faces and display only the stock edges"
+msgstr "Nasconde le facce piene e mostra solo gli spigoli del grezzo"
+
+msgid "Invalid image mask; image not engraved"
+msgstr "Maschera immagine non valida; immagine non incisa"

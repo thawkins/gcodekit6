@@ -1499,11 +1499,11 @@ msgstr "Diferença"
 msgid "Inter"
 msgstr "Interseção"
 
-msgid "Mirror on X"
-msgstr "Espelhar em X"
+msgid "Mirror Horizontal"
+msgstr "Espelhar horizontalmente"
 
-msgid "Mirror on Y"
-msgstr "Espelhar em Y"
+msgid "Mirror Vertical"
+msgstr "Espelhar verticalmente"
 
 msgid "Array..."
 msgstr "Matriz..."
@@ -1717,6 +1717,9 @@ msgstr "Operações geométricas"
 
 msgid "Offset:"
 msgstr "Desvio:"
+
+msgid "Keep original"
+msgstr "Manter original"
 
 msgid "Chamfer:"
 msgstr "Chanfro:"
@@ -4652,6 +4655,27 @@ msgstr "Converter em caminho"
 msgid "Convert to Rectangle"
 msgstr "Converter em retângulo"
 
+msgid "Divide"
+msgstr "Dividir"
+
+msgid "Join"
+msgstr "Unir"
+
+msgid "Right-click on a vertex of the path to divide it there"
+msgstr "Clique com o botão direito num vértice do caminho para o dividir aí"
+
+msgid "Select two paths to join"
+msgstr "Selecione dois caminhos para unir"
+
+msgid "Paths with different settings or groups cannot be joined"
+msgstr "Não é possível unir caminhos com definições ou grupos diferentes"
+
+msgid "The paths have no open endpoints within 0.1 mm of each other"
+msgstr "Os caminhos não têm extremidades abertas a menos de 0,1 mm entre si"
+
+msgid "An endpoint meets more than one endpoint of the other path"
+msgstr "Uma extremidade coincide com mais de uma extremidade do outro caminho"
+
 msgid "Reset All"
 msgstr "Repor tudo"
 
@@ -4777,3 +4801,45 @@ msgstr "Abrir Gestor de Dispositivos"
 
 msgid "Not now"
 msgstr "Agora não"
+
+msgid "Shade"
+msgstr "Sombreamento"
+
+msgid "Shade Engraving"
+msgstr "Gravação de sombreamento"
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr "Só um caminho com todos os contornos fechados pode ser sombreado"
+
+msgid "Image Mask"
+msgstr "Máscara de imagem"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Clique no botão do meio e arraste - Enquadramento"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+roda do rato: zoom rápido +/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Shift+roda do rato: deslocamento horizontal"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Ctrl+roda do rato: deslocamento vertical"
+
+msgid "Chain Standard:"
+msgstr "Padrão da corrente:"
+
+msgid "Belt Profile:"
+msgstr "Perfil da correia:"
+
+msgid "Custom"
+msgstr "Personalizado"
+
+msgid "Show Edges Only"
+msgstr "Mostrar apenas arestas"
+
+msgid "Hide solid faces and display only the stock edges"
+msgstr "Oculta as faces sólidas e mostra apenas as arestas do material"
+
+msgid "Invalid image mask; image not engraved"
+msgstr "Máscara de imagem inválida; imagem não gravada"

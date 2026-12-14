@@ -234,6 +234,8 @@ fn dispatch(
         Shape::Polygon(p) => generator.generate_polygon_contour(p, step_down),
         // Raster images are engraved line by line, not as a vector toolpath.
         Shape::RasterImage(_) => Vec::new(),
+        // Shades are filled by scan lines (Laser 2D), not as a vector toolpath.
+        Shape::Shade(_) => Vec::new(),
         // Gears and sprockets go through their rendered outline.
         Shape::Gear(_) | Shape::Sprocket(_) => {
             let path = DesignPath::from_lyon_path(&shape.render());
@@ -290,7 +292,7 @@ fn shape_embedded_laser_use_global(shape: &DrawingObject) -> bool {
         Shape::Polygon(s) => s.laser_params.use_global,
         Shape::Gear(s) => s.laser_params.use_global,
         Shape::Sprocket(s) => s.laser_params.use_global,
-        Shape::RasterImage(_) => shape.laser_params.use_global,
+        Shape::RasterImage(_) | Shape::Shade(_) => shape.laser_params.use_global,
     }
 }
 
@@ -306,6 +308,6 @@ fn apply_laser_params_to_shape(shape: &mut Shape, params: LaserParams) {
         Shape::Polygon(s) => s.laser_params = params,
         Shape::Gear(s) => s.laser_params = params,
         Shape::Sprocket(s) => s.laser_params = params,
-        Shape::RasterImage(_) => {}
+        Shape::RasterImage(_) | Shape::Shade(_) => {}
     }
 }

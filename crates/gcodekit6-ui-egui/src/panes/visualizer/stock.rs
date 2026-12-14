@@ -27,7 +27,7 @@ use std::sync::{Arc, OnceLock};
 
 use gcodekit6_app::i18n::Translator;
 use gcodekit6_visualizer::Visualizer;
-use gcodekit6_visualizer::visualizer::stock_removal_3d::MESH_FLOATS_PER_VERTEX;
+use gcodekit6_visualizer::visualizer::stock_removal_3d::{MAX_EDGE_POINTS, MESH_FLOATS_PER_VERTEX};
 use gcodekit6_visualizer::visualizer::{
     StockSimulator3D, StockXyReference, StockZeroReference, ToolpathSegment,
     detect_stock_zero_reference, toolpath_from_commands,
@@ -173,6 +173,12 @@ impl Notice {
 /// The stock mesh's floats waiting for the GPU (see [`super::pipeline::Upload`]).
 pub type MeshUpload = super::pipeline::Upload<f32>;
 
+/// The stock's edge lines waiting for the GPU.
+pub type EdgeUpload = super::pipeline::Upload<super::pipeline::SceneVertex>;
+
+/// Colour of the stock's edge lines: a bright blue (gcodekit5-design's).
+pub const STOCK_EDGE_COLOR: [u8; 4] = [38, 140, 242, 255];
+
 /// A finished stock mesh, tagged with its run so it is uploaded once.
 #[derive(Debug, Clone)]
 pub struct StockMesh {
@@ -185,14 +191,16 @@ pub struct StockMesh {
     /// The mesh ([`gcodekit6_visualizer::visualizer::stock_removal_3d::MESH_FLOATS_PER_VERTEX`]
     /// floats per vertex: position, normal, colour), until uploaded.
     pub upload: Arc<MeshUpload>,
+    /// The stock's edges (line pairs in [`STOCK_EDGE_COLOR`]), until uploaded.
+    pub edges: Arc<EdgeUpload>,
 }
 
 /// What the worker sends.
 enum Message {
     /// Whole-percent progress, sent when it changes.
     Progress(u8),
-    /// The remaining stock's surface mesh in work coordinates.
-    Done(Vec<f32>),
+    /// The remaining stock's surface mesh and its edge lines in work coordinates.
+    Done(Vec<f32>, Vec<super::pipeline::SceneVertex>),
     /// The program has no moves.
     NoMoves,
     /// The simulator refused the stock (checked on the UI thread, so unexpected).
@@ -326,8 +334,18 @@ fn simulate(
         }
         !cancelled()
     });
-    if completed && let Some(mesh) = simulator.get_mesh_cancellable(&cancelled) {
-        send(Message::Done(mesh));
+    if completed
+        && let Some(mesh) = simulator.get_mesh_cancellable(&cancelled)
+        && let Some(lines) = simulator.edge_lines_cancellable(MAX_EDGE_POINTS, &cancelled)
+    {
+        let edges = lines
+            .into_iter()
+            .map(|pos| super::pipeline::SceneVertex {
+                pos,
+                color: STOCK_EDGE_COLOR,
+            })
+            .collect();
+        send(Message::Done(mesh, edges));
     }
 }
 
@@ -466,13 +484,14 @@ impl StockSimulation {
         loop {
             match run.results.try_recv() {
                 Ok(Message::Progress(pct)) => self.progress = pct,
-                Ok(Message::Done(mesh)) => {
+                Ok(Message::Done(mesh, edges)) => {
                     let vertices = mesh.len() / MESH_FLOATS_PER_VERTEX;
                     self.mesh = Some(StockMesh {
                         generation: self.generation,
                         vertices,
                         setup,
                         upload: Arc::new(MeshUpload::new(mesh)),
+                        edges: Arc::new(EdgeUpload::new(edges)),
                     });
                     self.run = None;
                     return;

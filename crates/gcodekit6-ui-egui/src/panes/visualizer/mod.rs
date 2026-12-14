@@ -9,7 +9,9 @@
 //! machine has acknowledged are drawn in the accent colour. The tool marker follows the work
 //! position the machine reports.
 //!
-//! Mouse: left drag orbits, Shift + left drag pans, the wheel zooms. The 2D
+//! Mouse: left drag orbits, Shift + left drag or a middle drag pans, the wheel zooms toward
+//! the pointer (Alt: faster), Shift+wheel scrolls sideways and Ctrl+wheel up and down, as in
+//! the Designer ([`crate::panes::wheel`]). The 2D
 //! view mode ([`VisualizerPane::set_2d`]) locks the camera to the orthographic top view: left
 //! drag pans, the nav cube's view grid and zoom row are hidden, and only the Top view is
 //! taken from the View commands; a program loaded in 2D is fitted from the top. The nav cube
@@ -81,6 +83,7 @@ pub use stock::{StockSeed, StockSetup, StockSimulation};
 pub use toolpath::ToolpathMesh;
 
 use crate::commands::Command;
+use crate::panes::wheel;
 use crate::workspace::{Pane, PaneContext, PaneId};
 
 /// The settings' `panel_visibility` key of the sidebar, kept between runs.
@@ -176,6 +179,8 @@ pub struct VisualizerPane {
     stock_enabled: bool,
     /// Whether "Show Stock Removal" is checked.
     show_stock: bool,
+    /// Whether "Show Edges Only" is checked: the stock's faces are hidden, its edges drawn.
+    stock_edges_only: bool,
     /// The stock and tool simulated.
     stock_setup: StockSetup,
     /// The user's last Stock Z0 choice, used when a program records none.
@@ -226,6 +231,7 @@ impl VisualizerPane {
             menu_cursor: None,
             stock_enabled: false,
             show_stock: false,
+            stock_edges_only: false,
             stock_setup: StockSetup::default(),
             stock_zero_choice: StockZeroReference::default(),
             stock: StockSimulation::new(),
@@ -242,6 +248,11 @@ impl VisualizerPane {
     /// Whether "Show Stock Removal" is checked.
     pub fn stock_shown(&self) -> bool {
         self.show_stock
+    }
+
+    /// Whether "Show Edges Only" is checked.
+    pub fn stock_edges_only(&self) -> bool {
+        self.stock_edges_only
     }
 
     /// The stock and tool simulated.
@@ -675,12 +686,26 @@ impl VisualizerPane {
                 self.camera.orbit(delta.x, delta.y);
             }
         }
-        if response.hovered() {
-            let scroll = ui.input(|i| i.smooth_scroll_delta.y);
-            if scroll != 0.0 {
-                // Zoom in as the wheel turns toward the user, by a share per notch.
-                self.camera.zoom_scroll(-scroll);
-            }
+        if response.dragged_by(egui::PointerButton::Middle) {
+            let delta = response.drag_delta();
+            self.camera.pan(delta.x, delta.y);
+        }
+        let Some(pointer) = response.hover_pos() else {
+            return;
+        };
+        let input = wheel::read(ui);
+        // A pinch zooms by its factor, as that many wheel notches.
+        let pinch_notches = input.pinch.ln() / (1.0 / camera::WHEEL_ZOOM_FACTOR).ln();
+        let notches = input.zoom_notches + pinch_notches;
+        if notches != 0.0 && notches.is_finite() {
+            let rect = response.rect;
+            let ndc_x = (pointer.x - rect.left()) / rect.width().max(1.0) * 2.0 - 1.0;
+            let ndc_y = 1.0 - (pointer.y - rect.top()) / rect.height().max(1.0) * 2.0;
+            self.camera
+                .zoom_scroll_at(notches * camera::SCROLL_POINTS_PER_NOTCH, ndc_x, ndc_y);
+        }
+        if input.scroll != egui::Vec2::ZERO {
+            self.camera.pan(input.scroll.x, input.scroll.y);
         }
     }
 }
@@ -724,6 +749,7 @@ impl Pane for VisualizerPane {
         if !self.sidebar_hidden {
             let units = self.units;
             let mut show_stock = self.show_stock;
+            let mut edges_only = self.stock_edges_only;
             let mut setup = self.stock_setup;
             let notice = self.stock.notice().map(|n| n.text(ctx.tr));
             let progress = self.stock.progress();
@@ -743,6 +769,7 @@ impl Pane for VisualizerPane {
                         .show(ui, |ui| {
                             let simulation = enabled.then_some(sidebar::Simulation {
                                 show: &mut show_stock,
+                                edges_only: &mut edges_only,
                                 setup: &mut setup,
                                 progress,
                                 notice,
@@ -760,6 +787,7 @@ impl Pane for VisualizerPane {
                 .inner;
             self.edit_stock_setup(setup, ui.ctx());
             self.set_stock_shown(show_stock, ui.ctx());
+            self.stock_edges_only = edges_only;
             match clicked {
                 Some(sidebar::SidebarAction::Fit) => self.fit(),
                 Some(sidebar::SidebarAction::ResetView) => self.reset_view(),
@@ -810,6 +838,7 @@ impl Pane for VisualizerPane {
             preview: self.preview.position().filter(|_| self.display.marker),
             view: self.camera.view_matrix(),
             stock: self.stock.mesh().filter(|_| self.show_stock).cloned(),
+            stock_edges_only: self.stock_edges_only,
             rect,
             show_travel: self.display.rapids,
             show_cuts: self.display.cuts,

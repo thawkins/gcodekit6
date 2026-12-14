@@ -528,6 +528,9 @@ impl DesignerPane {
             self.text_tool.open(at);
         }
         self.text_tool.show(ui.ctx(), &mut self.state, tr);
+        if let Some(msgid) = self.input.take_menu_notice() {
+            self.notice = Some(tr.tr(msgid).into_owned());
+        }
         if self.input.take_array_click() {
             self.array.open();
         }
@@ -569,8 +572,12 @@ impl DesignerPane {
         empty
     }
 
-    /// The floating toolbar (applied at once) and the status line over the canvas `rect`.
+    /// The operations bar and the floating toolbar (both applied at once) and the status
+    /// line over the canvas `rect`.
     fn overlays(&mut self, ui: &mut egui::Ui, rect: egui::Rect, tr: &Translator) {
+        if let Some(op) = overlay::operations_bar(ui, rect, &self.state, tr) {
+            op(&mut self.state);
+        }
         if let Some(action) = overlay::toolbar(ui, rect, tr) {
             self.apply_view(action);
         }
@@ -637,11 +644,11 @@ impl DesignerPane {
     }
 }
 
-/// A hint at the top centre of the canvas `rect` ("Click to position shape"); it does
-/// not take the pointer.
+/// A hint at the top centre of the canvas `rect` ("Click to position shape"), under the
+/// toolbar and the operations bar; it does not take the pointer.
 fn hint(ui: &mut egui::Ui, rect: egui::Rect, text: &str) {
     let strip = egui::Rect::from_min_size(
-        rect.min + egui::vec2(0.0, overlay::TOOLBAR_HEIGHT + 4.0),
+        rect.min + egui::vec2(0.0, 2.0 * overlay::TOOLBAR_HEIGHT + 4.0),
         egui::vec2(rect.width(), 40.0),
     );
     ui.scope_builder(

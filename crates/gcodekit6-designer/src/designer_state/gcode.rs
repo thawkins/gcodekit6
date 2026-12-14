@@ -138,10 +138,25 @@ impl DesignerState {
         let mut shape_toolpaths: Vec<(DrawingObject, Vec<crate::Toolpath>, bool)> = Vec::new();
 
         // The selected shape's ID, if any
-        let selected_ids = self
+        let mut selected_ids = self
             .canvas
             .selection_manager
             .selected_ids(&self.canvas.shape_store);
+        // A selected member of a mask group engraves the group's image.
+        let masked_images: Vec<u64> = self
+            .canvas
+            .shapes()
+            .filter(|obj| super::mask::is_masked_image(obj) && !selected_ids.contains(&obj.id))
+            .filter(|obj| {
+                obj.group_id.is_some_and(|group| {
+                    self.canvas
+                        .shapes()
+                        .any(|member| member.selected && member.group_id == Some(group))
+                })
+            })
+            .map(|obj| obj.id)
+            .collect();
+        selected_ids.extend(masked_images);
 
         // Collect shape IDs in reverse draw order (front to back) for G-code generation
         let shape_ids: Vec<u64> = self.canvas.shape_store.draw_order_iter().collect();
@@ -155,13 +170,23 @@ impl DesignerState {
             if !selected_ids.is_empty() && !selected_ids.contains(&shape_obj.id) {
                 continue; // skip shapes outside the selection
             }
+            // A mask boundary only clips its image; it is not cut.
+            if self.is_clipping_mask(shape_obj) {
+                continue;
+            }
 
-            let built = cam.shape_toolpaths(&mut self.toolpath_generator, shape_obj);
-            shape_toolpaths.push((
-                built.object,
-                built.toolpaths,
-                built.pocket_fallback_to_profile,
-            ));
+            // An offset with "Keep original" cuts the offset shape and the original.
+            let objects: Vec<DrawingObject> = std::iter::once(shape_obj.clone())
+                .chain(shape_obj.original_copy())
+                .collect();
+            for object in &objects {
+                let built = cam.shape_toolpaths(&mut self.toolpath_generator, object);
+                shape_toolpaths.push((
+                    built.object,
+                    built.toolpaths,
+                    built.pocket_fallback_to_profile,
+                ));
+            }
         }
 
         shape_toolpaths
@@ -195,8 +220,16 @@ impl DesignerState {
             }
 
             if let crate::model::Shape::RasterImage(raster) = &shape.shape {
-                Self::emit_raster_gcode(gcode, shape, raster);
+                self.emit_raster_gcode(gcode, shape, raster);
                 continue; // Saltar el procesamiento normal para este shape
+            }
+            // A shade is a Laser 2D scan-line fill; CNC modes skip it.
+            if let crate::model::Shape::Shade(shade) = &shape.shape {
+                if gcode_gen.is_laser_2d {
+                    gcode.push_str(&format!("\n; Shape: {} (Shade)\n", shape.name));
+                    gcode.push_str(&crate::engraving::generate_shade_gcode(shade));
+                }
+                continue;
             }
 
             self.emit_shape_comments(gcode, gcode_gen, shape, *pocket_fallback_to_profile);
@@ -241,8 +274,10 @@ impl DesignerState {
     }
 
     /// Shape phase for a raster image: its comment header and the engraver's
-    /// G-code. Problems are logged and the image is skipped.
+    /// G-code, clipped to its mask boundary when it has one. Problems are logged and the image
+    /// is skipped; a mask problem also leaves an `; ERROR:` comment.
     fn emit_raster_gcode(
+        &self,
         gcode: &mut String,
         shape: &DrawingObject,
         raster: &crate::model::RasterImage,
@@ -257,6 +292,15 @@ impl DesignerState {
             );
             return;
         }
+        // A masked image engraves only inside its group's boundary.
+        let mask = match self.mask_boundary(shape.id) {
+            Ok(boundary) => boundary.map(DrawingObject::get_effective_shape),
+            Err(error) => {
+                tracing::error!(shape_id = shape.id, ?error, "Cannot resolve raster mask");
+                gcode.push_str("; ERROR: Invalid raster mask; image not engraved\n");
+                return;
+            }
+        };
 
         // Compute the bottom-left corner
         let start_x = raster.center.x - raster.width_mm / 2.0;
@@ -288,6 +332,10 @@ impl DesignerState {
             return;
         };
 
+        let engraver_result = engraver_result.and_then(|engraver| match &mask {
+            Some(boundary) => engraver.with_mask(boundary),
+            None => Ok(engraver),
+        });
         match engraver_result {
             Ok(engraver) => match engraver.generate_gcode() {
                 Ok(image_gcode) => {
@@ -304,6 +352,9 @@ impl DesignerState {
                     error = %e,
                     "Failed to create raster image engraver"
                 );
+                if mask.is_some() {
+                    gcode.push_str("; ERROR: Masked raster image not engraved\n");
+                }
             }
         }
     }
@@ -457,10 +508,26 @@ impl DesignerState {
             total_length,
         ));
 
+        // A shade has no toolpaths: its scan lines stay inside its boundary's extent.
+        let shade_outside = |obj: &DrawingObject| match (&obj.shape, &gcode_gen.machine_limits) {
+            (crate::model::Shape::Shade(shade), Some(limits)) if gcode_gen.is_laser_2d => {
+                crate::engraving::shade_engraver::shade_extent(shade).is_some_and(
+                    |(x1, y1, x2, y2)| {
+                        const EPS: f64 = 1e-6;
+                        x1 < limits.x_min - EPS
+                            || y1 < limits.y_min - EPS
+                            || x2 > limits.x_max + EPS
+                            || y2 > limits.y_max + EPS
+                    },
+                )
+            }
+            _ => false,
+        };
         let has_violation = shape_toolpaths
             .iter()
             .flat_map(|(_, tps, _)| tps.iter())
-            .any(|tp| gcode_gen.has_boundary_violation(tp));
+            .any(|tp| gcode_gen.has_boundary_violation(tp))
+            || shape_toolpaths.iter().any(|(obj, _, _)| shade_outside(obj));
         if has_violation {
             gcode.push_str(LIMIT_WARNING);
         }
@@ -557,6 +624,13 @@ impl DesignerState {
                 if let Some(path) = &raster.original_path {
                     gcode.push_str(&format!("; Original file: {}\n", path.display()));
                 }
+            }
+            crate::model::Shape::Shade(shade) => {
+                let (x1, y1, x2, y2) = shade.bounds();
+                gcode.push_str(&format!(
+                    "; Shade: ({:.3}, {:.3}) to ({:.3}, {:.3})\n",
+                    x1, y1, x2, y2
+                ));
             }
         }
     }

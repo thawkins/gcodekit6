@@ -129,6 +129,7 @@ fn type_msgid(shape: &Shape) -> &'static str {
         Shape::Gear(_) => n_!("Gear"),
         Shape::Sprocket(_) => n_!("Spro"),
         Shape::RasterImage(_) => n_!("Image"),
+        Shape::Shade(_) => n_!("Shade"),
     }
 }
 

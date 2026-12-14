@@ -16,13 +16,19 @@ pub mod cam;
 mod file_io;
 mod gcode;
 mod history;
+mod mask;
+mod path_edit;
 mod properties;
 mod selection;
+mod shade;
 mod shapes;
 mod transforms;
 mod viewport;
 
 pub use file_io::{LoadReport, ShapeLoadIssue};
+pub use mask::{CreateMaskGroupError, MaskGroupError};
+pub use path_edit::JoinPathError;
+pub use shade::CreateShadeError;
 
 use crate::commands::DesignerCommand;
 use crate::stock_removal::StockMaterial;

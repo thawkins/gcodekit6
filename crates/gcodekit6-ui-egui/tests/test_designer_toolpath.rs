@@ -282,3 +282,15 @@ fn test_preview_build_shows_progress_and_cancel() {
     assert_eq!(h.state().toolpath_builds_started(), 2);
     assert!(!cut_points(h.state()).is_empty());
 }
+
+#[test]
+fn test_a_mask_boundary_is_not_previewed() {
+    let (pane, _) = crate::test_designer_files::masked_image_pane();
+    let mut h = harness(pane);
+    h.state_mut().state_mut().show_toolpaths = true;
+    wait_for_preview(&mut h);
+    assert!(
+        cut_points(h.state()).is_empty(),
+        "the mask boundary only clips the image; it is not cut"
+    );
+}

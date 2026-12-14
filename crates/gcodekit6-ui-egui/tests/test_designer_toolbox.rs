@@ -1,7 +1,7 @@
 //! Designer toolbox: the tool buttons drive the canvas tool, the grid and snap switches, the
 //! machine mode, the tool and stock settings and their unit conversion.
 
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use gcodekit6_designer::designer_state::MachineMode;
 use gcodekit6_designer::model::ShapeType;
 use gcodekit6_settings::config::Config;
@@ -93,6 +93,43 @@ fn test_grid_and_snap_checkboxes_toggle_the_design() {
     h.run();
     assert!(!h.state().state().show_grid);
     assert!(!h.state().state().snap_enabled);
+}
+
+/// The icon button labelled `label` (an open section also has a heading of that name).
+fn icon<'h>(
+    h: &'h egui_kittest::Harness<'_, DesignerPane>,
+    label: &'h str,
+) -> egui_kittest::Node<'h> {
+    h.get_by_role_and_label(egui::accesskit::Role::Button, label)
+}
+
+/// Whether the icon button labelled `label` is drawn selected (toggled on).
+fn toggled_on(h: &egui_kittest::Harness<'_, DesignerPane>, label: &str) -> bool {
+    icon(h, label).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
+}
+
+#[test]
+fn test_settings_icons_show_mode_and_open_sections() {
+    let mut h = harness(DesignerPane::new());
+    assert!(toggled_on(&h, "Laser 2D") && !toggled_on(&h, "CNC 3D"));
+    icon(&h, "CNC 3D").click();
+    h.run();
+    assert!(!toggled_on(&h, "Laser 2D") && toggled_on(&h, "CNC 3D"));
+    // Tool Settings starts open, Stock Settings closed; each icon toggles its section.
+    assert!(toggled_on(&h, "Tool Settings") && !toggled_on(&h, "Stock Settings"));
+    assert!(h.query_by_label("Feed Rate:").is_some());
+    icon(&h, "Tool Settings").click();
+    h.run();
+    assert!(!toggled_on(&h, "Tool Settings"));
+    assert!(h.query_by_label("Feed Rate:").is_none(), "closed");
+    icon(&h, "Stock Settings").click();
+    h.run();
+    assert!(toggled_on(&h, "Stock Settings"));
+    assert!(h.query_by_label("Stock Width:").is_some());
+    assert!(
+        h.query_by_label("Machine Mode").is_none(),
+        "icons replace the heading"
+    );
 }
 
 #[test]

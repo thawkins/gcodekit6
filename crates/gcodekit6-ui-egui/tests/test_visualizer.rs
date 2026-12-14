@@ -309,7 +309,7 @@ fn test_wheel_over_the_view_zooms_in_2d_and_3d() -> TestResult {
         harness.hover_at(centre);
         harness.event(egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Line,
-            delta: egui::vec2(0.0, -1.0),
+            delta: egui::vec2(0.0, 1.0),
             modifiers: egui::Modifiers::NONE,
             phase: egui::TouchPhase::Move,
             source: egui::MouseWheelSource::Wheel,
@@ -321,7 +321,7 @@ fn test_wheel_over_the_view_zooms_in_2d_and_3d() -> TestResult {
         let factor = visualizer::camera::WHEEL_ZOOM_FACTOR;
         assert!(
             (after / before - factor).abs() < 1e-3,
-            "2D {view_2d}: one notch toward the user zooms in by a share: {before} -> {after}"
+            "2D {view_2d}: one notch up (away from the user) zooms in by a share: {before} -> {after}"
         );
     }
     Ok(())

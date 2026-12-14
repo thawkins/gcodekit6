@@ -77,15 +77,44 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
 
 - Drawing tools: Select, Rectangle, Circle, Line, Ellipse, Polyline, Text, Triangle, Polygon,
   Gear, Sprocket and Pan. Raster images can be imported in Laser 2D mode.
-- Machine modes: Laser 2D and CNC 3D.
+- Mechanical standards (`gcodekit6_designer::standards`): a gear's Module and Pressure Angle
+  pick from the standard values, a sprocket's Chain Standard (ISO/ANSI roller chains) sets
+  its pitch and roller and a timing pulley's Belt Profile its pitch; values no standard has
+  show as "Custom".
+- Machine modes: Laser 2D and CNC 3D, picked with the toolbox's icon buttons; two more icons
+  beside them open and close the Tool Settings and Stock Settings sections.
 - Import SVG, SVGZ, DXF, PDF, EPS, PS and AI as paths (craft-libs `craft-file-import`); export G-code and SVG.
   SVG elements that draw nothing (`<script>`, mesh gradients, hatches, text, images, editor
   metadata) are skipped with a warning. Imports run off the UI thread under the wait cursor.
 - G-code whose toolpath leaves the machine limits raises a warning dialog to acknowledge.
+- A click selects the smallest shape under the pointer (bounding-box area; ties keep the
+  topmost), so shapes nested inside bigger ones can be picked; a group is selected whole.
 - Undo/redo, copy/paste, group/ungroup, align (left, right, top, bottom, centre X/Y),
-  arrays (Linear, Grid, Circular), Convert to Path and Convert to Rectangle.
+  arrays (Linear, Grid, Circular), Convert to Path and Convert to Rectangle (each disabled
+  while every selected shape already has the type it makes).
+- Operations bar (`canvas::overlay::operations_bar`), a row of icons at the top left of the
+  canvas under the view toolbar: Union, Diff, Inter and the six Align actions (two shapes or more),
+  Mirror Horizontal and Vertical (one or more) and Image Mask (one raster image and one
+  closed boundary); a button is disabled while the selection does not suit it.
 - Geometry operations on a shape: Offset and Chamfer. Offset is disabled for open shapes
-  (open paths and lines), which have no inside or outside.
+  (open paths and lines), which have no inside or outside. The chamfer (or a path's fillet)
+  is applied first and the offset to that outline. "Keep original" also draws and cuts the
+  shape without its offset.
+- Convert to Path turns text into its glyph outlines.
+- Image masks (`DesignerState::create_mask_group`, `mask_boundary`; `RasterImage::mask_group`,
+  saved as `mask_group`): a raster image grouped with one closed circle, ellipse,
+  rectangle, triangle, polygon or straight-edged path engraves only inside it
+  (`ImageEngraver::with_mask`, camtools `BitmapImageEngraver::with_clip` cutting scan
+  lines at the span ends, rounded inward to 0.01 mm); the boundary is not cut. Operations
+  bar "Image Mask"; Ungroup unmasks.
+- Shade (`Shape::Shade`, `DesignerState::create_shade`): a filled area made from one selected
+  closed path (context menu "Shade"), with feed, travel, power, PPI and scan direction.
+  Laser 2D only: scan lines `25.4 / PPI` mm apart, alternating, even-odd holes
+  (`engraving::generate_shade_gcode`); saved as shape type `shade`.
+- Path editing from the context menu: Divide one selected path at the vertex right-clicked
+  (within the 6 pt hit tolerance), and Join two selected paths at their open endpoints that
+  lie within 0.1 mm (`DesignerState::split_path_at_vertex`, `join_paths`). Join requires
+  matching machining settings and group; ambiguous endpoints are refused.
 - Pocket strategies (`PocketStrategy`): Raster (angle, bidirectional), Offset
   (contour-parallel, the default) and Adaptive (offset loops cut from the inside out).
 - Pockets with holes: paths (including imported SVG/DXF), gears, sprockets and text are
@@ -97,7 +126,9 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
 
 - 2D/3D toggle in the sidebar: 2D locks the camera to the orthographic top view (left drag
   pans); 3D orbits freely. The navigation cube switches to standard views; its **?** button
-  lists the mouse and keyboard controls. The wheel zooms by a constant 15 % per notch.
+  lists the mouse and keyboard controls. The wheel zooms toward the pointer by a constant
+  15 % per notch (wheel up zooms in, Alt five times faster); Shift+wheel and Ctrl+wheel
+  scroll, a middle drag pans, as on the Designer canvas (`panes::wheel`).
 - Generating G-code from the Designer opens the Visualizer in the Designer's mode (2D for
   Laser 2D, 3D for CNC 3D).
 - Fit to Content, Reset View and Fit to Device Working Area.
@@ -106,7 +137,8 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
   1220 x 2440 mm sheet; larger stock is refused before allocating. "Stock Z0 at:" and
   "Stock XY0 at:" place the stock in work coordinates; Designer CNC programs use Stock Z0 at
   bottom (the stock sits on the bed, Z 0 to +thickness). It runs on a background thread
-  with progress and cancel.
+  with progress and cancel. The stock's edges and the rims and floors of its cuts are drawn
+  as blue lines (`StockSimulator3D::edge_lines`); "Show Edges Only" hides the faces.
 
 ### 5.3 CAM Tools
 

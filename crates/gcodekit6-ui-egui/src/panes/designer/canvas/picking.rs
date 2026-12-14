@@ -25,7 +25,8 @@ fn pickable(state: &DesignerState, flags: &ShapeFlags, id: u64) -> bool {
     }
 }
 
-/// The topmost shape (in draw order) within `tolerance` of `point`.
+/// The shape within `tolerance` of `point` with the smallest bounding-box area, so a shape
+/// nested inside a bigger one can be picked; equal areas keep the topmost (in draw order).
 ///
 /// Hidden and locked shapes are skipped.
 ///
@@ -34,19 +35,27 @@ fn pickable(state: &DesignerState, flags: &ShapeFlags, id: u64) -> bool {
 /// * `flags` - The hidden and locked shapes.
 /// * `point` - A world point.
 /// * `tolerance` - Hit distance in millimetres.
-pub fn topmost_shape_at(
+pub fn shape_at(
     state: &DesignerState,
     flags: &ShapeFlags,
     point: &Point,
     tolerance: f64,
 ) -> Option<u64> {
     let store = &state.canvas.shape_store;
-    store.draw_order_iter().rev().find(|id| {
-        pickable(state, flags, *id)
-            && store
-                .get(*id)
-                .is_some_and(|obj| obj.contains_point(point, tolerance))
-    })
+    store
+        .draw_order_iter()
+        .rev()
+        .filter(|id| pickable(state, flags, *id))
+        .filter_map(|id| store.get(id))
+        .filter(|obj| obj.contains_point(point, tolerance))
+        .fold(None, |best: Option<(u64, f64)>, obj| {
+            let area = obj.bounds_area();
+            match best {
+                Some((_, best_area)) if best_area <= area => best,
+                Some(_) | None => Some((obj.id, area)),
+            }
+        })
+        .map(|(id, _)| id)
 }
 
 /// Selects the shape (or whole group) under `point`, like the model's `select_at` but
@@ -68,7 +77,7 @@ pub fn select_at(
     shift: bool,
     ctrl: bool,
 ) {
-    let hit = topmost_shape_at(state, flags, point, tolerance);
+    let hit = shape_at(state, flags, point, tolerance);
     if !shift && !ctrl {
         state.canvas.deselect_all();
     }

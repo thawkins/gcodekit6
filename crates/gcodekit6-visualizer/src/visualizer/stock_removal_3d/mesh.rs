@@ -17,8 +17,12 @@ pub const MESH_FLOATS_PER_VERTEX: usize = 10;
 /// block-averaged copy instead; the simulation itself keeps full resolution.
 pub const MAX_MESH_FLOATS: usize = 32 << 20;
 
-/// Why a mesh build stopped early.
-enum MeshAbort {
+/// Most stock edge line endpoints traced (4 Mi points, 48 MiB); a map with more is
+/// traced from a coarser copy, as the mesh is.
+pub const MAX_EDGE_POINTS: usize = 4 << 20;
+
+/// Why a mesh (or edge) build stopped early.
+pub(super) enum MeshAbort {
     /// The mesh would exceed its float budget.
     OverBudget,
     /// The caller asked to stop.

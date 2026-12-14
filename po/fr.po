@@ -1509,11 +1509,11 @@ msgstr "Différence"
 msgid "Inter"
 msgstr "Intersection"
 
-msgid "Mirror on X"
-msgstr "Miroir sur X"
+msgid "Mirror Horizontal"
+msgstr "Miroir horizontal"
 
-msgid "Mirror on Y"
-msgstr "Miroir sur Y"
+msgid "Mirror Vertical"
+msgstr "Miroir vertical"
 
 msgid "Array..."
 msgstr "Réseau..."
@@ -1727,6 +1727,9 @@ msgstr "Opérations géométriques"
 
 msgid "Offset:"
 msgstr "Décalage :"
+
+msgid "Keep original"
+msgstr "Conserver l'original"
 
 msgid "Chamfer:"
 msgstr "Chanfrein :"
@@ -4663,6 +4666,27 @@ msgstr "Convertir en chemin"
 msgid "Convert to Rectangle"
 msgstr "Convertir en rectangle"
 
+msgid "Divide"
+msgstr "Diviser"
+
+msgid "Join"
+msgstr "Joindre"
+
+msgid "Right-click on a vertex of the path to divide it there"
+msgstr "Cliquez avec le bouton droit sur un sommet du chemin pour le diviser à cet endroit"
+
+msgid "Select two paths to join"
+msgstr "Sélectionnez deux chemins à joindre"
+
+msgid "Paths with different settings or groups cannot be joined"
+msgstr "Les chemins ayant des réglages ou des groupes différents ne peuvent pas être joints"
+
+msgid "The paths have no open endpoints within 0.1 mm of each other"
+msgstr "Les chemins n'ont pas d'extrémités ouvertes à moins de 0,1 mm l'une de l'autre"
+
+msgid "An endpoint meets more than one endpoint of the other path"
+msgstr "Une extrémité rejoint plus d'une extrémité de l'autre chemin"
+
 msgid "Reset All"
 msgstr "Tout réinitialiser"
 
@@ -4788,3 +4812,45 @@ msgstr "Ouvrir le Gestionnaire de périphériques"
 
 msgid "Not now"
 msgstr "Pas maintenant"
+
+msgid "Shade"
+msgstr "Ombrage"
+
+msgid "Shade Engraving"
+msgstr "Gravure d'ombrage"
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr "Seul un chemin dont tous les contours sont fermés peut être ombré"
+
+msgid "Image Mask"
+msgstr "Masque d'image"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Clic du milieu et glisser - Cadrage"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+molette : zoom rapide +/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Maj+molette : défilement horizontal"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Ctrl+molette : défilement vertical"
+
+msgid "Chain Standard:"
+msgstr "Norme de chaîne :"
+
+msgid "Belt Profile:"
+msgstr "Profil de courroie :"
+
+msgid "Custom"
+msgstr "Personnalisé"
+
+msgid "Show Edges Only"
+msgstr "Afficher uniquement les arêtes"
+
+msgid "Hide solid faces and display only the stock edges"
+msgstr "Masque les faces pleines et n'affiche que les arêtes du brut"
+
+msgid "Invalid image mask; image not engraved"
+msgstr "Masque d'image non valide ; image non gravée"

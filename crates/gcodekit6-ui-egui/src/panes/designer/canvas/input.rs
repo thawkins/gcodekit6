@@ -8,16 +8,19 @@
 //!   ellipse and snaps a line to 45 degrees). Polyline: clicks add points, Enter finishes an
 //!   open path, a double-click or right-click a closed one, Escape cancels. Text: a click
 //!   opens the Add Text dialog for the snapped point.
-//! - Pan tool or middle drag pans; the wheel pans; Ctrl/Cmd+wheel or a pinch zooms about the
-//!   pointer.
+//! - Pan tool or middle drag pans; the wheel or a pinch zooms about the pointer (Alt:
+//!   faster), Shift+wheel scrolls sideways and Ctrl/Cmd+wheel up and down, as in the
+//!   Visualizer ([`crate::panes::wheel`]).
 //! - With the canvas focused (after a press in it): Delete/Backspace delete the selection,
 //!   Escape cancels a polyline or deselects. A text field elsewhere owns the keyboard
 //!   instead, so these never fire while typing.
-//! - Right-click with a selection: a context menu with Cut, Copy, Paste, Delete, Mirror
-//!   on X / Y, Array... (the pane opens the Array dialog), Rotate, Align, Group / Ungroup
-//!   (also Ctrl+G / Ctrl+Shift+G), the boolean operations (Union, Diff, Inter) and Convert
-//!   to Path / Rectangle. With only a clipboard the same menu opens for Paste, the entries
-//!   that need a selection disabled. Cut, Copy and Paste use the design's own clipboard
+//! - Right-click with a selection: a context menu with Cut, Copy, Paste, Delete, Array...
+//!   (the pane opens the Array dialog), Rotate, Group / Ungroup (also Ctrl+G /
+//!   Ctrl+Shift+G) and Convert to Path / Rectangle (the boolean operations, mirrors, Align
+//!   and Image Mask are on the canvas operations bar); with one
+//!   path selected Divide (at the vertex right-clicked) and Shade (a filled copy for Laser
+//!   2D), with two paths Join (at their matching open endpoints). With only a clipboard the
+//!   same menu opens for Paste, the entries that need a selection disabled. Cut, Copy and Paste use the design's own clipboard
 //!   (`DesignerState::clipboard`), not the system clipboard; Paste centres the
 //!   copies on the point right-clicked. Align also has Alt keys, through the app's
 //!   keymap (`crate::commands`) while the canvas has the keyboard.
@@ -31,7 +34,9 @@ use egui::{Modifiers, PointerButton, Pos2, Response};
 use gcodekit6_app::i18n::Translator;
 use gcodekit6_designer::DesignerState;
 use gcodekit6_designer::commands::{DesignerCommand, MoveShapes};
+use gcodekit6_designer::designer_state::{CreateShadeError, JoinPathError};
 use gcodekit6_designer::model::Point;
+use gcodekit6_designer::model::Shape;
 
 use super::editing::{self, ResizeDrag};
 use super::flags::ShapeFlags;
@@ -85,6 +90,8 @@ pub struct CanvasInput {
     /// The world point of the last right-click: where the context menu's Paste puts the
     /// clipboard (the pointer position).
     pub(crate) menu_at: (f64, f64),
+    /// Why a context-menu Divide, Shade or Join did nothing (a msgid), until the pane shows it.
+    pub(crate) menu_notice: Option<&'static str>,
 }
 
 /// The world point (mm) under `p`.
@@ -119,6 +126,11 @@ impl CanvasInput {
         self.polyline.clear();
         self.drag = None;
         self.text_click = None;
+    }
+
+    /// Why the context menu's Divide, Shade or Join did nothing, since the last call (a msgid).
+    pub(crate) fn take_menu_notice(&mut self) -> Option<&'static str> {
+        self.menu_notice.take()
     }
 
     /// Whether the context menu's "Array..." was chosen since the last call.
@@ -216,8 +228,9 @@ impl CanvasInput {
         // A menu for a selection, or for Paste while the clipboard holds shapes.
         if !finished && (state.selected_count() > 0 || !state.clipboard.is_empty()) {
             let at = self.menu_at;
+            let notice = &mut self.menu_notice;
             response.context_menu(|ui| {
-                self.array_click |= context_menu(ui, state, tr, at);
+                self.array_click |= context_menu(ui, state, tr, at, notice);
             });
         }
     }
@@ -274,7 +287,7 @@ impl CanvasInput {
                 // A plain click on a selected shape keeps only that shape selected.
                 let tolerance = editing::hit_tolerance_mm(state.canvas.zoom());
                 let point = Point::new(at.0, at.1);
-                if let Some(id) = picking::topmost_shape_at(state, flags, &point, tolerance)
+                if let Some(id) = picking::shape_at(state, flags, &point, tolerance)
                     && state.canvas.get_shape(id).is_some_and(|o| o.selected)
                 {
                     state.canvas.deselect_all();
@@ -355,7 +368,8 @@ impl CanvasInput {
         }
     }
 
-    /// Wheel pans; Ctrl/Cmd+wheel and pinch zoom about the pointer.
+    /// The wheel and a pinch zoom about the pointer; Shift/Ctrl+wheel scroll
+    /// ([`crate::panes::wheel`]).
     fn wheel(
         &mut self,
         ui: &egui::Ui,
@@ -366,10 +380,12 @@ impl CanvasInput {
         let Some(p) = response.hover_pos() else {
             return;
         };
-        let (zoom, scroll) = ui.input(|i| (i.zoom_delta(), i.smooth_scroll_delta()));
-        if (zoom - 1.0).abs() > f32::EPSILON {
+        let input = crate::panes::wheel::read(ui);
+        let zoom = (1.0 / crate::panes::wheel::NOTCH_SCALE).powf(input.zoom_notches) * input.pinch;
+        if (zoom - 1.0).abs() > f32::EPSILON && zoom.is_finite() {
             editing::zoom_at(state, view, p, f64::from(zoom));
         }
+        let scroll = input.scroll;
         if scroll != egui::Vec2::ZERO {
             state
                 .canvas
@@ -397,7 +413,7 @@ fn press_select(
     let (shift, ctrl) = (modifiers.shift, modifiers.command);
     let tolerance = editing::hit_tolerance_mm(zoom);
     let point = Point::new(at.0, at.1);
-    if let Some(id) = picking::topmost_shape_at(state, flags, &point, tolerance)
+    if let Some(id) = picking::shape_at(state, flags, &point, tolerance)
         && state.canvas.get_shape(id).is_some_and(|o| o.selected)
         && !shift
         && !ctrl
@@ -517,49 +533,22 @@ const ROTATIONS: [(&str, f64); 5] = [
 /// A designer model operation on the selection.
 type SelectionOp = fn(&mut DesignerState);
 
-/// The Align submenu: label msgid and the model's operation, in menu order.
-const ALIGNMENTS: [(&str, SelectionOp); 6] = [
-    (
-        n_!("Align Left"),
-        DesignerState::align_selected_horizontal_left,
-    ),
-    (
-        n_!("Align Right"),
-        DesignerState::align_selected_horizontal_right,
-    ),
-    (n_!("Align Top"), DesignerState::align_selected_vertical_top),
-    (
-        n_!("Align Bottom"),
-        DesignerState::align_selected_vertical_bottom,
-    ),
-    (
-        n_!("Align Center X"),
-        DesignerState::align_selected_horizontal_center,
-    ),
-    (
-        n_!("Align Center Y"),
-        DesignerState::align_selected_vertical_center,
-    ),
-];
-
-/// The boolean operations: short labels and the model's operation. Each replaces the
-/// selected shapes by one new shape (the operation's result), as one undo step.
-const BOOLEANS: [(&str, SelectionOp); 3] = [
-    (n_!("Union"), DesignerState::perform_boolean_union),
-    (n_!("Diff"), DesignerState::perform_boolean_difference),
-    (n_!("Inter"), DesignerState::perform_boolean_intersection),
-];
+/// Whether a shape is of some kind.
+type ShapeTest = fn(&Shape) -> bool;
 
 /// The conversions: each replaces the selected shapes by one new shape, a path through
-/// all their outlines or the rectangle of their bounds, as one undo step.
-const CONVERSIONS: [(&str, SelectionOp); 2] = [
+/// all their outlines or the rectangle of their bounds, as one undo step. Each is
+/// disabled while every selected shape already has the type it makes.
+const CONVERSIONS: [(&str, SelectionOp, ShapeTest); 2] = [
     (
         n_!("Convert to Path"),
         DesignerState::convert_selected_to_path,
+        |shape| matches!(shape, Shape::Path(_)),
     ),
     (
         n_!("Convert to Rectangle"),
         DesignerState::convert_selected_to_rectangle,
+        |shape| matches!(shape, Shape::Rectangle(_)),
     ),
 ];
 
@@ -573,28 +562,65 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Delete"),
         n_!("Group"),
         n_!("Ungroup"),
-        n_!("Mirror on X"),
-        n_!("Mirror on Y"),
         n_!("Rotate"),
         n_!("Array..."),
-        n_!("Align"),
     ];
     ids.extend(ROTATIONS.iter().map(|(label, _)| *label));
-    ids.extend(ALIGNMENTS.iter().map(|(label, _)| *label));
-    ids.extend(BOOLEANS.iter().map(|(label, _)| *label));
-    ids.extend(CONVERSIONS.iter().map(|(label, _)| *label));
+    ids.extend(CONVERSIONS.iter().map(|(label, _, _)| *label));
+    ids.extend([
+        n_!("Divide"),
+        n_!("Join"),
+        n_!("Right-click on a vertex of the path to divide it there"),
+        n_!("Shade"),
+        n_!("Only a path whose contours are all closed can be shaded"),
+    ]);
+    ids.extend(JOIN_ERRORS.iter().map(|(_, msgid)| *msgid));
     ids
 }
 
+/// The notice for each reason Join refuses.
+const JOIN_ERRORS: [(JoinPathError, &str); 4] = [
+    (
+        JoinPathError::InvalidSelection,
+        n_!("Select two paths to join"),
+    ),
+    (
+        JoinPathError::IncompatibleSettings,
+        n_!("Paths with different settings or groups cannot be joined"),
+    ),
+    (
+        JoinPathError::NoCommonEndpoint,
+        n_!("The paths have no open endpoints within 0.1 mm of each other"),
+    ),
+    (
+        JoinPathError::AmbiguousEndpoint,
+        n_!("An endpoint meets more than one endpoint of the other path"),
+    ),
+];
+
+/// The ids of the selected shapes when every one is a path.
+fn selected_paths(state: &DesignerState) -> Vec<u64> {
+    let selected: Vec<_> = state.canvas.shapes().filter(|o| o.selected).collect();
+    if selected.iter().all(|o| matches!(o.shape, Shape::Path(_))) {
+        selected.iter().map(|o| o.id).collect()
+    } else {
+        Vec::new()
+    }
+}
+
 /// The right-click menu, in order: Cut, Copy, Paste (while the clipboard holds
-/// shapes), Delete, Group and Ungroup (when the selection can be), for two shapes or more
-/// Union, Diff and Inter, Mirror on X and Y, Array..., Rotate by a fixed angle, for two
-/// shapes or more Align, then Convert to Path and Convert to Rectangle. Without a selection
+/// shapes), Duplicate, Delete, Group and Ungroup (when the selection can be), Array...,
+/// Rotate by a fixed angle, then Convert to Path and Convert to Rectangle (each disabled when
+/// the selection is all of the type it makes), then Divide and
+/// Shade for one selected path and Join for two. The boolean operations, mirrors, Align
+/// and Image Mask are on the operations bar ([`super::overlay::operations_bar`]). Without a selection
 /// (a menu for Paste) the entries that need one are shown disabled. Each edit is one undo
 /// step.
 ///
 /// # Arguments
-/// * `at` - The world point right-clicked, where Paste centres the clipboard.
+/// * `at` - The world point right-clicked, where Paste centres the clipboard and Divide
+///   looks for a vertex.
+/// * `notice` - Set to why Divide, Shade or Join did nothing.
 ///
 /// # Returns
 /// Whether "Array..." was chosen.
@@ -603,6 +629,7 @@ fn context_menu(
     state: &mut DesignerState,
     tr: &Translator,
     at: (f64, f64),
+    notice: &mut Option<&'static str>,
 ) -> bool {
     let selection = state.selected_count() > 0;
     // An entry that needs a selection is shown disabled without one.
@@ -643,21 +670,6 @@ fn context_menu(
     if can_group || can_ungroup {
         ui.separator();
     }
-    // The boolean operations are offered for two shapes or more.
-    if state.can_perform_boolean_op() {
-        for (label, op) in BOOLEANS {
-            if item(ui, true, label) {
-                op(state);
-            }
-        }
-        ui.separator();
-    }
-    if item(ui, selection, "Mirror on X") {
-        state.mirror_selected_x();
-    }
-    if item(ui, selection, "Mirror on Y") {
-        state.mirror_selected_y();
-    }
     let array = item(ui, selection, "Array...");
     ui.add_enabled_ui(selection, |ui| {
         ui.menu_button(tr.tr("Rotate"), |ui| {
@@ -668,21 +680,50 @@ fn context_menu(
             }
         });
     });
-    // Align is offered for two shapes or more.
-    if state.selected_count() >= 2 {
-        ui.menu_button(tr.tr("Align"), |ui| {
-            for (label, align) in ALIGNMENTS {
-                if item(ui, true, label) {
-                    align(state);
-                }
-            }
-        });
-    }
     ui.separator();
-    for (label, convert) in CONVERSIONS {
-        if item(ui, selection, label) {
+    for (label, convert, made) in CONVERSIONS {
+        let already = selection
+            && state
+                .canvas
+                .shapes()
+                .filter(|o| o.selected)
+                .all(|o| made(&o.shape));
+        if item(ui, selection && !already, label) {
             convert(state);
         }
+    }
+    match selected_paths(state)[..] {
+        [id] => {
+            if item(ui, true, "Divide") {
+                let tolerance = editing::hit_tolerance_mm(state.canvas.zoom());
+                if !state.split_path_at_vertex(id, Point::new(at.0, at.1), tolerance) {
+                    *notice = Some(n_!(
+                        "Right-click on a vertex of the path to divide it there"
+                    ));
+                }
+            }
+            if item(ui, true, "Shade") {
+                *notice = match state.create_shade() {
+                    Ok(_) => None,
+                    Err(CreateShadeError::OpenContour | CreateShadeError::InvalidSelection) => {
+                        Some(n_!(
+                            "Only a path whose contours are all closed can be shaded"
+                        ))
+                    }
+                };
+            }
+        }
+        [a, b] => {
+            if item(ui, true, "Join")
+                && let Err(error) = state.join_paths((a, b))
+            {
+                *notice = JOIN_ERRORS
+                    .iter()
+                    .find(|(e, _)| *e == error)
+                    .map(|(_, msgid)| *msgid);
+            }
+        }
+        _ => {}
     }
     array
 }

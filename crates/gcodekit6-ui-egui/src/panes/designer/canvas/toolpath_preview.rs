@@ -5,7 +5,8 @@
 //! from the designer crate's CAM dispatch ([`CamSettings::shape_toolpaths`]), the same code
 //! G-code export runs, so the effective parameters (defaults for shapes without custom
 //! values, depths from the stock top, global laser feed and power) cannot drift from the
-//! export. Hidden shapes are left out, as the export leaves them out.
+//! export. Hidden shapes and mask boundaries (which only clip their image) are left out, as
+//! the export leaves them out.
 //!
 //! The toolpaths are built on a worker thread from a copy of the visible shapes, so a large
 //! design never stalls the frame. The pane counts changes to the design (its revision); a
@@ -54,6 +55,14 @@ fn build(
             return None;
         }
         toolpaths.extend(settings.shape_toolpaths(&mut generator, shape).toolpaths);
+        // An offset with "Keep original" also cuts the original.
+        if let Some(original) = shape.original_copy() {
+            toolpaths.extend(
+                settings
+                    .shape_toolpaths(&mut generator, &original)
+                    .toolpaths,
+            );
+        }
         done.fetch_add(1, Ordering::Relaxed);
     }
     Some(toolpaths)
@@ -74,12 +83,12 @@ struct Running {
     total: usize,
 }
 
-/// The visible shapes of `state`, in draw order.
+/// The visible shapes of `state` that are cut (not mask boundaries), in draw order.
 fn visible(state: &DesignerState, flags: &ShapeFlags) -> Vec<DrawingObject> {
     state
         .canvas
         .shapes()
-        .filter(|o| !flags.is_hidden(o.id))
+        .filter(|o| !flags.is_hidden(o.id) && !state.is_clipping_mask(o))
         .cloned()
         .collect()
 }

@@ -7,7 +7,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Dependencies: `serde_json` 1.0.154 to 1.0.157 for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
+  RUSTSEC-2026-0659 (`cargo deny check` failed on them).
+
 ### Fixed
+- Designer: a Shade outside the machine's working area now raises the out-of-limits warning
+  (its scan lines were not checked).
+- Designer: Generate G-Code with a masked image selected engraves only inside its mask, as
+  File > Export G-Code does; Show Toolpaths no longer previews a mask boundary, which is
+  never cut.
+- Designer: a Shade's Feed Rate and Travel Rate stop at 1 mm/min, and its G-code never
+  writes `F0` (GRBL rejects it), also for designs saved with 0.
+- Designer: a Shade made from a path with an offset, fillet or chamfer fills the outline
+  drawn, and does not inherit Keep original (which engraved the fill twice).
+- Designer: clicking a rotated Shade picks it where its fill is drawn, not inside its
+  unrotated box.
+- Designer: a masked image whose mask is larger than the image draws only inside its own
+  box, as it is engraved.
+- Visualizer: the stock edge lines stay within a memory budget (traced from a coarser map,
+  as the mesh is, when a finely cut surface would need more) and stop when the run is
+  cancelled.
+- Designer: a group made after loading a design could reuse a loaded group's id and merge
+  with it; loaded group ids are now reserved like shape ids.
+- Designer: Convert to Path on text gives the glyph outlines (the contours that are cut)
+  instead of the text's bounding rectangle.
+- Designer: the chamfer (or a path's fillet) is applied before the offset, so both
+  accumulate instead of the corner treatment being applied to the offset result.
 - Copy reaches the system clipboard: eframe now builds with its `clipboard` feature, so
   Ctrl+C in the G-code editor and console and the console's Copy button work.
 - Connecting over serial no longer answers `$G` with `error: unsupported gcode command`: the
@@ -34,10 +60,64 @@ All notable changes to this project are documented here. The format follows
   a new job starts, instead of showing it for the rest of the session.
 
 ### Changed
+- Designer toolbox: the machine mode radios and the Tool Settings / Stock Settings
+  collapsing headers became four icon buttons, two by two (Laser 2D, CNC 3D, Tool
+  Settings, Stock Settings; icons from gcodekit5-design), with tooltips. The current mode
+  and the open sections are drawn selected; the open sections are remembered.
+- Designer: Convert to Path is disabled while every selected shape is already a path, and
+  Convert to Rectangle while every one is already a rectangle.
+- Designer: an operations bar at the top left of the canvas, under the view toolbar, holds Union, Diff,
+  Inter, Mirror Horizontal, Mirror Vertical, the six Align actions and Image Mask, as
+  icons with tooltips. Each button is enabled only for a selection it suits: the boolean
+  operations and Align for two shapes or more, the mirrors for one or more, Image Mask for
+  one raster image and one closed boundary. These entries left the context menu, and
+  "Mirror on X/Y" is now "Mirror Horizontal/Vertical" in every language. Align keeps its
+  Alt keys.
+- Designer and Visualizer share one mouse scheme: the wheel zooms toward the pointer (wheel
+  up zooms in, 15 % per notch; Alt+wheel five times faster), Shift+wheel scrolls
+  sideways, Ctrl/Cmd+wheel scrolls up and down, and a middle drag pans. The Designer's
+  plain wheel used to pan (Ctrl+wheel zoomed); the Visualizer's wheel zoomed toward the
+  orbit target and zoomed in when turned toward the user. Both help popovers list the
+  controls.
+- Designer: a click selects the smallest shape under the pointer (by bounding-box area;
+  equal areas keep the topmost), so a shape nested inside a bigger one can be picked even
+  when the bigger one is drawn over it. Groups are still selected whole.
 - Raster image G-code writes X/Y to hundredths of a mm (was thousandths), shortening the
   lines streamed for large images; vector G-code keeps thousandths.
 
 ### Added
+- Designer: mechanical standards for the parametric shapes (from gcodekit5-design). A
+  gear's Module and Pressure Angle are drop-downs of the standard values (a non-standard
+  value of an existing gear is listed too); a sprocket has a Chain Standard drop-down (ISO
+  04B to 16B, ANSI 25 to 60) that sets its pitch and roller, and a timing pulley a Belt
+  Profile drop-down (GT2, GT3/HTD 3M, HTD 5M/T5, HTD 8M, T2.5, T10, MXL, XL, L) that sets
+  its pitch, each one undo step. Values no standard has show as "Custom".
+- Visualizer: the stock removal simulation outlines the stock's edges and the rims and
+  floors of its cuts in blue, and "Show Edges Only" hides the stock's faces to show just
+  those lines (from gcodekit5-design).
+- Designer: image masks. With one raster image and one closed boundary selected (circle,
+  ellipse, rectangle, triangle, polygon or a straight-edged path, holes allowed), the
+  operations bar's Image Mask groups them as a mask, one undo step: the canvas shows the
+  picture only inside the boundary, the engraving is clipped to it (partial pixels at the
+  edge), and the boundary itself is not cut. Selecting the group shows the image's Laser
+  Engraving settings; selecting any member engraves the image. The mask is saved with the
+  design; Ungroup removes it, and a mask group cannot be grouped further. A curved boundary
+  (rounded corners, Bézier edges) is not offered; a mask that breaks later leaves an
+  `; ERROR:` comment instead of engraving.
+- Designer: Shade object. With one closed path selected, the context menu's Shade adds a
+  filled copy (the path is kept), drawn translucent orange, with its own feed, travel,
+  power, PPI and scan direction in a Shade Engraving section. In Laser 2D it engraves as
+  scan lines `25.4 / PPI` mm apart, alternating direction, with holes left empty (even-odd);
+  CNC modes skip it. Saved as `shade`; one undo step. An open path is refused with a notice.
+- Designer: Divide and Join in the canvas context menu. Divide (one selected path) cuts it
+  at the vertex right-clicked; a closed contour is also cut at its start, so both pieces are
+  open. Join (two selected paths) connects every pair of open endpoints within 0.1 mm, and
+  closes a chain that returns to its start. Curves and other sub-paths are kept, rotation is
+  baked in, and each is one undo step. Join refuses paths with different settings or groups,
+  or an endpoint that meets more than one other, with a notice.
+- Designer: "Keep original" under Geometry Operations > Offset. With an offset set, the
+  shape without its offset is drawn, cut, previewed and exported to SVG next to the offset
+  result. One undo step; saved in the design (`keep_original`, default off).
 - Out-of-limits G-code from the designer raises a warning dialog that must be acknowledged.
 - The wait cursor shows while a design file imports; the import runs off the UI thread.
 

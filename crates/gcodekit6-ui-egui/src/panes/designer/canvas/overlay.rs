@@ -1,7 +1,9 @@
-//! The canvas's floating controls (an on-screen display): the view toolbar at the top
-//! centre (zoom out, fit to content, fit to viewport, fit to the work area, the "?"
-//! keyboard-shortcut popover, zoom in) and the status line at the bottom left (zoom, view
-//! centre, cursor, snap and constraint, units).
+//! The canvas's floating controls (an on-screen display): the operations bar at the top
+//! left under the toolbar (Union, Diff, Inter, Mirror Horizontal/Vertical, the six Align actions, Image
+//! Mask; each enabled by the selection it needs), the view toolbar at the top centre (zoom
+//! out, fit to content, fit to viewport, fit to the work area, the "?" keyboard-shortcut
+//! popover, zoom in) and the status line at the bottom left (zoom, view centre, cursor,
+//! snap and constraint, units).
 //!
 //! While the design has no shapes, an empty state sits in the middle of the canvas: "No
 //! shapes yet", a hint, and Load Design, Import SVG, Import DXF, Import STL (when STL import
@@ -9,17 +11,24 @@
 //!
 //! There is no scrollbar toggle (the canvas has no scrollbars).
 //!
-//! Dependencies: `egui`, `gcodekit6-core` (units), `gcodekit6-app` (translations).
+//! Dependencies: `egui`, `gcodekit6-core` (units), `gcodekit6-app` (translations),
+//! `gcodekit6-designer` (the operations).
 
 use gcodekit6_app::i18n::Translator;
 use gcodekit6_core::units::{self, MeasurementSystem};
+use gcodekit6_designer::designer_state::DesignerState;
 
 use crate::commands::Command;
 use crate::icons::{self, Icon};
 
 /// The msgids the overlay shows, for the translation check.
 pub fn msgids() -> Vec<&'static str> {
-    vec![
+    let mut ids: Vec<&'static str> = OPERATIONS
+        .iter()
+        .flat_map(|group| group.iter())
+        .map(|operation| operation.msgid)
+        .collect();
+    ids.extend([
         n_!("Zoom Out"),
         n_!("Fit to Content"),
         n_!("Fit to Viewport"),
@@ -32,6 +41,11 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Constraint"),
         n_!("Keyboard Shortcuts"),
         n_!("Designer shortcuts"),
+        n_!("Middle-click and drag - Pan"),
+        n_!("Mouse wheel: Zoom+/-"),
+        n_!("Alt+Mouse wheel: Fast Zoom+/-"),
+        n_!("Shift+Mouse wheel: Scroll horizontally"),
+        n_!("Ctrl+Mouse wheel: Scroll vertically"),
         n_!("Right click for context menu"),
         n_!("Undo"),
         n_!("Redo"),
@@ -47,7 +61,8 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Import STL"),
         n_!("Import Image"),
         n_!("Raster image import is only available in 2D mode"),
-    ]
+    ]);
+    ids
 }
 
 /// The "?" popover's lines: the default keys (craft-keymap chord text) and the
@@ -100,7 +115,8 @@ const BUTTONS: [(ViewAction, Icon, &str); 5] = [
 /// Gap between the overlays and the canvas edge in points.
 const MARGIN: f32 = 10.0;
 
-/// Height the toolbar takes at the top of the canvas, margins included.
+/// Height the toolbar takes at the top of the canvas, margins included; the operations bar
+/// takes as much again under it.
 pub const TOOLBAR_HEIGHT: f32 = 48.0;
 
 /// The floating frame both overlays are drawn in.
@@ -166,7 +182,16 @@ pub fn shortcut_line(keys: &[&str], msgid: &str, tr: &Translator) -> String {
     format!("{}  -  {}", keys.join(" / "), tr.tr(msgid))
 }
 
-/// The "?" button: a popover listing the canvas's keys.
+/// The mouse lines of the "?" popover, as the Visualizer lists them.
+const MOUSE_HELP: [&str; 5] = [
+    "Middle-click and drag - Pan",
+    "Mouse wheel: Zoom+/-",
+    "Alt+Mouse wheel: Fast Zoom+/-",
+    "Shift+Mouse wheel: Scroll horizontally",
+    "Ctrl+Mouse wheel: Scroll vertically",
+];
+
+/// The "?" button: a popover listing the canvas's keys and mouse controls.
 fn shortcuts_button(ui: &mut egui::Ui, tr: &Translator) {
     let response = ui
         .menu_button("?", |ui| {
@@ -174,10 +199,204 @@ fn shortcuts_button(ui: &mut egui::Ui, tr: &Translator) {
             for (keys, msgid) in SHORTCUTS {
                 ui.label(shortcut_line(keys, msgid, tr));
             }
+            for msgid in MOUSE_HELP {
+                ui.label(tr.tr(msgid));
+            }
             ui.label(tr.tr("Right click for context menu"));
         })
         .response;
     response.on_hover_text(tr.tr("Keyboard Shortcuts"));
+}
+
+/// A designer model operation on the selection.
+pub type SelectionOp = fn(&mut DesignerState);
+
+/// What an operations bar button needs selected to be enabled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Needs {
+    /// At least this many selected shapes.
+    Shapes(usize),
+    /// A selection that can form an image mask (one raster image, one closed boundary).
+    MaskPair,
+}
+
+/// One operations bar button.
+struct Operation {
+    /// The app SVG on the button.
+    icon: &'static str,
+    /// The tooltip and accessible name.
+    msgid: &'static str,
+    /// The model's operation, one undo step.
+    op: SelectionOp,
+    /// What it needs selected.
+    needs: Needs,
+}
+
+/// Groups the selected raster image and boundary into an image mask; the bar offers it
+/// only when the selection can form one.
+fn create_mask(state: &mut DesignerState) {
+    if let Err(error) = state.create_mask_group() {
+        tracing::warn!(?error, "image mask not created");
+    }
+}
+
+/// The operations bar, in groups divided by separators: the boolean operations (each
+/// replaces the selection by its result), the mirrors, the alignments and the image mask.
+const OPERATIONS: [&[Operation]; 4] = [
+    &[
+        Operation {
+            icon: "union.svg",
+            msgid: n_!("Union"),
+            op: DesignerState::perform_boolean_union,
+            needs: Needs::Shapes(2),
+        },
+        Operation {
+            icon: "difference.svg",
+            msgid: n_!("Diff"),
+            op: DesignerState::perform_boolean_difference,
+            needs: Needs::Shapes(2),
+        },
+        Operation {
+            icon: "interference.svg",
+            msgid: n_!("Inter"),
+            op: DesignerState::perform_boolean_intersection,
+            needs: Needs::Shapes(2),
+        },
+    ],
+    &[
+        Operation {
+            icon: "mirrorH.svg",
+            msgid: n_!("Mirror Horizontal"),
+            op: DesignerState::mirror_selected_x,
+            needs: Needs::Shapes(1),
+        },
+        Operation {
+            icon: "mirrorV.svg",
+            msgid: n_!("Mirror Vertical"),
+            op: DesignerState::mirror_selected_y,
+            needs: Needs::Shapes(1),
+        },
+    ],
+    &[
+        Operation {
+            icon: "align_r.svg",
+            msgid: n_!("Align Left"),
+            op: DesignerState::align_selected_horizontal_left,
+            needs: Needs::Shapes(2),
+        },
+        Operation {
+            icon: "align_l.svg",
+            msgid: n_!("Align Right"),
+            op: DesignerState::align_selected_horizontal_right,
+            needs: Needs::Shapes(2),
+        },
+        Operation {
+            icon: "align_t.svg",
+            msgid: n_!("Align Top"),
+            op: DesignerState::align_selected_vertical_top,
+            needs: Needs::Shapes(2),
+        },
+        Operation {
+            icon: "align_b.svg",
+            msgid: n_!("Align Bottom"),
+            op: DesignerState::align_selected_vertical_bottom,
+            needs: Needs::Shapes(2),
+        },
+        Operation {
+            icon: "centerV.svg",
+            msgid: n_!("Align Center X"),
+            op: DesignerState::align_selected_horizontal_center,
+            needs: Needs::Shapes(2),
+        },
+        Operation {
+            icon: "centerH.svg",
+            msgid: n_!("Align Center Y"),
+            op: DesignerState::align_selected_vertical_center,
+            needs: Needs::Shapes(2),
+        },
+    ],
+    &[Operation {
+        icon: "mask.svg",
+        msgid: n_!("Image Mask"),
+        op: create_mask,
+        needs: Needs::MaskPair,
+    }],
+];
+
+/// Edge of an operations bar button in points.
+const OPERATION_BUTTON: f32 = 28.0;
+
+/// The operations bar at the top left of the canvas `rect`, under the view toolbar's row
+/// (both fit at any canvas width), wrapped onto more rows on a canvas too narrow for one;
+/// each button is enabled when the selection is what its operation needs.
+///
+/// # Arguments
+/// * `ui` - The canvas's `Ui`; the bar floats above it in its own area.
+/// * `rect` - The canvas.
+/// * `state` - The design, for the selection.
+/// * `tr` - Translator for the current UI language.
+///
+/// # Returns
+/// The operation clicked this frame, if any, for the caller to run on `state`.
+pub fn operations_bar(
+    ui: &mut egui::Ui,
+    rect: egui::Rect,
+    state: &DesignerState,
+    tr: &Translator,
+) -> Option<SelectionOp> {
+    let selected = state.selected_count();
+    let can_mask = state.can_create_mask_group();
+    let mut clicked = None;
+    egui::Area::new(operations_bar_id())
+        .order(egui::Order::Middle)
+        .fixed_pos(rect.left_top() + egui::vec2(MARGIN, TOOLBAR_HEIGHT))
+        .constrain_to(rect)
+        .show(ui.ctx(), |ui| {
+            // A narrow canvas wraps the bar rather than letting it run past the canvas.
+            ui.set_max_width(rect.width() - 3.0 * MARGIN);
+            osd_frame(ui).show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    let right = ui.max_rect().right();
+                    for (index, group) in OPERATIONS.iter().enumerate() {
+                        if index > 0 {
+                            ui.separator();
+                        }
+                        for operation in group.iter() {
+                            let enabled = match operation.needs {
+                                Needs::Shapes(count) => selected >= count,
+                                Needs::MaskPair => can_mask,
+                            };
+                            // A disabled button sits in its own scope, which the wrapping
+                            // layout does not wrap: end the row by hand.
+                            if ui.cursor().min.x + OPERATION_BUTTON > right {
+                                ui.end_row();
+                            }
+                            let response = ui
+                                .add_enabled_ui(enabled, |ui| {
+                                    icons::app_icon_button(
+                                        ui,
+                                        operation.icon,
+                                        OPERATION_BUTTON,
+                                        false,
+                                        &tr.tr(operation.msgid),
+                                    )
+                                })
+                                .inner;
+                            if response.clicked() {
+                                clicked = Some(operation.op);
+                            }
+                        }
+                    }
+                });
+            });
+        });
+    clicked
+}
+
+/// The id of the operations bar's area, kept out of the keyboard owners like the
+/// toolbar's ([`toolbar_id`]).
+pub fn operations_bar_id() -> egui::Id {
+    egui::Id::unique("gcodekit6-designer-canvas-operations")
 }
 
 /// The id of the toolbar's area: part of the canvas, not a window or popup, so it does not

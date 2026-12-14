@@ -55,6 +55,10 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Left Button+Drag: Orbit"),
         n_!("Shift+Left button+Drag: Pan"),
         n_!("Mouse wheel: Zoom+/-"),
+        n_!("Middle-click and drag - Pan"),
+        n_!("Alt+Mouse wheel: Fast Zoom+/-"),
+        n_!("Shift+Mouse wheel: Scroll horizontally"),
+        n_!("Ctrl+Mouse wheel: Scroll vertically"),
         n_!("Right click for context menu"),
         n_!("Keyboard Shortcuts"),
     ]
@@ -271,7 +275,11 @@ pub fn help_lines(tr: &Translator) -> Vec<HelpLine> {
     let mouse = [
         "Left Button+Drag: Orbit",
         "Shift+Left button+Drag: Pan",
+        "Middle-click and drag - Pan",
         "Mouse wheel: Zoom+/-",
+        "Alt+Mouse wheel: Fast Zoom+/-",
+        "Shift+Mouse wheel: Scroll horizontally",
+        "Ctrl+Mouse wheel: Scroll vertically",
         "Right click for context menu",
     ]
     .map(|msgid| line(tr.tr(msgid).into_owned()));

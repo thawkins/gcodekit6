@@ -99,6 +99,46 @@ impl<T: OutlineBuilder + ?Sized> OutlineBuilder for Scaled<'_, T> {
     }
 }
 
+/// Collects glyph outlines into a lyon path, mapping each layout point to world mm.
+struct WorldOutline<F: Fn(f32, f32) -> lyon::math::Point> {
+    builder: lyon::path::path::Builder,
+    /// Maps a layout point (Y down) to world millimetres.
+    map: F,
+    /// Whether a sub-path is open.
+    open: bool,
+}
+
+impl<F: Fn(f32, f32) -> lyon::math::Point> OutlineBuilder for WorldOutline<F> {
+    fn move_to(&mut self, x: f32, y: f32) {
+        if self.open {
+            self.builder.end(true);
+        }
+        self.builder.begin((self.map)(x, y));
+        self.open = true;
+    }
+
+    fn line_to(&mut self, x: f32, y: f32) {
+        self.builder.line_to((self.map)(x, y));
+    }
+
+    fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) {
+        self.builder
+            .quadratic_bezier_to((self.map)(x1, y1), (self.map)(x, y));
+    }
+
+    fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
+        self.builder
+            .cubic_bezier_to((self.map)(x1, y1), (self.map)(x2, y2), (self.map)(x, y));
+    }
+
+    fn close(&mut self) {
+        if self.open {
+            self.builder.end(true);
+            self.open = false;
+        }
+    }
+}
+
 /// The horizontal kerning between glyphs `left` and `right`, in font units, from the
 /// font's `kern` table (its first horizontal, non-variable subtable that has the pair).
 fn pair_kerning(font: &Font, left: GlyphId, right: GlyphId) -> f32 {
@@ -261,6 +301,33 @@ impl DesignText {
             sin,
             cos,
         })
+    }
+
+    /// The glyph outlines in world millimetres, placed by [`Self::layout`] (the same layout
+    /// the bounds and the G-code generator use), one closed sub-path per glyph contour.
+    ///
+    /// # Returns
+    /// The outline path, or `None` when no glyph has an outline (empty or blank text).
+    pub fn outline_path(&self) -> Option<Path> {
+        let layout = self.layout()?;
+        let mut path = Path::builder();
+        for glyph in &layout.glyphs {
+            let (px, py) = glyph.position();
+            let mut outline = WorldOutline {
+                builder: path,
+                map: |x: f32, y: f32| {
+                    let w = layout.to_world(f64::from(px + x), f64::from(py + y));
+                    point(w.x as f32, w.y as f32)
+                },
+                open: false,
+            };
+            glyph.build_outline(&mut outline);
+            if outline.open {
+                outline.builder.end(true);
+            }
+            path = outline.builder;
+        }
+        Some(path.build())
     }
 
     /// Computes the text's bounding box, taking (x, y) as the CENTRE.

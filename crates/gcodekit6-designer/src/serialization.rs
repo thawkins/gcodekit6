@@ -142,6 +142,10 @@ pub struct ShapeData {
     /// Gear/sprocket reflection flag (see `DesignGear::mirrored`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub mirrored: bool,
+    /// Raster image: its group is a mask (see `RasterImage::mask_group`); absent in older
+    /// designs.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mask_group: bool,
     #[serde(default)]
     pub thickness: f64,
     #[serde(default)]
@@ -150,6 +154,8 @@ pub struct ShapeData {
     pub tab_size: f64,
     #[serde(default)]
     pub offset: f64,
+    #[serde(default)]
+    pub keep_original: bool,
     #[serde(default)]
     pub fillet: f64,
     #[serde(default)]
@@ -431,10 +437,12 @@ impl DesignFile {
             roller_diameter: 0.0,
             hole_radius: 0.0,
             mirrored: false,
+            mask_group: false,
             thickness: 0.0,
             depth: obj.pocket_depth,
             tab_size: 0.0,
             offset: obj.offset,
+            keep_original: obj.keep_original,
             fillet: obj.fillet,
             chamfer: obj.chamfer,
             lock_aspect_ratio: obj.lock_aspect_ratio,
@@ -505,6 +513,7 @@ impl DesignFile {
             ShapeType::Gear => "gear",
             ShapeType::Sprocket => "sprocket",
             ShapeType::RasterImage => "raster_image",
+            ShapeType::Shade => "shade",
         }
     }
 
@@ -562,6 +571,15 @@ impl DesignFile {
                 data.scan_direction = raster.scan_direction.clone();
                 data.dithering = raster.dithering.clone();
                 data.halftone_threshold = raster.halftone_threshold;
+                data.mask_group = raster.mask_group;
+            }
+            Shape::Shade(shade) => {
+                data.path_data = shade.boundary.to_svg_path();
+                data.feed_rate = shade.feed_rate;
+                data.travel_rate = shade.travel_rate;
+                data.max_power = shade.power_percent;
+                data.ppi = shade.ppi;
+                data.scan_direction = shade.scan_direction.clone();
             }
             Shape::Triangle(t) => data.right_angle_corner = t.right_angle_corner,
             Shape::Circle(_) | Shape::Ellipse(_) => {}
@@ -691,6 +709,18 @@ impl DesignFile {
                 sprocket.laser_params = laser_params;
                 Shape::Sprocket(sprocket)
             }
+            "shade" => {
+                let Some(boundary) = PathShape::from_svg_path(&data.path_data) else {
+                    anyhow::bail!("Invalid shade boundary path data");
+                };
+                let mut shade = crate::model::DesignShade::new(boundary);
+                shade.feed_rate = data.feed_rate;
+                shade.travel_rate = data.travel_rate;
+                shade.power_percent = data.max_power;
+                shade.ppi = data.ppi;
+                shade.scan_direction = data.scan_direction.clone();
+                Shape::Shade(shade)
+            }
             "raster_image" => {
                 let center = Point::new(data.x, data.y);
                 let original_path = data.original_path.as_ref().map(std::path::PathBuf::from);
@@ -737,6 +767,7 @@ impl DesignFile {
                 raster.dithering = data.dithering.clone();
                 raster.halftone_threshold = data.halftone_threshold;
                 raster.rotation = data.rotation;
+                raster.mask_group = data.mask_group;
 
                 Shape::RasterImage(raster)
             }
@@ -757,6 +788,7 @@ impl DesignFile {
             Shape::Gear(s) => s.rotation = data.rotation,
             Shape::Sprocket(s) => s.rotation = data.rotation,
             Shape::RasterImage(s) => s.rotation = data.rotation,
+            Shape::Shade(s) => s.boundary.rotation = data.rotation,
         }
 
         let operation_type = match data.operation_type.as_str() {
@@ -776,6 +808,7 @@ impl DesignFile {
             crate::model::ShapeType::Gear => "Gear",
             crate::model::ShapeType::Sprocket => "Sprocket",
             crate::model::ShapeType::RasterImage => "Raster Image",
+            crate::model::ShapeType::Shade => "Shade",
         };
 
         Ok(DrawingObject {
@@ -798,6 +831,7 @@ impl DesignFile {
             pocket_strategy: data.pocket_strategy,
             raster_fill_ratio: data.raster_fill_ratio,
             offset: data.offset,
+            keep_original: data.keep_original,
             fillet: data.fillet,
             chamfer: data.chamfer,
             lock_aspect_ratio: data.lock_aspect_ratio,

@@ -21,8 +21,10 @@
 //! The stock removal mesh ([`super::stock`]) must be depth-tested with the toolpath.
 //! While one is shown, `prepare` draws the stock and then the toolpath into an offscreen
 //! colour and depth target of the view's size, in its own pass; `paint` then copies that
-//! image over the grid in place of the direct toolpath draw. The mesh is uploaded once per
-//! run, and one larger than `max_buffer_size` is not drawn ([`stock_fits`]).
+//! image over the grid in place of the direct toolpath draw. The stock's edge lines are
+//! drawn after it, depth-tested, so the outlines of the cuts show; with "Show Edges Only"
+//! the faces are left out and only the edges drawn. The mesh and its edges are uploaded
+//! once per run, and a mesh larger than `max_buffer_size` is not drawn ([`stock_fits`]).
 //!
 //! The pipelines are built for egui's pass as eframe sets it up by default: no depth or
 //! stencil attachment and one sample per pixel. Turning on `depth_buffer` or `multisampling`
@@ -146,6 +148,9 @@ struct GpuResources {
     composite_layout: wgpu::BindGroupLayout,
     /// The uploaded stock mesh: its generation, buffer and vertex count.
     stock: Option<(u64, Option<wgpu::Buffer>, u32)>,
+    /// The uploaded stock edge lines: buffer and vertex count (with the stock's
+    /// generation).
+    stock_edges: Option<(wgpu::Buffer, u32)>,
     offscreen: Option<Offscreen>,
     format: wgpu::TextureFormat,
 }
@@ -485,6 +490,7 @@ pub fn install(render_state: &egui_wgpu::RenderState) {
         ),
         composite_layout,
         stock: None,
+        stock_edges: None,
         offscreen: None,
         format,
         uniforms,
@@ -631,6 +637,8 @@ pub struct VisualizerCallback {
     pub view: Mat4,
     /// The stock removal mesh, when the simulation is shown and finished.
     pub stock: Option<StockMesh>,
+    /// Whether only the stock's edges are drawn ("Show Edges Only"), not its faces.
+    pub stock_edges_only: bool,
     /// The view's rectangle in points, to size the offscreen target.
     pub rect: egui::Rect,
     /// Whether travel (rapids and moves with the spindle/laser off) is drawn.
@@ -676,6 +684,14 @@ impl GpuResources {
         if self.stock.as_ref().map(|s| s.0) == generation {
             return;
         }
+        self.stock_edges = stock.and_then(|m| {
+            let edges = m.edges.lock().take().unwrap_or_default();
+            let fits = (edges.len() * std::mem::size_of::<SceneVertex>()) as u64
+                <= device.limits().max_buffer_size;
+            // The edges are fewer than the mesh's vertices; a count past u32 is not drawn.
+            let count = u32::try_from(edges.len()).ok().filter(|_| fits)?;
+            (!edges.is_empty()).then(|| (scene_buffer(device, &edges), count))
+        });
         self.stock = stock.map(|m| {
             let floats = m.upload.lock().take().unwrap_or_default();
             let limit = device.limits().max_buffer_size;
@@ -751,15 +767,16 @@ impl GpuResources {
         });
     }
 
-    /// Draws the stock and then the axes, the machine bounds (when `bounds`) and the
-    /// toolpath, depth-tested, into the offscreen target; with no stock to draw, releases
-    /// the target.
+    /// Draws the stock (unless `edges_only`), its edges and then the axes, the machine
+    /// bounds (when `bounds`) and the toolpath, depth-tested, into the offscreen target;
+    /// with no stock to draw, releases the target.
     fn draw_offscreen(
         &mut self,
         device: &wgpu::Device,
         encoder: &mut wgpu::CommandEncoder,
         size: [u32; 2],
         bounds: bool,
+        edges_only: bool,
     ) {
         let Some((_, Some(_), _)) = &self.stock else {
             self.offscreen = None;
@@ -794,10 +811,16 @@ impl GpuResources {
             multiview_mask: None,
         });
         pass.set_bind_group(0, &self.bind_group, &[]);
-        pass.set_pipeline(&self.stock_pipeline);
-        pass.set_vertex_buffer(0, stock.slice(..));
-        pass.draw(0..*stock_count, 0..1);
+        if !edges_only {
+            pass.set_pipeline(&self.stock_pipeline);
+            pass.set_vertex_buffer(0, stock.slice(..));
+            pass.draw(0..*stock_count, 0..1);
+        }
         pass.set_pipeline(&self.line_depth_pipeline);
+        if let Some((edges, edge_count)) = &self.stock_edges {
+            pass.set_vertex_buffer(0, edges.slice(..));
+            pass.draw(0..*edge_count, 0..1);
+        }
         pass.set_vertex_buffer(0, self.axes.slice(..));
         pass.draw(0..self.axes_count, 0..1);
         if bounds {
@@ -887,7 +910,13 @@ impl egui_wgpu::CallbackTrait for VisualizerCallback {
         }
         gpu.upload_stock(device, self.stock.as_ref());
         let size = size_px(self.rect, screen, device.limits().max_texture_dimension_2d);
-        gpu.draw_offscreen(device, encoder, size, self.machine_bounds.is_some());
+        gpu.draw_offscreen(
+            device,
+            encoder,
+            size,
+            self.machine_bounds.is_some(),
+            self.stock_edges_only,
+        );
         Vec::new()
     }
 

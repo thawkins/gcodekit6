@@ -1,7 +1,8 @@
 //! Paints the design canvas with `egui::Painter`: the grid
 //! (minor lines at a fifth of the spacing), the work-area bounds, the origin axes, the shapes
 //! (selected in the error colour, grouped in the success colour, with offset/fillet/chamfer
-//! in the warning colour), text as its glyph outlines, the properties panel's live effect
+//! in the warning colour), text as its glyph outlines, a shade filled translucent orange,
+//! a masked image's picture only inside its boundary, the properties panel's live effect
 //! preview (warning colour), the selection handles, the dashed box of a drag, and the polyline
 //! being drawn with its rubber band.
 //!
@@ -16,7 +17,7 @@ use gcodekit6_designer::model::{DesignerShape, Shape};
 use lyon::path::iterator::PathIterator;
 
 use super::editing::{self, HANDLE_SIZE_PT};
-use super::{CanvasInput, CanvasView, ShapeFlags, text_outline};
+use super::{CanvasInput, CanvasView, ShapeFlags, area_fill, text_outline};
 use crate::theme::{self, Palette};
 
 /// Grid and line widths, in points.
@@ -109,10 +110,19 @@ pub fn paint(
             Stroke::new(2.0, palette.window_fg)
         };
         if let Shape::RasterImage(raster) = &obj.shape {
-            super::raster_texture::paint(painter, view, obj.id, raster);
+            paint_raster(painter, view, state, obj.id, raster);
+        }
+        if let Shape::Shade(shade) = &obj.shape
+            && let Some(mesh) = area_fill::fill_mesh(view, shade, area_fill::SHADE_FILL)
+        {
+            painter.add(EguiShape::mesh(mesh));
         }
         if modified {
             paint_shape(painter, view, &obj.get_effective_shape(), stroke);
+            // "Keep original": also draw the shape without its offset, as it is cut.
+            if let Some(original) = obj.original_copy() {
+                paint_shape(painter, view, &original.get_effective_shape(), stroke);
+            }
         } else {
             paint_shape(painter, view, &obj.shape, stroke);
         }
@@ -205,6 +215,28 @@ fn paint_shape(painter: &Painter, view: &CanvasView, shape: &Shape, stroke: Stro
     }
 }
 
+/// Paints a raster image's picture: inside its mask boundary when it is masked, nothing when
+/// its mask group is broken.
+fn paint_raster(
+    painter: &Painter,
+    view: &CanvasView,
+    state: &DesignerState,
+    id: u64,
+    raster: &gcodekit6_designer::model::RasterImage,
+) {
+    if !raster.mask_group {
+        super::raster_texture::paint(painter, view, id, raster);
+        return;
+    }
+    if let Ok(Some(boundary)) = state.mask_boundary(id) {
+        let mask = match boundary.get_effective_shape() {
+            Shape::Path(path) => path.rotated_render(),
+            shape => shape.render(),
+        };
+        super::raster_texture::paint_masked(painter, view, id, raster, &mask);
+    }
+}
+
 /// `shape`'s outlines in screen points, each with whether it is closed: a raster image is
 /// its box, text its glyph outlines, anything else the model's path flattened.
 fn outlines(view: &CanvasView, shape: &Shape) -> Vec<(Vec<Pos2>, bool)> {
@@ -223,6 +255,7 @@ fn outlines(view: &CanvasView, shape: &Shape) -> Vec<(Vec<Pos2>, bool)> {
     let path = match shape {
         Shape::Text(text) => text_outline::text_path(text).unwrap_or_else(|| shape.render()),
         Shape::Path(path) => path.rotated_render(),
+        Shape::Shade(shade) => shade.boundary.rotated_render(),
         _ => shape.render(),
     };
     for event in path.iter().flattened(tolerance) {

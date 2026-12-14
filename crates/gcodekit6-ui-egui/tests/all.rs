@@ -74,6 +74,8 @@ mod test_communication_layering;
 mod test_console_pane;
 #[path = "test_designer_app.rs"]
 mod test_designer_app;
+#[path = "test_designer_area_fill.rs"]
+mod test_designer_area_fill;
 #[path = "test_designer_array.rs"]
 mod test_designer_array;
 #[path = "test_designer_canvas.rs"]
@@ -94,10 +96,14 @@ mod test_designer_gallery;
 mod test_designer_import;
 #[path = "test_designer_layers.rs"]
 mod test_designer_layers;
+#[path = "test_designer_nested_pick.rs"]
+mod test_designer_nested_pick;
 #[path = "test_designer_new_file.rs"]
 mod test_designer_new_file;
 #[path = "test_designer_page_layout.rs"]
 mod test_designer_page_layout;
+#[path = "test_designer_path_edit.rs"]
+mod test_designer_path_edit;
 #[path = "test_designer_preview_cam_dispatch.rs"]
 mod test_designer_preview_cam_dispatch;
 #[path = "test_designer_properties.rs"]
@@ -234,5 +240,7 @@ mod test_visualizer_page_layout;
 mod test_visualizer_preview;
 #[path = "test_visualizer_stock.rs"]
 mod test_visualizer_stock;
+#[path = "test_wheel_scheme.rs"]
+mod test_wheel_scheme;
 #[path = "test_workspace.rs"]
 mod test_workspace;

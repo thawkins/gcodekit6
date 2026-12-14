@@ -121,15 +121,78 @@ fn test_gear_parameters() {
     let mut h = both(design(vec![Shape::Gear(gear)], 1));
     assert!(h.query_by_label("Width:").is_none(), "no size section");
     assert!(h.query_by_label("Angle:").is_none(), "no rotation section");
-    assert_eq!(field_text(&h, "Module:"), "2.00");
-    set_field(&mut h, "Module:", "3");
+    // Module and Pressure Angle offer the standard values (gcodekit5-design).
+    choose(&mut h, "Module:", "1.50");
     set_field(&mut h, "Teeth:", "24");
-    set_field(&mut h, "Pressure Angle:", "14.5");
-    set_field(&mut h, "Pressure Angle:", "50");
+    choose(&mut h, "Pressure Angle:", "14.5");
     let Shape::Gear(g) = first(&h) else {
         panic!("gear");
     };
-    assert!(close(g.module, 3.0) && g.teeth == 24 && close(g.pressure_angle_deg, 14.5));
+    assert!(close(g.module, 1.5) && g.teeth == 24 && close(g.pressure_angle_deg, 14.5));
+}
+
+/// Opens the drop-down labelled `label` and picks `option`.
+fn choose(
+    h: &mut egui_kittest::Harness<'_, crate::test_designer_properties::Both>,
+    label: &str,
+    option: &str,
+) {
+    let combo = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, label);
+    combo.click();
+    h.run();
+    h.get_by_label(option).click();
+    h.run();
+}
+
+/// The text the drop-down labelled `label` shows.
+fn combo_text(
+    h: &egui_kittest::Harness<'_, crate::test_designer_properties::Both>,
+    label: &str,
+) -> String {
+    let combo = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, label);
+    combo.value().unwrap_or_default()
+}
+
+#[test]
+fn test_gear_keeps_a_non_standard_module() {
+    let gear = DesignGear::new(Point::new(50.0, 50.0), 2.2, 20);
+    let h = both(design(vec![Shape::Gear(gear)], 1));
+    assert_eq!(combo_text(&h, "Module:"), "2.20");
+}
+
+#[test]
+fn test_sprocket_chain_standard_sets_pitch_and_roller() {
+    let sprocket = DesignSprocket::new(Point::new(50.0, 50.0), 7.0, 15);
+    let mut h = both(design(vec![Shape::Sprocket(sprocket)], 1));
+    assert_eq!(combo_text(&h, "Chain Standard:"), "Custom");
+    let before = undo_depth(&h);
+    choose(&mut h, "Chain Standard:", "ANSI 40 (1/2\" - 12.7 mm)");
+    let Shape::Sprocket(s) = first(&h) else {
+        panic!("sprocket");
+    };
+    assert!(close(s.pitch, 12.7) && close(s.roller_diameter, 7.95) && s.teeth == 15);
+    assert_eq!(undo_depth(&h), before + 1, "one step");
+    assert_eq!(
+        combo_text(&h, "Chain Standard:"),
+        "ANSI 40 (1/2\" - 12.7 mm)"
+    );
+}
+
+#[test]
+fn test_timing_pulley_belt_profile_sets_the_pitch() {
+    let path = generate_timing_pulley(Point::new(50.0, 50.0), 5.08, 20, 9.4, 5.0);
+    let mut pulley = DesignPath::from_lyon_path(&path);
+    pulley.parametric_source = Some(ParametricPathSource::TimingPulley {
+        pitch: 5.08,
+        teeth: 20,
+        belt_width: 9.4,
+        hole_radius: 5.0,
+    });
+    let mut h = both(design(vec![Shape::Path(pulley)], 1));
+    assert_eq!(combo_text(&h, "Belt Profile:"), "XL (0.200\" - 5.08 mm)");
+    choose(&mut h, "Belt Profile:", "GT2 / 2GT (2.0 mm)");
+    let params = timing_pulley(&first(&h)).expect("still a timing pulley");
+    assert!(close(params.0, 2.0) && params.1 == 20 && close(params.2, 9.4));
 }
 
 #[test]

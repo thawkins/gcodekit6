@@ -1,6 +1,6 @@
-//! Designer shape operations of the GTK canvas context menu and keys: Mirror X/Y, Align,
-//! Cut/Copy/Paste, the boolean operations and Group/Ungroup. Each runs the
-//! `gcodekit6-designer` operation GTK used, as one undo step.
+//! Designer shape operations of the canvas operations bar (the boolean operations, Mirror
+//! Horizontal/Vertical, Align, Image Mask), the context menu and keys (Cut/Copy/Paste,
+//! Group/Ungroup). Each runs the `gcodekit6-designer` operation GTK used, as one undo step.
 
 use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
@@ -28,15 +28,23 @@ fn menu_item(h: &mut Harness<'_, DesignerPane>, x: f32, y: f32, item: &str) {
     h.run();
 }
 
+/// Selects every shape and clicks the operations bar's `item`.
+fn bar_item(h: &mut Harness<'_, DesignerPane>, item: &str) {
+    h.state_mut().state_mut().select_all();
+    h.run();
+    h.get_by_label(item).click();
+    h.run();
+}
+
 #[test]
-fn test_mirror_x_and_y_from_context_menu_are_undoable() {
+fn test_mirror_horizontal_and_vertical_from_the_bar_are_undoable() {
     // Two squares side by side: mirroring the selection on X swaps them about its centre.
     let mut h = harness(pane_with_rects(&[
         (0.0, 0.0, 10.0, 10.0),
         (30.0, 0.0, 10.0, 20.0),
     ]));
     let [a, b] = [ids(h.state())[0], ids(h.state())[1]];
-    menu_item(&mut h, 5.0, 5.0, "Mirror on X");
+    bar_item(&mut h, "Mirror Horizontal");
     assert!(close4(bounds(h.state(), a), (30.0, 0.0, 40.0, 10.0)));
     assert!(close4(bounds(h.state(), b), (0.0, 0.0, 10.0, 20.0)));
     assert_eq!(ids(h.state()), vec![a, b], "mirror keeps the shapes");
@@ -45,8 +53,8 @@ fn test_mirror_x_and_y_from_context_menu_are_undoable() {
     assert!(close4(bounds(h.state(), a), (0.0, 0.0, 10.0, 10.0)));
     assert!(close4(bounds(h.state(), b), (30.0, 0.0, 40.0, 20.0)));
 
-    // Mirror on Y flips about the selection's horizontal centre line (y = 10).
-    menu_item(&mut h, 5.0, 5.0, "Mirror on Y");
+    // Mirror Vertical flips about the selection's horizontal centre line (y = 10).
+    bar_item(&mut h, "Mirror Vertical");
     assert!(close4(bounds(h.state(), a), (0.0, 10.0, 10.0, 20.0)));
     assert!(close4(bounds(h.state(), b), (30.0, 0.0, 40.0, 20.0)));
     h.state_mut().undo();
@@ -58,7 +66,7 @@ fn test_mirror_x_and_y_from_context_menu_are_undoable() {
 /// A shape's bounds: min x, min y, max x, max y (mm).
 type Bounds = (f64, f64, f64, f64);
 
-/// The Align submenu's entries and the bounds each leaves the squares (0,0)-(10,10) and
+/// The bar's Align buttons and the bounds each leaves the squares (0,0)-(10,10) and
 /// (30,5)-(40,25) at.
 const ALIGNMENTS: [(&str, Bounds, Bounds); 6] = [
     ("Align Left", (0.0, 0.0, 10.0, 10.0), (0.0, 5.0, 10.0, 25.0)),
@@ -90,18 +98,14 @@ const ALIGNMENTS: [(&str, Bounds, Bounds); 6] = [
 ];
 
 #[test]
-fn test_align_submenu_aligns_the_selection_in_one_undo_step() {
+fn test_align_buttons_align_the_selection_in_one_undo_step() {
     for (item, want_a, want_b) in ALIGNMENTS {
         let mut h = harness(pane_with_rects(&[
             (0.0, 0.0, 10.0, 10.0),
             (30.0, 5.0, 10.0, 20.0),
         ]));
         let [a, b] = [ids(h.state())[0], ids(h.state())[1]];
-        open_menu_with_all_selected(&mut h, 5.0, 5.0);
-        h.get_by_label("Align").click();
-        h.run();
-        h.get_by_label(item).click();
-        h.run();
+        bar_item(&mut h, item);
         assert!(close4(bounds(h.state(), a), want_a), "{item}: a");
         assert!(close4(bounds(h.state(), b), want_b), "{item}: b");
         h.state_mut().undo();
@@ -117,20 +121,61 @@ fn test_align_submenu_aligns_the_selection_in_one_undo_step() {
     }
 }
 
+/// The operations bar's buttons, in bar order, and the fewest selected shapes each needs.
+const BAR: [(&str, usize); 12] = [
+    ("Union", 2),
+    ("Diff", 2),
+    ("Inter", 2),
+    ("Mirror Horizontal", 1),
+    ("Mirror Vertical", 1),
+    ("Align Left", 2),
+    ("Align Right", 2),
+    ("Align Top", 2),
+    ("Align Bottom", 2),
+    ("Align Center X", 2),
+    ("Align Center Y", 2),
+    ("Image Mask", usize::MAX),
+];
+
 #[test]
-fn test_align_needs_two_shapes() {
-    let mut h = harness(pane_with_rects(&[(0.0, 0.0, 10.0, 10.0)]));
-    let p = screen(&h, 5.0, 5.0);
-    crate::test_designer_canvas::click(&mut h, p);
-    click_with(&mut h, p, PointerButton::Secondary, Modifiers::NONE);
-    assert!(
-        h.query_by_label("Mirror on X").is_some(),
-        "the menu is open"
-    );
-    assert!(
-        h.query_by_label("Align").is_none(),
-        "GTK shows Align for 2+"
-    );
+fn test_operations_bar_enables_each_button_by_selection_count() {
+    let mut h = harness(pane_with_rects(&[
+        (0.0, 0.0, 10.0, 10.0),
+        (30.0, 0.0, 10.0, 10.0),
+    ]));
+    let [a, b] = [ids(h.state())[0], ids(h.state())[1]];
+    for (count, picked) in [(0, vec![]), (1, vec![a]), (2, vec![a, b])] {
+        let state = h.state_mut().state_mut();
+        state.deselect_all();
+        for id in picked {
+            state.canvas.select_shape(id, true);
+        }
+        h.run();
+        for (item, needs) in BAR {
+            let disabled = h.get_by_label(item).accesskit_node().is_disabled();
+            assert_eq!(disabled, count < needs, "{item} with {count} selected");
+        }
+    }
+}
+
+#[test]
+fn test_context_menu_no_longer_lists_the_bar_operations() {
+    let mut h = harness(pane_with_rects(&[
+        (0.0, 0.0, 10.0, 10.0),
+        (5.0, 0.0, 10.0, 10.0),
+    ]));
+    open_menu_with_all_selected(&mut h, 5.0, 5.0);
+    assert!(h.query_by_label("Group").is_some(), "the menu is open");
+    for item in ["Align", "Mirror on X", "Mirror on Y"] {
+        assert!(h.query_by_label(item).is_none(), "{item}");
+    }
+    for (item, _) in BAR {
+        assert_eq!(
+            h.query_all_by_label(item).count(),
+            1,
+            "{item}: the bar only"
+        );
+    }
 }
 
 /// The app's designer holding the two squares, both selected after a click on the canvas
@@ -243,8 +288,6 @@ fn test_cut_removes_the_selection_and_paste_brings_it_back() {
         "Cut",
         "Copy",
         "Delete",
-        "Mirror on X",
-        "Mirror on Y",
         "Array...",
         "Rotate",
         "Convert to Path",
@@ -326,7 +369,7 @@ fn test_clipboard_keys_run_on_the_canvas_but_not_while_typing() {
     assert_eq!(ids(&designer.borrow()), before);
 }
 
-/// The boolean entries of the context menu and the bounds each leaves of the squares
+/// The boolean buttons of the operations bar and the bounds each leaves of the squares
 /// (0,0)-(20,20) and (10,0)-(30,20).
 const BOOLEANS: [(&str, Bounds); 3] = [
     ("Union", (0.0, 0.0, 30.0, 20.0)),
@@ -342,7 +385,7 @@ fn test_boolean_ops_replace_the_selection_by_one_new_shape_in_one_undo_step() {
             (10.0, 0.0, 20.0, 20.0),
         ]));
         let originals = ids(h.state());
-        menu_item(&mut h, 5.0, 5.0, item);
+        bar_item(&mut h, item);
         let now = ids(h.state());
         assert_eq!(now.len(), 1, "{item}");
         assert!(!originals.contains(&now[0]), "{item}: a new id");
@@ -364,19 +407,6 @@ fn test_boolean_ops_replace_the_selection_by_one_new_shape_in_one_undo_step() {
             bounds(h.state(), originals[1]),
             (10.0, 0.0, 30.0, 20.0)
         ));
-    }
-}
-
-#[test]
-fn test_boolean_ops_need_two_shapes() {
-    let mut h = harness(pane_with_rects(&[(0.0, 0.0, 10.0, 10.0)]));
-    open_menu_with_all_selected(&mut h, 5.0, 5.0);
-    assert!(
-        h.query_by_label("Mirror on X").is_some(),
-        "the menu is open"
-    );
-    for (item, _) in BOOLEANS {
-        assert!(h.query_by_label(item).is_none(), "{item}");
     }
 }
 
@@ -472,17 +502,57 @@ fn test_key_edits_count_as_design_changes() {
 
 #[test]
 fn test_context_menu_edits_count_as_design_changes() {
-    for item in ["Mirror on X", "Union", "Copy", "Group"] {
+    for (item, menu) in [
+        ("Mirror Horizontal", false),
+        ("Union", false),
+        ("Copy", true),
+        ("Group", true),
+    ] {
         let mut h = harness(pane_with_rects(&[
             (0.0, 0.0, 20.0, 20.0),
             (10.0, 0.0, 20.0, 20.0),
         ]));
-        open_menu_with_all_selected(&mut h, 5.0, 5.0);
+        if menu {
+            open_menu_with_all_selected(&mut h, 5.0, 5.0);
+        } else {
+            h.state_mut().state_mut().select_all();
+            h.run();
+        }
         let before = h.state().revision();
         h.get_by_label(item).click();
         h.run();
         assert!(h.state().revision() > before, "{item}");
     }
+}
+
+#[test]
+fn test_convert_is_disabled_when_the_selection_is_already_that_type() {
+    let mut h = harness(pane_with_rects(&[
+        (0.0, 0.0, 10.0, 10.0),
+        (30.0, 0.0, 10.0, 10.0),
+    ]));
+    let disabled = |h: &Harness<'_, DesignerPane>, item: &str| {
+        h.get_by_label(item).accesskit_node().is_disabled()
+    };
+    open_menu_with_all_selected(&mut h, 5.0, 5.0);
+    assert!(disabled(&h, "Convert to Rectangle"), "all rectangles");
+    assert!(!disabled(&h, "Convert to Path"));
+    h.get_by_label("Convert to Path").click();
+    h.run();
+    // One path, selected: now Convert to Path is the one disabled.
+    open_menu_with_all_selected(&mut h, 5.0, 5.0);
+    assert!(disabled(&h, "Convert to Path"), "all paths");
+    assert!(!disabled(&h, "Convert to Rectangle"));
+    h.key_press(egui::Key::Escape);
+    h.run();
+    // A path and a rectangle: both enabled.
+    h.state_mut()
+        .state_mut()
+        .add_shape_with_undo(Shape::Rectangle(DesignRectangle::new(
+            60.0, 0.0, 10.0, 10.0,
+        )));
+    open_menu_with_all_selected(&mut h, 5.0, 5.0);
+    assert!(!disabled(&h, "Convert to Path") && !disabled(&h, "Convert to Rectangle"));
 }
 
 #[test]

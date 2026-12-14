@@ -55,18 +55,32 @@ mod test_import_svg_rect_radius_units;
 mod test_import_transforms_units;
 #[path = "test_laser_merge_and_arc_ramp.rs"]
 mod test_laser_merge_and_arc_ramp;
+#[path = "test_mask_engraving.rs"]
+mod test_mask_engraving;
 #[path = "test_model_shape_transforms.rs"]
 mod test_model_shape_transforms;
+#[path = "test_offset_keep_original.rs"]
+mod test_offset_keep_original;
 #[path = "test_offset_open_path.rs"]
 mod test_offset_open_path;
 #[path = "test_path_rotation.rs"]
 mod test_path_rotation;
+#[path = "test_path_split.rs"]
+mod test_path_split;
 #[path = "test_pocket_bounds.rs"]
 mod test_pocket_bounds;
 #[path = "test_pocket_holes.rs"]
 mod test_pocket_holes;
+#[path = "test_select_smallest_first.rs"]
+mod test_select_smallest_first;
+#[path = "test_shade_object.rs"]
+mod test_shade_object;
 #[path = "test_shape_model_mirror_bounds.rs"]
 mod test_shape_model_mirror_bounds;
+#[path = "test_standards.rs"]
+mod test_standards;
+#[path = "test_text_convert_to_path.rs"]
+mod test_text_convert_to_path;
 #[path = "test_text_layout.rs"]
 mod test_text_layout;
 #[path = "test_undo_order_and_groups.rs"]

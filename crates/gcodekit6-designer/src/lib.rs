@@ -48,6 +48,7 @@ pub mod shape_store;
 pub mod shapes;
 pub mod spatial_index;
 pub mod spatial_manager;
+pub mod standards;
 pub mod stock_removal;
 pub mod tool_library;
 pub mod toolpath;

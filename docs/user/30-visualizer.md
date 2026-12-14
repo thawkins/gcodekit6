@@ -20,8 +20,11 @@ When a G-code file is loaded, the visualizer shows:
 | Action | Control |
 |--------|---------|
 | **Orbit** | Left button + drag |
-| **Pan** | Shift + left button + drag |
-| **Zoom** | Scroll wheel |
+| **Pan** | Shift + left button + drag, or middle button + drag |
+| **Zoom** | Scroll wheel (toward the pointer; wheel up zooms in) |
+| **Fast zoom** | Alt + scroll wheel |
+| **Scroll sideways** | Shift + scroll wheel |
+| **Scroll up and down** | Ctrl + scroll wheel |
 
 ### NavCube
 
@@ -58,6 +61,7 @@ Toggle visibility of visual elements:
 | **Show Grid** | Reference grid on the XY plane |
 | **Show Machine Bounds** | The active device's work area |
 | **Show Stock Removal** | The stock removal simulation (see below) |
+| **Show Edges Only** | Under Show Stock Removal: hides the stock's faces and draws only its edges |
 
 Grid spacing is set with **Grid spacing** in the same sidebar.
 
@@ -65,7 +69,8 @@ Grid spacing is set with **Grid spacing** in the same sidebar.
 
 The visualizer can simulate material removal:
 
-- Displays a height-map rendering showing depth of cuts
+- Displays a height-map rendering showing depth of cuts, with the stock's edges and the
+  rims and floors of the cuts outlined in blue (**Show Edges Only** shows just those lines)
 - Color gradient indicates material depth
 - Progress percentage shown during simulation
 - Updates as the program streams to the machine

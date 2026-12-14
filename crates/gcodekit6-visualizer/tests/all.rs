@@ -23,6 +23,8 @@ mod audit_followup_regressions;
 mod gcode_parsing_regressions;
 #[path = "test_camera_matrices.rs"]
 mod test_camera_matrices;
+#[path = "test_stock_edges.rs"]
+mod test_stock_edges;
 #[path = "test_stock_removal_heightmap.rs"]
 mod test_stock_removal_heightmap;
 #[path = "test_visualizer_reparse.rs"]

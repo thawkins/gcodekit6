@@ -2,7 +2,8 @@
 //! maximum power (%), resolution (PPI), scan direction, bidirectional, invert, dithering
 //! and the halftone threshold.
 //!
-//! Every change applies to all selected raster images as one undo step. These limits
+//! Shown for one selected raster image, or a selected mask group's image. Every change
+//! applies to all selected raster images as one undo step. These limits
 //! apply: rates 0 or more, powers 0 to 100, resolution 1 to 1000 PPI, threshold 0 to 255.
 //!
 //! Dependencies: `egui`, `gcodekit6-designer` (model).
@@ -134,7 +135,7 @@ pub fn apply(cx: &mut Ctx<'_>, key: &str, text: &str) -> Option<Check> {
     if !key.starts_with("image_") {
         return None;
     }
-    let Some(Shape::RasterImage(r)) = cx.summary.single() else {
+    let Some(Shape::RasterImage(r)) = cx.summary.image() else {
         return Some(Ok(()));
     };
     let n = numerics(r).into_iter().find(|n| n.key == key)?;
@@ -146,7 +147,7 @@ pub fn apply(cx: &mut Ctx<'_>, key: &str, text: &str) -> Option<Check> {
 
 /// The Laser Engraving section.
 pub fn show(ui: &mut egui::Ui, cx: &mut Ctx<'_>) {
-    let Some(Shape::RasterImage(r)) = cx.summary.single() else {
+    let Some(Shape::RasterImage(r)) = cx.summary.image() else {
         return;
     };
     let tr = cx.tr;

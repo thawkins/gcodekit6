@@ -33,8 +33,8 @@ mod zero_reference;
 
 pub use heightmap::{HeightMap, MAX_STOCK_CELLS};
 pub use mesh::{
-    MAX_MESH_FLOATS, MESH_FLOATS_PER_VERTEX, generate_surface_mesh, generate_surface_mesh_within,
-    grid_face_count_within,
+    MAX_EDGE_POINTS, MAX_MESH_FLOATS, MESH_FLOATS_PER_VERTEX, generate_surface_mesh,
+    generate_surface_mesh_within, grid_face_count_within,
 };
 pub use simulator::StockSimulator3D;
 pub use toolpath::{ToolpathSegment, ToolpathSegmentType, toolpath_from_commands};

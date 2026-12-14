@@ -257,6 +257,36 @@ impl DesignerState {
         self.push_command(cmd);
     }
 
+    /// Sets whether the selected shapes keep their outline without the offset (drawn and
+    /// cut) next to the offset result. Recorded as one undo step; nothing is recorded when
+    /// no selected shape changes.
+    ///
+    /// # Arguments
+    /// * `keep` - Whether to keep the original outline.
+    pub fn set_keep_original_selected(&mut self, keep: bool) {
+        let commands: Vec<DesignerCommand> = self
+            .canvas
+            .shapes()
+            .filter(|s| s.selected && s.keep_original != keep)
+            .map(|obj| {
+                let mut new_obj = obj.clone();
+                new_obj.keep_original = keep;
+                DesignerCommand::ChangeProperty(ChangeProperty {
+                    id: obj.id,
+                    old_state: obj.clone(),
+                    new_state: new_obj,
+                })
+            })
+            .collect();
+        if commands.is_empty() {
+            return;
+        }
+        self.push_command(DesignerCommand::CompositeCommand(CompositeCommand {
+            commands,
+            name: "Set Keep Original".to_string(),
+        }));
+    }
+
     /// Sets the chamfer for the selected shapes.
     pub fn set_chamfer_selected(&mut self, distance: f64) {
         self.set_corner_selected("Set Chamfer", |o| o.chamfer = distance, |o| o.fillet = 0.0);

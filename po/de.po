@@ -1500,11 +1500,11 @@ msgstr "Differenz"
 msgid "Inter"
 msgstr "Schnitt"
 
-msgid "Mirror on X"
-msgstr "An X spiegeln"
+msgid "Mirror Horizontal"
+msgstr "Horizontal spiegeln"
 
-msgid "Mirror on Y"
-msgstr "An Y spiegeln"
+msgid "Mirror Vertical"
+msgstr "Vertikal spiegeln"
 
 msgid "Array..."
 msgstr "Anordnung..."
@@ -1718,6 +1718,9 @@ msgstr "Geometrieoperationen"
 
 msgid "Offset:"
 msgstr "Versatz:"
+
+msgid "Keep original"
+msgstr "Original behalten"
 
 msgid "Chamfer:"
 msgstr "Fase:"
@@ -4657,6 +4660,27 @@ msgstr "In Pfad umwandeln"
 msgid "Convert to Rectangle"
 msgstr "In Rechteck umwandeln"
 
+msgid "Divide"
+msgstr "Teilen"
+
+msgid "Join"
+msgstr "Verbinden"
+
+msgid "Right-click on a vertex of the path to divide it there"
+msgstr "Rechtsklick auf einen Knoten des Pfads, um ihn dort zu teilen"
+
+msgid "Select two paths to join"
+msgstr "Zwei Pfade zum Verbinden auswählen"
+
+msgid "Paths with different settings or groups cannot be joined"
+msgstr "Pfade mit unterschiedlichen Einstellungen oder Gruppen können nicht verbunden werden"
+
+msgid "The paths have no open endpoints within 0.1 mm of each other"
+msgstr "Die Pfade haben keine offenen Endpunkte im Abstand von höchstens 0,1 mm"
+
+msgid "An endpoint meets more than one endpoint of the other path"
+msgstr "Ein Endpunkt trifft mehr als einen Endpunkt des anderen Pfads"
+
 msgid "Reset All"
 msgstr "Alle zurücksetzen"
 
@@ -4782,3 +4806,45 @@ msgstr "Gerätemanager öffnen"
 
 msgid "Not now"
 msgstr "Nicht jetzt"
+
+msgid "Shade"
+msgstr "Schraffur"
+
+msgid "Shade Engraving"
+msgstr "Schraffur-Gravur"
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr "Nur ein Pfad mit ausschließlich geschlossenen Konturen kann schraffiert werden"
+
+msgid "Image Mask"
+msgstr "Bildmaske"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Mittlere Maustaste klicken und ziehen – Bildausschnitt"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+Mausrad: Schnellzoom +/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Umschalt+Mausrad: Horizontal scrollen"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Strg+Mausrad: Vertikal scrollen"
+
+msgid "Chain Standard:"
+msgstr "Kettenstandard:"
+
+msgid "Belt Profile:"
+msgstr "Riemenprofil:"
+
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+msgid "Show Edges Only"
+msgstr "Nur Kanten anzeigen"
+
+msgid "Hide solid faces and display only the stock edges"
+msgstr "Massive Flächen ausblenden und nur die Kanten des Rohmaterials anzeigen"
+
+msgid "Invalid image mask; image not engraved"
+msgstr "Ungültige Bildmaske; Bild nicht graviert"

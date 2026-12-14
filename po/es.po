@@ -1506,11 +1506,11 @@ msgstr "Difer"
 msgid "Inter"
 msgstr "Inter"
 
-msgid "Mirror on X"
-msgstr "Simetría X"
+msgid "Mirror Horizontal"
+msgstr "Simetría horizontal"
 
-msgid "Mirror on Y"
-msgstr "Simetría Y"
+msgid "Mirror Vertical"
+msgstr "Simetría vertical"
 
 msgid "Array..."
 msgstr "Matriz..."
@@ -1724,6 +1724,9 @@ msgstr "Operaciones geométricas"
 
 msgid "Offset:"
 msgstr "Desfase:"
+
+msgid "Keep original"
+msgstr "Conservar original"
 
 msgid "Chamfer:"
 msgstr "Chaflán:"
@@ -4660,6 +4663,27 @@ msgstr "Convertir en trazado"
 msgid "Convert to Rectangle"
 msgstr "Convertir en rectángulo"
 
+msgid "Divide"
+msgstr "Dividir"
+
+msgid "Join"
+msgstr "Unir"
+
+msgid "Right-click on a vertex of the path to divide it there"
+msgstr "Haga clic derecho en un vértice del trazado para dividirlo allí"
+
+msgid "Select two paths to join"
+msgstr "Seleccione dos trazados para unir"
+
+msgid "Paths with different settings or groups cannot be joined"
+msgstr "No se pueden unir trazados con distintos ajustes o grupos"
+
+msgid "The paths have no open endpoints within 0.1 mm of each other"
+msgstr "Los trazados no tienen extremos abiertos a menos de 0,1 mm entre sí"
+
+msgid "An endpoint meets more than one endpoint of the other path"
+msgstr "Un extremo coincide con más de un extremo del otro trazado"
+
 msgid "Reset All"
 msgstr "Restablecer todo"
 
@@ -4785,3 +4809,45 @@ msgstr "Abrir el Administrador de dispositivos"
 
 msgid "Not now"
 msgstr "Ahora no"
+
+msgid "Shade"
+msgstr "Sombreado"
+
+msgid "Shade Engraving"
+msgstr "Grabado de sombreado"
+
+msgid "Only a path whose contours are all closed can be shaded"
+msgstr "Solo se puede sombrear un trazado con todos sus contornos cerrados"
+
+msgid "Image Mask"
+msgstr "Máscara de imagen"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Clic con el botón central y arrastrar - Encuadre"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+Rueda ratón: Zoom rápido+/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Shift+Rueda ratón: Desplazamiento horizontal"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Ctrl+Rueda ratón: Desplazamiento vertical"
+
+msgid "Chain Standard:"
+msgstr "Norma de cadena:"
+
+msgid "Belt Profile:"
+msgstr "Perfil de correa:"
+
+msgid "Custom"
+msgstr "Personalizado"
+
+msgid "Show Edges Only"
+msgstr "Mostrar solo aristas"
+
+msgid "Hide solid faces and display only the stock edges"
+msgstr "Oculta las caras sólidas y muestra solo las aristas del material"
+
+msgid "Invalid image mask; image not engraved"
+msgstr "Máscara de imagen no válida; imagen no grabada"

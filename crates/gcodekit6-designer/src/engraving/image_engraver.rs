@@ -11,11 +11,15 @@
 //! - halftoning works per pixel (cell size 1);
 //! - every burn gets an [`OVERSCAN_MM`] laser-off run-up and run-out, and the image origin is
 //!   kept at least [`OVERSCAN_MM`] from 0 so the run-up stays at or above X/Y 0;
-//! - transparent pixels are composited onto white before engraving.
+//! - transparent pixels are composited onto white before engraving;
+//! - a mask ([`ImageEngraver::with_mask`]) clips every scan line to a closed shape: a circle
+//!   or ellipse exactly, a rectangle, triangle, polygon or path by its straight edges (holes
+//!   by the even-odd rule). Curved edges (a rounded rectangle, a path with curves) are
+//!   refused.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use gcodekit6_camtools::laser_engraver::{
-    BitmapImageEngraver, EngravingParameters, ImageTransformations,
+    BitmapImageEngraver, EngravingParameters, ImageTransformations, ScanClip,
 };
 use image::DynamicImage;
 use std::path::Path;
@@ -135,9 +139,150 @@ impl EngravingParams {
     }
 }
 
+use super::shade_engraver::{Ring, scan_spans};
+use crate::model::{DesignerShape, Shape};
+
 /// Engraves one designer raster image through [`BitmapImageEngraver`].
 pub struct ImageEngraver {
     engraver: BitmapImageEngraver,
+    direction: ScanDirection,
+}
+
+/// A mask's geometry in work coordinates.
+enum ImageMask {
+    /// Centre and radius.
+    Circle { x: f64, y: f64, radius: f64 },
+    /// Centre, radii and rotation (degrees).
+    Ellipse {
+        x: f64,
+        y: f64,
+        rx: f64,
+        ry: f64,
+        rotation: f64,
+    },
+    /// Closed straight-edged rings, even-odd.
+    Rings(Vec<Ring>),
+}
+
+impl ImageMask {
+    /// The mask geometry of `boundary`, or why it cannot mask an image.
+    fn of(boundary: &Shape) -> Result<Self> {
+        let finite = |values: &[f64]| values.iter().all(|v| v.is_finite());
+        let path = match boundary {
+            Shape::Circle(c) => {
+                if !finite(&[c.center.x, c.center.y, c.radius]) || c.radius <= 0.0 {
+                    bail!("Image mask circle has invalid geometry");
+                }
+                return Ok(Self::Circle {
+                    x: c.center.x,
+                    y: c.center.y,
+                    radius: c.radius,
+                });
+            }
+            Shape::Ellipse(e) => {
+                if !finite(&[e.center.x, e.center.y, e.rx, e.ry, e.rotation])
+                    || e.rx <= 0.0
+                    || e.ry <= 0.0
+                {
+                    bail!("Image mask ellipse has invalid geometry");
+                }
+                return Ok(Self::Ellipse {
+                    x: e.center.x,
+                    y: e.center.y,
+                    rx: e.rx,
+                    ry: e.ry,
+                    rotation: e.rotation,
+                });
+            }
+            Shape::Path(p) => p.rotated_render(),
+            Shape::Rectangle(_) | Shape::Triangle(_) | Shape::Polygon(_) => boundary.render(),
+            Shape::Line(_)
+            | Shape::Text(_)
+            | Shape::Gear(_)
+            | Shape::Sprocket(_)
+            | Shape::RasterImage(_)
+            | Shape::Shade(_) => bail!("Unsupported image mask boundary"),
+        };
+        let mut rings: Vec<Ring> = Vec::new();
+        for event in path.iter() {
+            let at = |p: lyon::math::Point| (f64::from(p.x), f64::from(p.y));
+            match event {
+                lyon::path::Event::Begin { at: p } => rings.push(vec![at(p)]),
+                lyon::path::Event::Line { to, .. } => {
+                    if let Some(ring) = rings.last_mut() {
+                        ring.push(at(to));
+                    }
+                }
+                lyon::path::Event::End { close: true, .. } => {}
+                lyon::path::Event::End { close: false, .. } => bail!("Image mask is open"),
+                lyon::path::Event::Quadratic { .. } | lyon::path::Event::Cubic { .. } => {
+                    bail!("Image masks with curved edges are not supported")
+                }
+            }
+        }
+        if rings.is_empty()
+            || rings
+                .iter()
+                .any(|ring| ring.len() < 3 || ring.iter().any(|&(x, y)| !finite(&[x, y])))
+        {
+            bail!("Image mask has invalid geometry");
+        }
+        Ok(Self::Rings(rings))
+    }
+
+    /// The clip of lines scanned in `direction`: the spans inside the mask along each line.
+    fn clip(self, direction: ScanDirection) -> ScanClip {
+        let vertical = direction == ScanDirection::Vertical;
+        // (along, across) of a work point.
+        let swap = move |x: f64, y: f64| if vertical { (y, x) } else { (x, y) };
+        match self {
+            Self::Circle { x, y, radius } => {
+                let (along_c, across_c) = swap(x, y);
+                Box::new(move |across| {
+                    let d = across - across_c;
+                    if d.abs() < radius {
+                        let half = (radius * radius - d * d).sqrt();
+                        vec![(along_c - half, along_c + half)]
+                    } else {
+                        Vec::new()
+                    }
+                })
+            }
+            Self::Ellipse {
+                x,
+                y,
+                rx,
+                ry,
+                rotation,
+            } => {
+                // The ellipse's quadratic form: along-variance, across-variance, covariance.
+                let (sin, cos) = rotation.to_radians().sin_cos();
+                let (rx2, ry2) = (rx * rx, ry * ry);
+                let x_var = rx2 * cos * cos + ry2 * sin * sin;
+                let y_var = rx2 * sin * sin + ry2 * cos * cos;
+                let cov = (rx2 - ry2) * sin * cos;
+                let (along_c, across_c) = swap(x, y);
+                let across_var = if vertical { x_var } else { y_var };
+                Box::new(move |across| {
+                    let t = (across - across_c) / across_var.sqrt();
+                    if t.abs() < 1.0 {
+                        let center = along_c + cov / across_var * (across - across_c);
+                        let half = rx * ry / across_var.sqrt() * (1.0 - t * t).sqrt();
+                        vec![(center - half, center + half)]
+                    } else {
+                        Vec::new()
+                    }
+                })
+            }
+            Self::Rings(rings) => {
+                let rings: Vec<Ring> = rings
+                    .into_iter()
+                    .map(|ring| ring.into_iter().map(|(x, y)| swap(x, y)).collect())
+                    .collect();
+                Box::new(move |across| scan_spans(&rings, across))
+            }
+        }
+    }
 }
 
 impl ImageEngraver {
@@ -172,7 +317,34 @@ impl ImageEngraver {
     /// The parameters are invalid (see [`BitmapImageEngraver::from_image`]).
     pub fn from_image(img: DynamicImage, params: EngravingParams) -> Result<Self> {
         let engraver = BitmapImageEngraver::from_image(on_white(img), params.to_camtools())?;
-        Ok(Self { engraver })
+        Ok(Self {
+            engraver,
+            direction: params.scan_direction,
+        })
+    }
+
+    /// Engraves only inside `boundary` (see the module docs for the shapes accepted).
+    ///
+    /// # Arguments
+    /// * `boundary` - The mask shape, in work coordinates, with its effects applied.
+    ///
+    /// # Errors
+    /// The boundary is not a closed, straight-edged (or circular, elliptical) shape with
+    /// valid geometry.
+    pub fn with_mask(self, boundary: &Shape) -> Result<Self> {
+        let clip = ImageMask::of(boundary)?.clip(self.direction);
+        Ok(Self {
+            engraver: self.engraver.with_clip(clip),
+            direction: self.direction,
+        })
+    }
+
+    /// Checks that `boundary` can mask an image ([`Self::with_mask`]).
+    ///
+    /// # Errors
+    /// Why it cannot.
+    pub fn validate_mask(boundary: &Shape) -> Result<()> {
+        ImageMask::of(boundary).map(|_| ())
     }
 
     /// Get the output dimensions in millimeters
