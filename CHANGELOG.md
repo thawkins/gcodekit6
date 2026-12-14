@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Docs: `docs/reports/2026-12-14-three-day-change-report.md` lists every change from
+  2026-12-11 to 2026-12-14, where each came from (gcodekit5-design sync, Copilot review, CI
+  dependency audit) and how the need was found.
+
 ### Changed
 - Designer: an open polyline (or other open path of one piece) can be offset: it moves to a
   parallel open polyline, a positive Offset to the left of the direction it was drawn in and
