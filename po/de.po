@@ -4818,3 +4818,15 @@ msgstr "Nur ein Pfad mit ausschließlich geschlossenen Konturen kann schraffiert
 
 msgid "Image Mask"
 msgstr "Bildmaske"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Mittlere Maustaste klicken und ziehen – Bildausschnitt"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+Mausrad: Schnellzoom +/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Umschalt+Mausrad: Horizontal scrollen"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Strg+Mausrad: Vertikal scrollen"

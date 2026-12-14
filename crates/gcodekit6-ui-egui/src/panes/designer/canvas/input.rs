@@ -8,8 +8,9 @@
 //!   ellipse and snaps a line to 45 degrees). Polyline: clicks add points, Enter finishes an
 //!   open path, a double-click or right-click a closed one, Escape cancels. Text: a click
 //!   opens the Add Text dialog for the snapped point.
-//! - Pan tool or middle drag pans; the wheel pans; Ctrl/Cmd+wheel or a pinch zooms about the
-//!   pointer.
+//! - Pan tool or middle drag pans; the wheel or a pinch zooms about the pointer (Alt:
+//!   faster), Shift+wheel scrolls sideways and Ctrl/Cmd+wheel up and down, as in the
+//!   Visualizer ([`crate::panes::wheel`]).
 //! - With the canvas focused (after a press in it): Delete/Backspace delete the selection,
 //!   Escape cancels a polyline or deselects. A text field elsewhere owns the keyboard
 //!   instead, so these never fire while typing.
@@ -367,7 +368,8 @@ impl CanvasInput {
         }
     }
 
-    /// Wheel pans; Ctrl/Cmd+wheel and pinch zoom about the pointer.
+    /// The wheel and a pinch zoom about the pointer; Shift/Ctrl+wheel scroll
+    /// ([`crate::panes::wheel`]).
     fn wheel(
         &mut self,
         ui: &egui::Ui,
@@ -378,10 +380,12 @@ impl CanvasInput {
         let Some(p) = response.hover_pos() else {
             return;
         };
-        let (zoom, scroll) = ui.input(|i| (i.zoom_delta(), i.smooth_scroll_delta()));
-        if (zoom - 1.0).abs() > f32::EPSILON {
+        let input = crate::panes::wheel::read(ui);
+        let zoom = (1.0 / crate::panes::wheel::NOTCH_SCALE).powf(input.zoom_notches) * input.pinch;
+        if (zoom - 1.0).abs() > f32::EPSILON && zoom.is_finite() {
             editing::zoom_at(state, view, p, f64::from(zoom));
         }
+        let scroll = input.scroll;
         if scroll != egui::Vec2::ZERO {
             state
                 .canvas

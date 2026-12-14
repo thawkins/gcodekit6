@@ -64,7 +64,7 @@ nextest for the touched crate, CHANGELOG and SPEC entry. One PR per step.
 7. **[Done 2026-12-14] Raster mask (gap 7).** Mask relation on a group (one image + one closed straight-edged shape);
    image engraver clips scan spans to the mask; canvas clip; save/load. Verify: port
    `test_mask_engraving.rs` cases. About 2 days.
-8. **Visualizer pointer zoom and wheel scheme (gap 10).** `Camera::zoom_at(pointer)`, middle-drag pan,
+8. **[Done 2026-12-14] Visualizer pointer zoom and wheel scheme (gap 10).** `Camera::zoom_at(pointer)`, middle-drag pan,
    modifiers as the Designer. Verify: camera unit test that the point under the pointer stays fixed.
    About 3 h.
 9. **Operations bar (gaps 9, 13, 15).** Icon bar at the top left of the Designer canvas: Union,

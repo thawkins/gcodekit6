@@ -40,6 +40,12 @@ All notable changes to this project are documented here. The format follows
   a new job starts, instead of showing it for the rest of the session.
 
 ### Changed
+- Designer and Visualizer share one mouse scheme: the wheel zooms toward the pointer (wheel
+  up zooms in, 15 % per notch; Alt+wheel five times faster), Shift+wheel scrolls
+  sideways, Ctrl/Cmd+wheel scrolls up and down, and a middle drag pans. The Designer's
+  plain wheel used to pan (Ctrl+wheel zoomed); the Visualizer's wheel zoomed toward the
+  orbit target and zoomed in when turned toward the user. Both help popovers list the
+  controls.
 - Designer: a click selects the smallest shape under the pointer (by bounding-box area;
   equal areas keep the topmost), so a shape nested inside a bigger one can be picked even
   when the bigger one is drawn over it. Groups are still selected whole.

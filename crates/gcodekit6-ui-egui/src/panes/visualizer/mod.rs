@@ -9,7 +9,9 @@
 //! machine has acknowledged are drawn in the accent colour. The tool marker follows the work
 //! position the machine reports.
 //!
-//! Mouse: left drag orbits, Shift + left drag pans, the wheel zooms. The 2D
+//! Mouse: left drag orbits, Shift + left drag or a middle drag pans, the wheel zooms toward
+//! the pointer (Alt: faster), Shift+wheel scrolls sideways and Ctrl+wheel up and down, as in
+//! the Designer ([`crate::panes::wheel`]). The 2D
 //! view mode ([`VisualizerPane::set_2d`]) locks the camera to the orthographic top view: left
 //! drag pans, the nav cube's view grid and zoom row are hidden, and only the Top view is
 //! taken from the View commands; a program loaded in 2D is fitted from the top. The nav cube
@@ -81,6 +83,7 @@ pub use stock::{StockSeed, StockSetup, StockSimulation};
 pub use toolpath::ToolpathMesh;
 
 use crate::commands::Command;
+use crate::panes::wheel;
 use crate::workspace::{Pane, PaneContext, PaneId};
 
 /// The settings' `panel_visibility` key of the sidebar, kept between runs.
@@ -675,12 +678,26 @@ impl VisualizerPane {
                 self.camera.orbit(delta.x, delta.y);
             }
         }
-        if response.hovered() {
-            let scroll = ui.input(|i| i.smooth_scroll_delta.y);
-            if scroll != 0.0 {
-                // Zoom in as the wheel turns toward the user, by a share per notch.
-                self.camera.zoom_scroll(-scroll);
-            }
+        if response.dragged_by(egui::PointerButton::Middle) {
+            let delta = response.drag_delta();
+            self.camera.pan(delta.x, delta.y);
+        }
+        let Some(pointer) = response.hover_pos() else {
+            return;
+        };
+        let input = wheel::read(ui);
+        // A pinch zooms by its factor, as that many wheel notches.
+        let pinch_notches = input.pinch.ln() / (1.0 / camera::WHEEL_ZOOM_FACTOR).ln();
+        let notches = input.zoom_notches + pinch_notches;
+        if notches != 0.0 && notches.is_finite() {
+            let rect = response.rect;
+            let ndc_x = (pointer.x - rect.left()) / rect.width().max(1.0) * 2.0 - 1.0;
+            let ndc_y = 1.0 - (pointer.y - rect.top()) / rect.height().max(1.0) * 2.0;
+            self.camera
+                .zoom_scroll_at(notches * camera::SCROLL_POINTS_PER_NOTCH, ndc_x, ndc_y);
+        }
+        if input.scroll != egui::Vec2::ZERO {
+            self.camera.pan(input.scroll.x, input.scroll.y);
         }
     }
 }

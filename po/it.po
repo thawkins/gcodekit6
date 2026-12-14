@@ -4821,3 +4821,15 @@ msgstr "Solo un percorso con tutti i contorni chiusi può essere ombreggiato"
 
 msgid "Image Mask"
 msgstr "Maschera immagine"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Fai clic sul pulsante centrale e trascina - Inquadratura"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+rotellina: zoom rapido +/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Maiusc+rotellina: scorrimento orizzontale"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Ctrl+rotellina: scorrimento verticale"

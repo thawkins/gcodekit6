@@ -32,6 +32,11 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Constraint"),
         n_!("Keyboard Shortcuts"),
         n_!("Designer shortcuts"),
+        n_!("Middle-click and drag - Pan"),
+        n_!("Mouse wheel: Zoom+/-"),
+        n_!("Alt+Mouse wheel: Fast Zoom+/-"),
+        n_!("Shift+Mouse wheel: Scroll horizontally"),
+        n_!("Ctrl+Mouse wheel: Scroll vertically"),
         n_!("Right click for context menu"),
         n_!("Undo"),
         n_!("Redo"),
@@ -166,13 +171,25 @@ pub fn shortcut_line(keys: &[&str], msgid: &str, tr: &Translator) -> String {
     format!("{}  -  {}", keys.join(" / "), tr.tr(msgid))
 }
 
-/// The "?" button: a popover listing the canvas's keys.
+/// The mouse lines of the "?" popover, as the Visualizer lists them.
+const MOUSE_HELP: [&str; 5] = [
+    "Middle-click and drag - Pan",
+    "Mouse wheel: Zoom+/-",
+    "Alt+Mouse wheel: Fast Zoom+/-",
+    "Shift+Mouse wheel: Scroll horizontally",
+    "Ctrl+Mouse wheel: Scroll vertically",
+];
+
+/// The "?" button: a popover listing the canvas's keys and mouse controls.
 fn shortcuts_button(ui: &mut egui::Ui, tr: &Translator) {
     let response = ui
         .menu_button("?", |ui| {
             ui.strong(tr.tr("Designer shortcuts"));
             for (keys, msgid) in SHORTCUTS {
                 ui.label(shortcut_line(keys, msgid, tr));
+            }
+            for msgid in MOUSE_HELP {
+                ui.label(tr.tr(msgid));
             }
             ui.label(tr.tr("Right click for context menu"));
         })

@@ -3,8 +3,9 @@
 //! The camera wraps the shared
 //! [`gcodekit6_visualizer::Camera3D`] (Z up, yaw and pitch around a target): the drag and
 //! sensitivities and the standard view angles match the original
-//! behaviour; the wheel zooms by a constant share per notch ([`Camera::zoom_scroll`]). A standard view (within 5
-//! degrees) is drawn with an orthographic projection and any other angle in perspective.
+//! behaviour; the wheel zooms by a constant share per notch ([`Camera::zoom_scroll`]), toward
+//! the pointer ([`Camera::zoom_scroll_at`]). A standard view (within 5 degrees) is drawn with
+//! an orthographic projection and any other angle in perspective.
 //!
 //! Fitting deliberately differs from the original: it fits the box's bounding sphere to the
 //! narrower of the view's two sides, so a tall, narrow pane still shows the whole program.
@@ -18,10 +19,10 @@ use glam::{Mat4, Vec3};
 const ISO_PITCH: f32 = 35.264;
 
 /// Points of scroll egui reports for one mouse wheel notch (its default line scroll speed).
-pub const SCROLL_POINTS_PER_NOTCH: f32 = 40.0;
+pub const SCROLL_POINTS_PER_NOTCH: f32 = crate::panes::wheel::POINTS_PER_NOTCH;
 /// The eye distance is multiplied by this per wheel notch toward the target (15% closer),
 /// and divided by it per notch away, so a notch zooms the same share at any distance.
-pub const WHEEL_ZOOM_FACTOR: f32 = 0.85;
+pub const WHEEL_ZOOM_FACTOR: f32 = crate::panes::wheel::NOTCH_SCALE;
 
 /// An axis-aligned box in millimetres.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -188,6 +189,26 @@ impl Camera {
         if !distance.is_nan() {
             self.inner.distance = distance;
         }
+    }
+
+    /// Zooms like [`Camera::zoom_scroll`] while keeping the point under the pointer fixed on
+    /// screen. The point is taken on the plane through the target facing the camera: exact
+    /// in the orthographic views and on that plane in perspective.
+    ///
+    /// # Arguments
+    /// * `points` - Scroll toward the target in points (negative zooms out).
+    /// * `ndc_x` - The pointer's X in normalised device coordinates (-1 left, 1 right).
+    /// * `ndc_y` - The pointer's Y in normalised device coordinates (-1 bottom, 1 top).
+    pub fn zoom_scroll_at(&mut self, points: f32, ndc_x: f32, ndc_y: f32) {
+        let old = self.inner.distance;
+        self.zoom_scroll(points);
+        let ratio = self.inner.distance / old;
+        let view = self.inner.get_view_matrix();
+        let (right, up) = (view.row(0).truncate(), view.row(1).truncate());
+        let half_height = old * (self.inner.fov.to_radians() / 2.0).tan();
+        let half_width = half_height * self.inner.aspect_ratio;
+        let offset = right * (ndc_x * half_width) + up * (ndc_y * half_height);
+        self.inner.target += offset * (1.0 - ratio);
     }
 
     /// Centres `bounds` and moves the eye back until the whole box is in view.

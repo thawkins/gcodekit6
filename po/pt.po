@@ -4813,3 +4813,15 @@ msgstr "Só um caminho com todos os contornos fechados pode ser sombreado"
 
 msgid "Image Mask"
 msgstr "Máscara de imagem"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Clique no botão do meio e arraste - Enquadramento"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+roda do rato: zoom rápido +/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Shift+roda do rato: deslocamento horizontal"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Ctrl+roda do rato: deslocamento vertical"

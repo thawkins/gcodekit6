@@ -4746,3 +4746,15 @@ msgstr ""
 
 msgid "Image Mask"
 msgstr ""
+
+msgid "Middle-click and drag - Pan"
+msgstr ""
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr ""
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr ""
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr ""

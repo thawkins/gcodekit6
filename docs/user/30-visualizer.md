@@ -20,8 +20,11 @@ When a G-code file is loaded, the visualizer shows:
 | Action | Control |
 |--------|---------|
 | **Orbit** | Left button + drag |
-| **Pan** | Shift + left button + drag |
-| **Zoom** | Scroll wheel |
+| **Pan** | Shift + left button + drag, or middle button + drag |
+| **Zoom** | Scroll wheel (toward the pointer; wheel up zooms in) |
+| **Fast zoom** | Alt + scroll wheel |
+| **Scroll sideways** | Shift + scroll wheel |
+| **Scroll up and down** | Ctrl + scroll wheel |
 
 ### NavCube
 

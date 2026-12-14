@@ -4824,3 +4824,15 @@ msgstr "Seul un chemin dont tous les contours sont fermés peut être ombré"
 
 msgid "Image Mask"
 msgstr "Masque d'image"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Clic du milieu et glisser - Cadrage"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+molette : zoom rapide +/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Maj+molette : défilement horizontal"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Ctrl+molette : défilement vertical"

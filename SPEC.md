@@ -116,7 +116,9 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
 
 - 2D/3D toggle in the sidebar: 2D locks the camera to the orthographic top view (left drag
   pans); 3D orbits freely. The navigation cube switches to standard views; its **?** button
-  lists the mouse and keyboard controls. The wheel zooms by a constant 15 % per notch.
+  lists the mouse and keyboard controls. The wheel zooms toward the pointer by a constant
+  15 % per notch (wheel up zooms in, Alt five times faster); Shift+wheel and Ctrl+wheel
+  scroll, a middle drag pans, as on the Designer canvas (`panes::wheel`).
 - Generating G-code from the Designer opens the Visualizer in the Designer's mode (2D for
   Laser 2D, 3D for CNC 3D).
 - Fit to Content, Reset View and Fit to Device Working Area.

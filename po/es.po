@@ -4821,3 +4821,15 @@ msgstr "Solo se puede sombrear un trazado con todos sus contornos cerrados"
 
 msgid "Image Mask"
 msgstr "Máscara de imagen"
+
+msgid "Middle-click and drag - Pan"
+msgstr "Clic con el botón central y arrastrar - Encuadre"
+
+msgid "Alt+Mouse wheel: Fast Zoom+/-"
+msgstr "Alt+Rueda ratón: Zoom rápido+/-"
+
+msgid "Shift+Mouse wheel: Scroll horizontally"
+msgstr "Shift+Rueda ratón: Desplazamiento horizontal"
+
+msgid "Ctrl+Mouse wheel: Scroll vertically"
+msgstr "Ctrl+Rueda ratón: Desplazamiento vertical"

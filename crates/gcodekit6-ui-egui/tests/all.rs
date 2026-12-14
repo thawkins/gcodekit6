@@ -238,5 +238,7 @@ mod test_visualizer_page_layout;
 mod test_visualizer_preview;
 #[path = "test_visualizer_stock.rs"]
 mod test_visualizer_stock;
+#[path = "test_wheel_scheme.rs"]
+mod test_wheel_scheme;
 #[path = "test_workspace.rs"]
 mod test_workspace;
