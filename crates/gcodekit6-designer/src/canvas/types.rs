@@ -150,7 +150,22 @@ impl DrawingObject {
     pub fn contains_point(&self, point: &Point, tolerance: f64) -> bool {
         match &self.shape {
             Shape::Line(line) => line.distance_to_point(point) <= tolerance,
-            Shape::Path(path) => path.distance_to_point(point) <= tolerance,
+            Shape::Path(path) => {
+                let modified = self.offset.abs() > 1e-6
+                    || self.fillet.abs() > 1e-6
+                    || self.chamfer.abs() > 1e-6;
+                if !modified {
+                    return path.distance_to_point(point) <= tolerance;
+                }
+                // The outlines as drawn: the effective path, and the original beside it
+                // when "Keep original" draws one.
+                std::iter::once(self.get_effective_shape())
+                    .chain(self.original_copy().map(|o| o.get_effective_shape()))
+                    .any(|shape| match &shape {
+                        Shape::Path(drawn) => drawn.distance_to_point(point) <= tolerance,
+                        other => other.contains_point(*point, tolerance),
+                    })
+            }
             Shape::Shade(shade) => shade.contains_point(*point, tolerance),
             //For shapes with an area, you can keep the current method
             _ => {

@@ -49,9 +49,9 @@ nextest for the touched crate, CHANGELOG and SPEC entry. One PR per step.
    add `keep_original: bool` (serde default false) and `original_copy()`; draw and export the copy; add a
    checkbox to the Offset properties; one undo step. Verify: tests for corner radius kept after offset,
    copy exported only when offset != 0, old designs load. About 4 h.
-3. **Open polyline offset (gap 3).** Owner decision needed: the current no-op is pinned by
-   `test_offset_open_path.rs`. If approved, port `offset_open_points` (bisector joins), replace that test.
-   About 3 h.
+3. **[Done 2026-12-14] Open polyline offset (gap 3).** Approved by the owner. `offset_open_points`
+   ported (bisector joins, bevelled past a 4x miter); `test_offset_open_path.rs` now pins the parallel
+   polyline. Lines still have no offset.
 4. **[Done 2026-12-14] Smallest-first selection (gap 4).** In `SelectionManager::select_at`, keep the hit with the smallest
    bounding-box area (ties keep topmost), groups selected whole. Verify: nested-rectangle test. About 1 h.
 5. **[Done 2026-12-14] Divide and Join paths (gap 5).** Designer functions `split_path_at(id, point, tol)` and

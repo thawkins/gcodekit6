@@ -96,8 +96,10 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
   canvas under the view toolbar: Union, Diff, Inter and the six Align actions (two shapes or more),
   Mirror Horizontal and Vertical (one or more) and Image Mask (one raster image and one
   closed boundary); a button is disabled while the selection does not suit it.
-- Geometry operations on a shape: Offset and Chamfer. Offset is disabled for open shapes
-  (open paths and lines), which have no inside or outside. The chamfer (or a path's fillet)
+- Geometry operations on a shape: Offset and Chamfer. An open path of one piece offsets to
+  a parallel open polyline, a positive distance to the left of its drawing direction, with
+  mitred corners, bevelled past 4x the distance (`ops::can_offset`); Offset is disabled for
+  lines. The chamfer (or a path's fillet)
   is applied first and the offset to that outline. "Keep original" also draws and cuts the
   shape without its offset.
 - Convert to Path turns text into its glyph outlines.
