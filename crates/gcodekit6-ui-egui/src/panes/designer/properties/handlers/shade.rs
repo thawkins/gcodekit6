@@ -2,7 +2,7 @@
 //! (PPI, lines `25.4 / PPI` mm apart) and scan direction.
 //!
 //! Every change applies to all selected shades as one undo step. These limits apply: rates
-//! 0 or more, power 0 to 100, resolution 1 to 1000 PPI.
+//! 1 mm/min or more (GRBL rejects `F0`), power 0 to 100, resolution 1 to 1000 PPI.
 //!
 //! Dependencies: `egui`, `gcodekit6-designer` (model).
 
@@ -50,7 +50,7 @@ fn numerics(s: &DesignShade) -> [Numeric; 4] {
             unit: "mm/min",
             undo: "Change Shade Feed Rate",
             value: s.feed_rate,
-            clamp: |v| v.max(0.0),
+            clamp: |v| v.max(1.0),
             store: |shade, v| set_f64(&mut shade.feed_rate, v),
         },
         Numeric {
@@ -59,7 +59,7 @@ fn numerics(s: &DesignShade) -> [Numeric; 4] {
             unit: "mm/min",
             undo: "Change Shade Travel Rate",
             value: s.travel_rate,
-            clamp: |v| v.max(0.0),
+            clamp: |v| v.max(1.0),
             store: |shade, v| set_f64(&mut shade.travel_rate, v),
         },
         Numeric {

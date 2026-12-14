@@ -4848,3 +4848,6 @@ msgstr "Mostra solo spigoli"
 
 msgid "Hide solid faces and display only the stock edges"
 msgstr "Nasconde le facce piene e mostra solo gli spigoli del grezzo"
+
+msgid "Invalid image mask; image not engraved"
+msgstr "Maschera immagine non valida; immagine non incisa"

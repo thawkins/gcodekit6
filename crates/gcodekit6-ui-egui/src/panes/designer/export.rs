@@ -133,6 +133,7 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Exported SVG:"),
         n_!("Export Failed"),
         n_!("G-Code generated"),
+        n_!("Invalid image mask; image not engraved"),
         n_!("G-Code generated for image"),
         n_!("Image Engraving Failed"),
         n_!("Image Load Failed"),
@@ -314,14 +315,24 @@ impl DesignerPane {
     }
 
     /// The toolbox's Generate G-Code: the program for the editor, kept until the app takes
-    /// it ([`DesignerPane::take_editor_gcode`]). One selected raster image is engraved;
-    /// otherwise the design is generated as File > Export G-Code does.
+    /// it ([`DesignerPane::take_editor_gcode`]). One selected raster image is engraved, only
+    /// inside its mask when it has one; otherwise the design is generated as File > Export
+    /// G-Code does.
     ///
     /// # Arguments
     /// * `tr` - Translator for the notice.
     pub fn generate_to_editor(&mut self, tr: &Translator) {
-        if let Some(image) = self.selected_image() {
-            match engrave(&image) {
+        if let Some((id, image)) = self.selected_image() {
+            let mask = match self.state.mask_boundary(id) {
+                Ok(boundary) => boundary.map(|b| b.get_effective_shape()),
+                Err(error) => {
+                    tracing::warn!(?error, "image mask not resolved");
+                    self.notice =
+                        Some(tr.tr("Invalid image mask; image not engraved").into_owned());
+                    return;
+                }
+            };
+            match engrave(&image, mask.as_ref()) {
                 Ok(gcode) => {
                     self.editor_gcode = Some(gcode);
                     self.notice = Some(tr.tr("G-Code generated for image").into_owned());
@@ -368,7 +379,7 @@ impl DesignerPane {
             return;
         };
         let (dx, dy) = match self.selected_image() {
-            Some(img) => {
+            Some((_, img)) => {
                 let (ox, oy) = (
                     img.center.x - img.width_mm / 2.0,
                     img.center.y - img.height_mm / 2.0,
@@ -392,24 +403,33 @@ impl DesignerPane {
         std::mem::take(&mut self.limits_alert)
     }
 
-    /// The selected shape when it is a raster image (the primary selection).
-    fn selected_image(&self) -> Option<RasterImage> {
+    /// The selected shape and its id when it is a raster image (the primary selection).
+    fn selected_image(&self) -> Option<(u64, RasterImage)> {
         let id = self.state.canvas.selection_manager.selected_id()?;
         match &self.state.canvas.get_shape(id)?.shape {
-            Shape::RasterImage(img) => Some(img.clone()),
+            Shape::RasterImage(img) => Some((id, img.clone())),
             _ => None,
         }
     }
 }
 
 /// Engraves `image` with its own laser settings and placed size
-/// ([`RasterImage::engraving_params`], as the design export does).
+/// ([`RasterImage::engraving_params`], as the design export does), only inside `mask`
+/// when given.
 ///
 /// # Errors
 /// The msgid of the failure's title and the error.
-fn engrave(image: &RasterImage) -> Result<String, (&'static str, anyhow::Error)> {
-    let engraver = ImageEngraver::from_raster_image(image, image.engraving_params())
+fn engrave(
+    image: &RasterImage,
+    mask: Option<&Shape>,
+) -> Result<String, (&'static str, anyhow::Error)> {
+    let mut engraver = ImageEngraver::from_raster_image(image, image.engraving_params())
         .map_err(|e| (n_!("Image Load Failed"), e))?;
+    if let Some(boundary) = mask {
+        engraver = engraver
+            .with_mask(boundary)
+            .map_err(|e| (n_!("Image Engraving Failed"), e))?;
+    }
     engraver
         .generate_gcode()
         .map_err(|e| (n_!("Image Engraving Failed"), e))

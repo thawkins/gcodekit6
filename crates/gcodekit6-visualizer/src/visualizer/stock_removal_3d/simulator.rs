@@ -4,7 +4,10 @@
 use glam::Vec3;
 
 use super::heightmap::HeightMap;
-use super::mesh::{MAX_MESH_FLOATS, MESH_FLOATS_PER_VERTEX, generate_surface_mesh_within};
+use super::mesh::{
+    MAX_EDGE_POINTS, MAX_MESH_FLOATS, MESH_FLOATS_PER_VERTEX, MeshAbort,
+    generate_surface_mesh_within,
+};
 use super::toolpath::{ToolpathSegment, ToolpathSegmentType};
 use super::zero_reference::{StockXyReference, StockZeroReference};
 
@@ -363,26 +366,82 @@ impl StockSimulator3D {
     /// into one line. Ported from gcodekit5-design `get_edge_lines`.
     ///
     /// # Returns
-    /// Two points per line.
+    /// Two points per line, at most [`MAX_EDGE_POINTS`] (see
+    /// [`StockSimulator3D::edge_lines_cancellable`]).
     pub fn edge_lines(&self) -> Vec<[f32; 3]> {
-        let map = &self.map;
+        self.edge_lines_cancellable(MAX_EDGE_POINTS, &|| false)
+            .unwrap_or_default()
+    }
+
+    /// [`StockSimulator3D::edge_lines`] within a budget, stopping early when `cancel`
+    /// returns `true`. Lines that would pass `max_points` are traced on a coarser,
+    /// block-averaged copy of the map (2x2, 4x4, ... cells), as the surface mesh is.
+    ///
+    /// # Arguments
+    /// * `max_points` - Most line endpoints to return.
+    /// * `cancel` - Polled once per cell boundary line; return `true` to stop.
+    ///
+    /// # Returns
+    /// The lines, or `None` when cancelled (or when even one cell does not fit).
+    pub fn edge_lines_cancellable(
+        &self,
+        max_points: usize,
+        cancel: &dyn Fn() -> bool,
+    ) -> Option<Vec<[f32; 3]>> {
+        let mut factor = 1;
+        loop {
+            let coarse;
+            let map = if factor == 1 {
+                &self.map
+            } else {
+                coarse = self.map.coarsened(factor);
+                &coarse
+            };
+            match self.trace_edges(map, max_points, cancel) {
+                Ok(lines) => return Some(lines),
+                Err(MeshAbort::Cancelled) => return None,
+                Err(MeshAbort::OverBudget) => {
+                    if map.cols <= 1 && map.rows <= 1 {
+                        return None;
+                    }
+                    factor *= 2;
+                    tracing::debug!(factor, "Stock edges over budget; tracing a coarser map");
+                }
+            }
+        }
+    }
+
+    /// The edge lines of `map` (this stock's map, or a coarser copy of it).
+    ///
+    /// # Errors
+    /// [`MeshAbort::OverBudget`] past `max_points`, [`MeshAbort::Cancelled`] on `cancel`.
+    fn trace_edges(
+        &self,
+        map: &HeightMap,
+        max_points: usize,
+        cancel: &dyn Fn() -> bool,
+    ) -> Result<Vec<[f32; 3]>, MeshAbort> {
         let (cols, rows) = (map.cols, map.rows);
         let (ox, oy) = self.origin_xy;
         let oz = self.stock_top_z - map.thickness;
         let ex = |c: usize| ox + map.edge(c, map.size_x);
         let ey = |r: usize| oy + map.edge(r, map.size_y);
         let mut lines = Vec::new();
-        let mut push = |a: (f32, f32), b: (f32, f32), heights: (f32, f32)| {
-            let (low, high) = (heights.0.min(heights.1), heights.0.max(heights.1));
-            lines.push([a.0, a.1, oz + high]);
-            lines.push([b.0, b.1, oz + high]);
-            if low > 0.0 {
-                lines.push([a.0, a.1, oz + low]);
-                lines.push([b.0, b.1, oz + low]);
-            }
-        };
+        let push =
+            |lines: &mut Vec<[f32; 3]>, a: (f32, f32), b: (f32, f32), heights: (f32, f32)| {
+                let (low, high) = (heights.0.min(heights.1), heights.0.max(heights.1));
+                lines.push([a.0, a.1, oz + high]);
+                lines.push([b.0, b.1, oz + high]);
+                if low > 0.0 {
+                    lines.push([a.0, a.1, oz + low]);
+                    lines.push([b.0, b.1, oz + low]);
+                }
+            };
         // Lines along Y, on the boundary between columns b - 1 and b.
         for b in 0..=cols {
+            if cancel() {
+                return Err(MeshAbort::Cancelled);
+            }
             let pair = |r: usize| {
                 (
                     map.solid_height(b as isize - 1, r as isize),
@@ -396,13 +455,19 @@ impl StockSimulator3D {
                     .find(|&r| pair(r) != heights)
                     .unwrap_or(rows);
                 if heights.0 != heights.1 {
-                    push((ex(b), ey(row)), (ex(b), ey(end)), heights);
+                    push(&mut lines, (ex(b), ey(row)), (ex(b), ey(end)), heights);
                 }
                 row = end;
+            }
+            if lines.len() > max_points {
+                return Err(MeshAbort::OverBudget);
             }
         }
         // Lines along X, on the boundary between rows b - 1 and b.
         for b in 0..=rows {
+            if cancel() {
+                return Err(MeshAbort::Cancelled);
+            }
             let pair = |c: usize| {
                 (
                     map.solid_height(c as isize, b as isize - 1),
@@ -416,11 +481,14 @@ impl StockSimulator3D {
                     .find(|&c| pair(c) != heights)
                     .unwrap_or(cols);
                 if heights.0 != heights.1 {
-                    push((ex(col), ey(b)), (ex(end), ey(b)), heights);
+                    push(&mut lines, (ex(col), ey(b)), (ex(end), ey(b)), heights);
                 }
                 col = end;
             }
+            if lines.len() > max_points {
+                return Err(MeshAbort::OverBudget);
+            }
         }
-        lines
+        Ok(lines)
     }
 }

@@ -74,6 +74,8 @@ mod test_communication_layering;
 mod test_console_pane;
 #[path = "test_designer_app.rs"]
 mod test_designer_app;
+#[path = "test_designer_area_fill.rs"]
+mod test_designer_area_fill;
 #[path = "test_designer_array.rs"]
 mod test_designer_array;
 #[path = "test_designer_canvas.rs"]

@@ -144,6 +144,20 @@ impl DesignerState {
         }
     }
 
+    /// Whether `obj` is the boundary of a mask group: it only clips its image, so it is
+    /// neither cut nor previewed as a toolpath.
+    ///
+    /// # Arguments
+    /// * `obj` - A shape of this design.
+    pub fn is_clipping_mask(&self, obj: &DrawingObject) -> bool {
+        is_mask_boundary(&obj.shape)
+            && obj.group_id.is_some_and(|group| {
+                self.canvas
+                    .shapes()
+                    .any(|other| other.group_id == Some(group) && is_masked_image(other))
+            })
+    }
+
     /// Whether the selection touches a mask group: a selected masked image, or a selected
     /// member of its group.
     pub(super) fn selection_has_mask_group(&self) -> bool {

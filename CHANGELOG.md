@@ -12,6 +12,22 @@ All notable changes to this project are documented here. The format follows
   RUSTSEC-2026-0659 (`cargo deny check` failed on them).
 
 ### Fixed
+- Designer: a Shade outside the machine's working area now raises the out-of-limits warning
+  (its scan lines were not checked).
+- Designer: Generate G-Code with a masked image selected engraves only inside its mask, as
+  File > Export G-Code does; Show Toolpaths no longer previews a mask boundary, which is
+  never cut.
+- Designer: a Shade's Feed Rate and Travel Rate stop at 1 mm/min, and its G-code never
+  writes `F0` (GRBL rejects it), also for designs saved with 0.
+- Designer: a Shade made from a path with an offset, fillet or chamfer fills the outline
+  drawn, and does not inherit Keep original (which engraved the fill twice).
+- Designer: clicking a rotated Shade picks it where its fill is drawn, not inside its
+  unrotated box.
+- Designer: a masked image whose mask is larger than the image draws only inside its own
+  box, as it is engraved.
+- Visualizer: the stock edge lines stay within a memory budget (traced from a coarser map,
+  as the mesh is, when a finely cut surface would need more) and stop when the run is
+  cancelled.
 - Designer: a group made after loading a design could reuse a loaded group's id and merge
   with it; loaded group ids are now reserved like shape ids.
 - Designer: Convert to Path on text gives the glyph outlines (the contours that are cut)

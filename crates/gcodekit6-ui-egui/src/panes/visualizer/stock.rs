@@ -27,7 +27,7 @@ use std::sync::{Arc, OnceLock};
 
 use gcodekit6_app::i18n::Translator;
 use gcodekit6_visualizer::Visualizer;
-use gcodekit6_visualizer::visualizer::stock_removal_3d::MESH_FLOATS_PER_VERTEX;
+use gcodekit6_visualizer::visualizer::stock_removal_3d::{MAX_EDGE_POINTS, MESH_FLOATS_PER_VERTEX};
 use gcodekit6_visualizer::visualizer::{
     StockSimulator3D, StockXyReference, StockZeroReference, ToolpathSegment,
     detect_stock_zero_reference, toolpath_from_commands,
@@ -334,9 +334,11 @@ fn simulate(
         }
         !cancelled()
     });
-    if completed && let Some(mesh) = simulator.get_mesh_cancellable(&cancelled) {
-        let edges = simulator
-            .edge_lines()
+    if completed
+        && let Some(mesh) = simulator.get_mesh_cancellable(&cancelled)
+        && let Some(lines) = simulator.edge_lines_cancellable(MAX_EDGE_POINTS, &cancelled)
+    {
+        let edges = lines
             .into_iter()
             .map(|pos| super::pipeline::SceneVertex {
                 pos,

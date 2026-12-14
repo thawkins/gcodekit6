@@ -5,7 +5,7 @@
 use gcodekit6_designer::DesignerState;
 use gcodekit6_designer::designer_state::CreateShadeError;
 use gcodekit6_designer::designer_state::MachineMode;
-use gcodekit6_designer::model::{DesignPath, Shape};
+use gcodekit6_designer::model::{DesignPath, DesignerShape, Shape};
 use gcodekit6_designer::serialization::DesignFile;
 
 fn make_path(data: &str) -> DesignPath {
@@ -131,4 +131,95 @@ fn test_shade_gcode_skipped_in_cnc_mode() {
     let gcode = state.generate_gcode(None);
     assert_eq!(count_lines(&gcode, "G1 X"), 0, "{gcode}");
     assert!(!gcode.contains("Shade"), "{gcode}");
+}
+
+#[test]
+fn test_shade_outside_the_machine_limits_is_reported() {
+    use gcodekit6_designer::gcode_gen::MachineLimits;
+    let (mut state, path_id) = state_with_selected_path("M 90 0 L 110 0 L 110 10 L 90 10 Z");
+    state.set_machine_mode(MachineMode::Laser2D);
+    state.create_shade().expect("closed path shades");
+    state.canvas.remove_shape(path_id);
+    state.canvas.deselect_all();
+    let limits = |x_max| MachineLimits {
+        x_min: 0.0,
+        x_max,
+        y_min: 0.0,
+        y_max: 100.0,
+    };
+    let (gcode, out) = state.generate_gcode_with_warning_info(Some(limits(100.0)));
+    assert!(out, "the fill reaches X 110: {gcode}");
+    assert!(gcode.contains("WARNING: OUT OF LIMITS"));
+    let (_, out) = state.generate_gcode_with_warning_info(Some(limits(200.0)));
+    assert!(!out, "inside the limits");
+}
+
+#[test]
+fn test_shade_gcode_never_writes_a_zero_feed() {
+    let gcode = shade_gcode("M 0 0 L 10 0 L 10 10 L 0 10 Z", |s| {
+        s.feed_rate = 0.0;
+        s.travel_rate = 0.2;
+    });
+    assert!(
+        !gcode.contains(" F0\n") && !gcode.contains(" F0 "),
+        "{gcode}"
+    );
+}
+
+#[test]
+fn test_shade_create_bakes_the_source_effects() {
+    let (mut state, path_id) = state_with_selected_path("M 0 0 L 10 0 L 10 10 L 0 10 Z");
+    {
+        let obj = state.canvas.get_shape_mut(path_id).expect("path");
+        obj.offset = 2.0;
+        obj.keep_original = true;
+    }
+    let drawn = state
+        .canvas
+        .get_shape(path_id)
+        .expect("path")
+        .get_effective_shape()
+        .bounds();
+    assert!(
+        (drawn.2 - drawn.0 - 10.0).abs() > 1.0,
+        "the offset changes the outline"
+    );
+    let shade_id = state.create_shade().expect("closed path shades");
+    let shade = state.canvas.get_shape(shade_id).expect("shade");
+    assert_eq!((shade.offset, shade.keep_original), (0.0, false));
+    assert!(shade.original_copy().is_none(), "not engraved twice");
+    let filled = shade.shape.bounds();
+    let pairs = [
+        (drawn.0, filled.0),
+        (drawn.1, filled.1),
+        (drawn.2, filled.2),
+        (drawn.3, filled.3),
+    ];
+    assert!(
+        pairs.iter().all(|(a, b)| (a - b).abs() < 0.05),
+        "{drawn:?} {filled:?}"
+    );
+}
+
+#[test]
+fn test_shade_hit_test_follows_rotation_and_fill() {
+    use gcodekit6_designer::model::Point;
+    let (mut state, path_id) = state_with_selected_path("M 0 9 L 20 9 L 20 11 L 0 11 Z");
+    let shade_id = state.create_shade().expect("closed path shades");
+    state.canvas.remove_shape(path_id);
+    let obj = state.canvas.get_shape_mut(shade_id).expect("shade");
+    let Shape::Shade(shade) = &mut obj.shape else {
+        panic!("shade");
+    };
+    shade.boundary.rotation = 90.0;
+    let obj = state.canvas.get_shape(shade_id).expect("shade");
+    // Rotated about (10, 10): the bar now runs from y 0 to 20 at x 9..11.
+    assert!(
+        obj.contains_point(&Point::new(10.0, 2.0), 0.1),
+        "in the rotated fill"
+    );
+    assert!(
+        !obj.contains_point(&Point::new(2.0, 10.0), 0.1),
+        "where it was"
+    );
 }

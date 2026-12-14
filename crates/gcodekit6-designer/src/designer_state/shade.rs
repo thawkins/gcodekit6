@@ -19,7 +19,9 @@ pub enum CreateShadeError {
 impl DesignerState {
     /// Adds a shade of the one selected closed path as one undo step: a new, selected
     /// object with a copy of the path's boundary and the raster engraving defaults. The
-    /// path itself is kept.
+    /// path's offset, fillet and chamfer are baked into the boundary (the outline drawn is
+    /// the area engraved) and not carried over, nor is Keep original. The path itself is
+    /// kept.
     ///
     /// # Returns
     /// The new shade's id.
@@ -58,10 +60,18 @@ impl DesignerState {
         }
 
         let id = self.canvas.generate_id();
+        let boundary = match original.get_effective_shape() {
+            Shape::Path(effective) => effective,
+            _ => path.clone(),
+        };
         let mut object = original.clone();
         object.id = id;
         object.name = "Shade".to_string();
-        object.shape = Shape::Shade(DesignShade::new(path.clone()));
+        object.shape = Shape::Shade(DesignShade::new(boundary));
+        object.offset = 0.0;
+        object.fillet = 0.0;
+        object.chamfer = 0.0;
+        object.keep_original = false;
         object.selected = true;
         self.push_command(DesignerCommand::AddShape(AddShape {
             id,

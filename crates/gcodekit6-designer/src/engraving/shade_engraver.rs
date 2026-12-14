@@ -47,6 +47,19 @@ fn boundary_rings(shade: &DesignShade) -> Vec<Ring> {
     rings
 }
 
+/// The box `(x_min, y_min, x_max, y_max)` every move of the shade's fill stays inside (the
+/// rotated boundary's bounds), or `None` when it has no outline.
+pub(crate) fn shade_extent(shade: &DesignShade) -> Option<(f64, f64, f64, f64)> {
+    boundary_rings(shade)
+        .iter()
+        .flatten()
+        .map(|&(x, y)| (x, y, x, y))
+        .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))
+}
+
+/// Lowest feed or travel rate written, in mm/min: GRBL rejects `F0`.
+const MIN_RATE: f64 = 1.0;
+
 /// Returns the sorted even-odd fill spans `(start, end)` along the scan axis at
 /// scan coordinate `across`. Points are `(along, across)` pairs.
 pub(crate) fn scan_spans(rings: &[Ring], across: f64) -> Vec<(f64, f64)> {
@@ -79,7 +92,8 @@ pub(crate) fn scan_spans(rings: &[Ring], across: f64) -> Vec<(f64, f64)> {
 /// # Returns
 /// G-code lines (without header or footer). Lines are spaced `25.4 / ppi` mm and
 /// alternate direction; each span is a rapid to its start plus one `G1` burn move. A shade
-/// without area yields only a comment.
+/// without area yields only a comment. Feed and travel rates below 1 mm/min are written
+/// as 1.
 pub fn generate_shade_gcode(shade: &DesignShade) -> String {
     let vertical = shade.scan_direction == "vertical";
     // Work in (along, across) space; vertical scans swap the axes back on output.
@@ -134,7 +148,7 @@ pub fn generate_shade_gcode(shade: &DesignShade) -> String {
         if first_line {
             gcode.push_str(&format!(
                 "G0 {across_word}{across:.3} F{:.0}\n",
-                shade.travel_rate
+                shade.travel_rate.max(MIN_RATE)
             ));
             first_line = false;
         } else {
@@ -146,7 +160,7 @@ pub fn generate_shade_gcode(shade: &DesignShade) -> String {
             gcode.push_str(&format!("G0 {along_word}{from:.3}\n"));
             gcode.push_str(&format!(
                 "G1 {along_word}{to:.3} S{power} F{:.0} M4\n",
-                shade.feed_rate
+                shade.feed_rate.max(MIN_RATE)
             ));
         }
         forward = !forward;

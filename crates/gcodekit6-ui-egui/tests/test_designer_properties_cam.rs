@@ -261,6 +261,13 @@ fn test_shade_engraving_settings() {
     assert!(close(s.power_percent, 100.0), "clamped");
     assert!(close(s.ppi, 127.0));
     assert_eq!(s.scan_direction, "vertical");
+    // GRBL rejects F0: the rates stop at 1 mm/min.
+    set_field(&mut h, "Feed Rate:", "0");
+    set_field(&mut h, "Travel Rate:", "-5");
+    let Shape::Shade(s) = first(&h) else {
+        panic!("shade");
+    };
+    assert!(close(s.feed_rate, 1.0) && close(s.travel_rate, 1.0));
 }
 
 #[test]

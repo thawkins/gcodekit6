@@ -151,6 +151,7 @@ impl DrawingObject {
         match &self.shape {
             Shape::Line(line) => line.distance_to_point(point) <= tolerance,
             Shape::Path(path) => path.distance_to_point(point) <= tolerance,
+            Shape::Shade(shade) => shade.contains_point(*point, tolerance),
             //For shapes with an area, you can keep the current method
             _ => {
                 let (x1, y1, x2, y2) = self.shape.bounds();

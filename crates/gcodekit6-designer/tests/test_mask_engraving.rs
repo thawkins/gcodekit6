@@ -418,6 +418,22 @@ fn test_mask_group_gcode_skips_boundary_and_rejects_missing_boundary() {
 }
 
 #[test]
+fn test_mask_group_boundary_is_a_clipping_mask() {
+    let (mut state, image_id, circle_id) = image_and_boundary(
+        Point::new(8.0, 8.0),
+        Shape::Circle(DesignCircle::new(Point::new(8.0, 8.0), 3.0)),
+        "horizontal",
+    );
+    let circle = state.canvas.get_shape(circle_id).expect("circle").clone();
+    assert!(!state.is_clipping_mask(&circle), "not grouped yet");
+    state.create_mask_group().expect("mask group");
+    let circle = state.canvas.get_shape(circle_id).expect("circle").clone();
+    assert!(state.is_clipping_mask(&circle));
+    let image = state.canvas.get_shape(image_id).expect("image").clone();
+    assert!(!state.is_clipping_mask(&image));
+}
+
+#[test]
 fn test_mask_group_new_boundaries_engrave_image_without_outline() {
     for boundary in [
         Shape::Rectangle(DesignRectangle::new(5.0, 5.0, 6.0, 5.0)),

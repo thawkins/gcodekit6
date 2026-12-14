@@ -4773,3 +4773,6 @@ msgstr ""
 
 msgid "Hide solid faces and display only the stock edges"
 msgstr ""
+
+msgid "Invalid image mask; image not engraved"
+msgstr ""

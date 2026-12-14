@@ -171,13 +171,7 @@ impl DesignerState {
                 continue; // skip shapes outside the selection
             }
             // A mask boundary only clips its image; it is not cut.
-            if super::mask::is_mask_boundary(&shape_obj.shape)
-                && shape_obj.group_id.is_some_and(|group| {
-                    self.canvas
-                        .shapes()
-                        .any(|obj| obj.group_id == Some(group) && super::mask::is_masked_image(obj))
-                })
-            {
+            if self.is_clipping_mask(shape_obj) {
                 continue;
             }
 
@@ -514,10 +508,26 @@ impl DesignerState {
             total_length,
         ));
 
+        // A shade has no toolpaths: its scan lines stay inside its boundary's extent.
+        let shade_outside = |obj: &DrawingObject| match (&obj.shape, &gcode_gen.machine_limits) {
+            (crate::model::Shape::Shade(shade), Some(limits)) if gcode_gen.is_laser_2d => {
+                crate::engraving::shade_engraver::shade_extent(shade).is_some_and(
+                    |(x1, y1, x2, y2)| {
+                        const EPS: f64 = 1e-6;
+                        x1 < limits.x_min - EPS
+                            || y1 < limits.y_min - EPS
+                            || x2 > limits.x_max + EPS
+                            || y2 > limits.y_max + EPS
+                    },
+                )
+            }
+            _ => false,
+        };
         let has_violation = shape_toolpaths
             .iter()
             .flat_map(|(_, tps, _)| tps.iter())
-            .any(|tp| gcode_gen.has_boundary_violation(tp));
+            .any(|tp| gcode_gen.has_boundary_violation(tp))
+            || shape_toolpaths.iter().any(|(obj, _, _)| shade_outside(obj));
         if has_violation {
             gcode.push_str(LIMIT_WARNING);
         }

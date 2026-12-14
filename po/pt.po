@@ -4840,3 +4840,6 @@ msgstr "Mostrar apenas arestas"
 
 msgid "Hide solid faces and display only the stock edges"
 msgstr "Oculta as faces sólidas e mostra apenas as arestas do material"
+
+msgid "Invalid image mask; image not engraved"
+msgstr "Máscara de imagem inválida; imagem não gravada"

@@ -439,3 +439,56 @@ fn test_generate_out_of_limits_raises_the_modal_alert_once() {
     assert!(outside.take_limits_alert(), "left the working area");
     assert!(!outside.take_limits_alert(), "taken once");
 }
+
+/// A Laser 2D pane with the imported checker image grouped as a mask with a small circle in
+/// its lower-left corner; nothing selected. Returns the pane and the image's id.
+pub fn masked_image_pane() -> (DesignerPane, u64) {
+    let mut pane = DesignerPane::new();
+    pane.state_mut().set_machine_mode(MachineMode::Laser2D);
+    assert!(pane.import_image(&fixture("checker.png"), &en()));
+    let image = ids(&pane)[0];
+    let (x1, y1, _, _) = pane
+        .state()
+        .canvas
+        .get_shape(image)
+        .expect("image")
+        .shape
+        .bounds();
+    let circle = pane.state_mut().add_shape_with_undo(Shape::Circle(
+        gcodekit6_designer::model::DesignCircle::new(
+            gcodekit6_designer::model::Point::new(x1 + 2.0, y1 + 2.0),
+            1.5,
+        ),
+    ));
+    let state = pane.state_mut();
+    state.canvas.deselect_all();
+    state.canvas.select_shape(image, false);
+    state.canvas.select_shape(circle, true);
+    state.create_mask_group().expect("mask group");
+    state.canvas.deselect_all();
+    (pane, image)
+}
+
+/// Generate G-Code with the masked image's row selected engraves only inside the mask.
+#[test]
+fn test_generate_for_a_selected_masked_image_applies_the_mask() {
+    let (mut pane, image) = masked_image_pane();
+    let burns = |gcode: &str| gcode.lines().filter(|l| l.starts_with("G1")).count();
+    pane.state_mut().canvas.select_shape(image, false);
+    pane.generate_to_editor(&en());
+    let masked = pane.take_editor_gcode().expect("image G-code");
+    // The same image without its mask.
+    let mut plain = DesignerPane::new();
+    plain.state_mut().set_machine_mode(MachineMode::Laser2D);
+    assert!(plain.import_image(&fixture("checker.png"), &en()));
+    plain.generate_to_editor(&en());
+    let unmasked = plain.take_editor_gcode().expect("image G-code");
+    assert!(
+        burns(&masked) > 0,
+        "the circle's area is engraved: {masked}"
+    );
+    assert!(
+        burns(&masked) < burns(&unmasked) / 2,
+        "only inside the mask"
+    );
+}

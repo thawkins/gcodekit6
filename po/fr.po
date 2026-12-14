@@ -4851,3 +4851,6 @@ msgstr "Afficher uniquement les arêtes"
 
 msgid "Hide solid faces and display only the stock edges"
 msgstr "Masque les faces pleines et n'affiche que les arêtes du brut"
+
+msgid "Invalid image mask; image not engraved"
+msgstr "Masque d'image non valide ; image non gravée"

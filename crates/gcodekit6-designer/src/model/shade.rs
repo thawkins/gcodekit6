@@ -67,8 +67,37 @@ impl DesignerShape for DesignShade {
         self.boundary.properties()
     }
 
+    /// Inside the filled area as drawn (rotated, holes by the even-odd rule) or within
+    /// `tolerance` of its outline.
     fn contains_point(&self, point: Point, tolerance: f64) -> bool {
-        self.boundary.contains_point(point, tolerance)
+        use lyon::path::iterator::PathIterator;
+        let (px, py) = (point.x as f32, point.y as f32);
+        let mut inside = false;
+        let mut start = lyon::math::point(0.0, 0.0);
+        let mut previous = start;
+        let mut cross = |a: lyon::math::Point, b: lyon::math::Point| {
+            if (a.y <= py) != (b.y <= py) && px < a.x + (py - a.y) / (b.y - a.y) * (b.x - a.x) {
+                inside = !inside;
+            }
+        };
+        for event in self.boundary.rotated_render().iter().flattened(0.01) {
+            match event {
+                lyon::path::Event::Begin { at } => {
+                    start = at;
+                    previous = at;
+                }
+                lyon::path::Event::Line { to, .. } => {
+                    cross(previous, to);
+                    previous = to;
+                }
+                lyon::path::Event::End { .. } => {
+                    cross(previous, start);
+                    previous = start;
+                }
+                lyon::path::Event::Quadratic { .. } | lyon::path::Event::Cubic { .. } => {}
+            }
+        }
+        inside || self.boundary.distance_to_point(&point) <= tolerance
     }
 
     fn resize(&mut self, handle: usize, dx: f64, dy: f64) {

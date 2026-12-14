@@ -4845,3 +4845,6 @@ msgstr "Nur Kanten anzeigen"
 
 msgid "Hide solid faces and display only the stock edges"
 msgstr "Massive Flächen ausblenden und nur die Kanten des Rohmaterials anzeigen"
+
+msgid "Invalid image mask; image not engraved"
+msgstr "Ungültige Bildmaske; Bild nicht graviert"
