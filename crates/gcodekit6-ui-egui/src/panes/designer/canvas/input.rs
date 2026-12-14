@@ -533,16 +533,22 @@ const ROTATIONS: [(&str, f64); 5] = [
 /// A designer model operation on the selection.
 type SelectionOp = fn(&mut DesignerState);
 
+/// Whether a shape is of some kind.
+type ShapeTest = fn(&Shape) -> bool;
+
 /// The conversions: each replaces the selected shapes by one new shape, a path through
-/// all their outlines or the rectangle of their bounds, as one undo step.
-const CONVERSIONS: [(&str, SelectionOp); 2] = [
+/// all their outlines or the rectangle of their bounds, as one undo step. Each is
+/// disabled while every selected shape already has the type it makes.
+const CONVERSIONS: [(&str, SelectionOp, ShapeTest); 2] = [
     (
         n_!("Convert to Path"),
         DesignerState::convert_selected_to_path,
+        |shape| matches!(shape, Shape::Path(_)),
     ),
     (
         n_!("Convert to Rectangle"),
         DesignerState::convert_selected_to_rectangle,
+        |shape| matches!(shape, Shape::Rectangle(_)),
     ),
 ];
 
@@ -560,7 +566,7 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Array..."),
     ];
     ids.extend(ROTATIONS.iter().map(|(label, _)| *label));
-    ids.extend(CONVERSIONS.iter().map(|(label, _)| *label));
+    ids.extend(CONVERSIONS.iter().map(|(label, _, _)| *label));
     ids.extend([
         n_!("Divide"),
         n_!("Join"),
@@ -604,7 +610,8 @@ fn selected_paths(state: &DesignerState) -> Vec<u64> {
 
 /// The right-click menu, in order: Cut, Copy, Paste (while the clipboard holds
 /// shapes), Duplicate, Delete, Group and Ungroup (when the selection can be), Array...,
-/// Rotate by a fixed angle, then Convert to Path and Convert to Rectangle, then Divide and
+/// Rotate by a fixed angle, then Convert to Path and Convert to Rectangle (each disabled when
+/// the selection is all of the type it makes), then Divide and
 /// Shade for one selected path and Join for two. The boolean operations, mirrors, Align
 /// and Image Mask are on the operations bar ([`super::overlay::operations_bar`]). Without a selection
 /// (a menu for Paste) the entries that need one are shown disabled. Each edit is one undo
@@ -674,8 +681,14 @@ fn context_menu(
         });
     });
     ui.separator();
-    for (label, convert) in CONVERSIONS {
-        if item(ui, selection, label) {
+    for (label, convert, made) in CONVERSIONS {
+        let already = selection
+            && state
+                .canvas
+                .shapes()
+                .filter(|o| o.selected)
+                .all(|o| made(&o.shape));
+        if item(ui, selection && !already, label) {
             convert(state);
         }
     }

@@ -40,6 +40,12 @@ All notable changes to this project are documented here. The format follows
   a new job starts, instead of showing it for the rest of the session.
 
 ### Changed
+- Designer toolbox: the machine mode radios and the Tool Settings / Stock Settings
+  collapsing headers became four icon buttons, two by two (Laser 2D, CNC 3D, Tool
+  Settings, Stock Settings; icons from gcodekit5-design), with tooltips. The current mode
+  and the open sections are drawn selected; the open sections are remembered.
+- Designer: Convert to Path is disabled while every selected shape is already a path, and
+  Convert to Rectangle while every one is already a rectangle.
 - Designer: an operations bar at the top left of the canvas, under the view toolbar, holds Union, Diff,
   Inter, Mirror Horizontal, Mirror Vertical, the six Align actions and Image Mask, as
   icons with tooltips. Each button is enabled only for a selection it suits: the boolean

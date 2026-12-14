@@ -210,7 +210,7 @@ Status values:
 | Keyboard-shortcut popover ("?") and the status line's Snap / Constraint | *(GTK)* | Ported | `test_designer_page_layout::test_designer_shortcuts_popover_lists_the_canvas_keys`, `test_designer_page_layout::test_designer_status_line_names_snap_and_constraint` (the popover lists the default keys, as GTK's did) |
 | Empty-design box (No shapes yet, Load Design, Import SVG/DXF/STL/Image) | *(GTK)* | Ported | `test_designer_app::test_empty_design_shows_gtks_open_and_import_buttons` (GTK opened one dialog per import type; egui's import dialog offers SVG, DXF and STL as its file types) |
 | Boolean union / difference / intersection | *(GTK)* | Ported | `test_designer_shape_ops::test_boolean_ops_replace_the_selection_by_one_new_shape_in_one_undo_step`, `test_designer_shape_ops::test_operations_bar_enables_each_button_by_selection_count` (operations bar Union, Diff, Inter for 2+ shapes: one new shape replaces the sources, one undo step) |
-| Convert to Path / Convert to Rectangle | *(GTK)* | Ported | `test_designer_shape_ops::test_convert_to_path_and_rectangle_replace_the_selection_in_one_undo_step` (context menu; one new shape replaces the selection, one undo step) |
+| Convert to Path / Convert to Rectangle | *(GTK)* | Ported | `test_designer_shape_ops::test_convert_to_path_and_rectangle_replace_the_selection_in_one_undo_step`, `test_designer_shape_ops::test_convert_is_disabled_when_the_selection_is_already_that_type` (context menu; one new shape replaces the selection, one undo step) |
 | Linear, circular, grid arrays | 40-designer | Ported | `test_designer_array::array_dialog_creates_n_copies_as_one_undo_step`, `test_designer_array::array_dialog_grid_and_circular` |
 | Group / ungroup | 40-designer | Ported | `test_designer_layers::group_and_ungroup_are_one_undo_step_each` |
 | Ctrl+G / Ctrl+Shift+G | 40-designer, 90-shortcuts | Ported | `test_designer_shape_ops::test_group_and_ungroup_keys_run_on_the_canvas_but_not_while_typing`, `test_designer_shape_ops::test_group_and_ungroup_from_context_menu`, `test_commands::test_every_gtk_accelerator_bound` (Designer keymap scope; also Group / Ungroup in the context menu. GTK's second ungroup key Ctrl+U stays Unlock) |
@@ -396,7 +396,7 @@ there is no screenshot of them. The lists below are what still differs.
 
 **Designer** (`designer.png`):
 
-- Tool and Stock Settings are collapsible sections in egui; GTK uses two dialog buttons.
+- Tool and Stock Settings are sections in the toolbox that their icon buttons open and close in egui; GTK uses two dialog buttons.
   The toolbox is therefore taller: View Controls scroll at 900 pt.
 - The inspector takes 30% of the width (GTK: 20%), and the object rows carry hide and lock
   toggles that GTK lacks.

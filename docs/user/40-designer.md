@@ -140,7 +140,10 @@ A pocket also has **Step In:** and a **Strategy:** of Raster, Offset or Adaptive
 
 ### Toolpath Parameters
 
-The toolbox's Tool Settings and Stock Settings hold the global values:
+The toolbox's four settings icons, two by two, pick the machine mode (**Laser 2D**, **CNC 3D**)
+and open or close the **Tool Settings** and **Stock Settings** sections under them (hover an
+icon for its name; the current mode and the open sections are drawn selected). The sections
+hold the global values:
 - CNC 3D: Feed Rate, Spindle Speed, Tool Dia, Step Down, Continuous Z
 - Laser 2D: Laser Speed, Laser Power, Laser Width, Passes
 - Stock: Stock Width, Stock Height, Stock Thickness, Safe Z Height

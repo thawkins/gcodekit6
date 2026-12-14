@@ -77,7 +77,8 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
 
 - Drawing tools: Select, Rectangle, Circle, Line, Ellipse, Polyline, Text, Triangle, Polygon,
   Gear, Sprocket and Pan. Raster images can be imported in Laser 2D mode.
-- Machine modes: Laser 2D and CNC 3D.
+- Machine modes: Laser 2D and CNC 3D, picked with the toolbox's icon buttons; two more icons
+  beside them open and close the Tool Settings and Stock Settings sections.
 - Import SVG, SVGZ, DXF, PDF, EPS, PS and AI as paths (craft-libs `craft-file-import`); export G-code and SVG.
   SVG elements that draw nothing (`<script>`, mesh gradients, hatches, text, images, editor
   metadata) are skipped with a warning. Imports run off the UI thread under the wait cursor.
@@ -85,7 +86,8 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
 - A click selects the smallest shape under the pointer (bounding-box area; ties keep the
   topmost), so shapes nested inside bigger ones can be picked; a group is selected whole.
 - Undo/redo, copy/paste, group/ungroup, align (left, right, top, bottom, centre X/Y),
-  arrays (Linear, Grid, Circular), Convert to Path and Convert to Rectangle.
+  arrays (Linear, Grid, Circular), Convert to Path and Convert to Rectangle (each disabled
+  while every selected shape already has the type it makes).
 - Operations bar (`canvas::overlay::operations_bar`), a row of icons at the top left of the
   canvas under the view toolbar: Union, Diff, Inter and the six Align actions (two shapes or more),
   Mirror Horizontal and Vertical (one or more) and Image Mask (one raster image and one

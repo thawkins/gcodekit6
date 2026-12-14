@@ -127,25 +127,49 @@ fn field(
     changed.then(|| from_display(kind, mode, units, shown))
 }
 
-/// The collapsible Tool Settings and Stock Settings sections.
+/// The open Tool Settings and Stock Settings sections, each under its heading (the
+/// toolbox's settings icons open and close them).
 ///
 /// # Arguments
 /// * `ui` - The toolbox's `Ui`.
 /// * `state` - The design, whose settings are edited.
 /// * `units` - The display units.
+/// * `open` - Whether the Tool Settings and the Stock Settings sections are open.
 /// * `tr` - Translator for the current UI language.
 pub fn show(
     ui: &mut egui::Ui,
     state: &mut DesignerState,
     units: MeasurementSystem,
+    open: Sections,
     tr: &Translator,
 ) {
-    egui::CollapsingHeader::new(tr.tr("Tool Settings"))
-        .default_open(true)
-        .show(ui, |ui| tool_settings(ui, state, units, tr));
-    egui::CollapsingHeader::new(tr.tr("Stock Settings"))
-        .default_open(false)
-        .show(ui, |ui| stock_settings(ui, state, units, tr));
+    if open.tool {
+        crate::theme::section_heading(ui, &tr.tr("Tool Settings"));
+        tool_settings(ui, state, units, tr);
+    }
+    if open.stock {
+        crate::theme::section_heading(ui, &tr.tr("Stock Settings"));
+        stock_settings(ui, state, units, tr);
+    }
+}
+
+/// Which settings sections are open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Sections {
+    /// The Tool Settings section.
+    pub tool: bool,
+    /// The Stock Settings section.
+    pub stock: bool,
+}
+
+impl Default for Sections {
+    /// Tool Settings open, Stock Settings closed.
+    fn default() -> Self {
+        Self {
+            tool: true,
+            stock: false,
+        }
+    }
 }
 
 /// Feed, speed, tool diameter, step down and continuous Z.

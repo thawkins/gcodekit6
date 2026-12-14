@@ -10,13 +10,13 @@
 //! [`ToolboxOutput`]; the pane acts on them.
 //!
 //! Laid out as a sidebar: a 3-column grid of square icon buttons (the app SVGs; each
-//! button's tooltip and accessible name is the tool's name), Fast Shapes, the Machine Mode
-//! group, the tool and stock settings group, the Generate G-Code / Frame group, and the
-//! View Controls (grid, grid spacing, toolpaths, snap and snap step).
+//! button's tooltip and accessible name is the tool's name), Fast Shapes, the settings
+//! group (two by two icon buttons: Laser 2D and CNC 3D pick the machine mode, Tool Settings
+//! and Stock Settings open and close those sections under them), the Generate G-Code /
+//! Frame group, and the View Controls (grid, grid spacing, toolpaths, snap and snap step).
 //!
 //! The stock settings have no second Step Down field (it is the tool settings' Step
-//! Down). The tool and stock settings are
-//! collapsible sections in the settings group. The tooltips name no shortcut keys.
+//! Down). The tooltips name no shortcut keys.
 //!
 //! Dependencies: `egui`, `gcodekit6-designer` (design state), `gcodekit6-core` (units),
 //! `gcodekit6-app` (translations).
@@ -47,7 +47,6 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Snap to grid"),
         n_!("Show Toolpaths"),
         n_!("Cancel"),
-        n_!("Machine Mode"),
         n_!("Laser 2D"),
         n_!("CNC 3D"),
         n_!("View Controls"),
@@ -99,7 +98,7 @@ const GRID_SPACINGS: [f64; 5] = [1.0, 5.0, 10.0, 25.0, 50.0];
 /// Height of the toolbox's full-width buttons in points.
 const WIDE_BUTTON: f32 = 28.0;
 
-/// The toolbox, top to bottom: the tool grid, Fast Shapes, the machine mode, the settings,
+/// The toolbox, top to bottom: the tool grid, Fast Shapes, the settings icons and sections,
 /// Generate G-Code and Frame, and the view controls.
 ///
 /// # Arguments
@@ -141,8 +140,10 @@ pub fn show(
             }
             ui.label(egui::RichText::new(tr.tr("Fast Shapes")).small());
             out.gallery = wide_button(ui, egui::Button::new(tr.tr("Shape Gallery…"))).clicked();
-            group(ui, |ui| machine_mode(ui, state, tr));
-            group(ui, |ui| settings::show(ui, state, units, tr));
+            group(ui, |ui| {
+                let open = settings_icons(ui, state, tr);
+                settings::show(ui, state, units, open, tr);
+            });
             group(ui, |ui| {
                 out.generate =
                     wide_button(ui, egui::Button::new(tr.tr("Generate G-Code"))).clicked();
@@ -279,20 +280,61 @@ fn view_controls(
     cancel
 }
 
-/// The Laser 2D / CNC 3D radio buttons.
-fn machine_mode(ui: &mut egui::Ui, state: &mut DesignerState, tr: &Translator) {
-    crate::theme::section_heading(ui, &tr.tr("Machine Mode"));
+/// Edge length of a settings icon button in points.
+const SETTINGS_BUTTON: f32 = 56.0;
+
+/// The settings icons, two by two: Laser 2D and CNC 3D (the machine mode, the current one
+/// shown selected) and Tool Settings and Stock Settings (each opens or closes its section,
+/// shown selected while open). The open sections are kept in egui's memory.
+///
+/// # Returns
+/// The sections now open.
+fn settings_icons(
+    ui: &mut egui::Ui,
+    state: &mut DesignerState,
+    tr: &Translator,
+) -> settings::Sections {
+    let id = egui::Id::unique("gcodekit6-designer-settings-sections");
+    let mut open: settings::Sections = ui.data_mut(|d| *d.get_persisted_mut_or_default(id));
     let mode = state.machine_mode();
-    ui.horizontal(|ui| {
-        for (value, msgid) in [
-            (MachineMode::Laser2D, n_!("Laser 2D")),
-            (MachineMode::Cnc3D, n_!("CNC 3D")),
-        ] {
-            if ui.radio(mode == value, tr.tr(msgid)).clicked() {
-                state.set_machine_mode(value);
+    egui::Grid::new("gcodekit6-designer-settings-icons")
+        .spacing([4.0, 4.0])
+        .show(ui, |ui| {
+            for (value, icon, msgid, section) in [
+                (
+                    MachineMode::Laser2D,
+                    "laser_machine.svg",
+                    n_!("Laser 2D"),
+                    n_!("Tool Settings"),
+                ),
+                (
+                    MachineMode::Cnc3D,
+                    "cnc_machine.svg",
+                    n_!("CNC 3D"),
+                    n_!("Stock Settings"),
+                ),
+            ] {
+                let name = tr.tr(msgid);
+                if crate::icons::app_icon_button(ui, icon, SETTINGS_BUTTON, mode == value, &name)
+                    .clicked()
+                {
+                    state.set_machine_mode(value);
+                }
+                let (section_icon, flag) = match value {
+                    MachineMode::Laser2D => ("tool_set.svg", &mut open.tool),
+                    MachineMode::Cnc3D => ("stock_mat.svg", &mut open.stock),
+                };
+                let name = tr.tr(section);
+                if crate::icons::app_icon_button(ui, section_icon, SETTINGS_BUTTON, *flag, &name)
+                    .clicked()
+                {
+                    *flag = !*flag;
+                }
+                ui.end_row();
             }
-        }
-    });
+        });
+    ui.data_mut(|d| d.insert_persisted(id, open));
+    open
 }
 
 /// Largest snap threshold, in millimetres (0 to 10 in the display unit; imperial

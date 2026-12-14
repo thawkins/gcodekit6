@@ -526,6 +526,36 @@ fn test_context_menu_edits_count_as_design_changes() {
 }
 
 #[test]
+fn test_convert_is_disabled_when_the_selection_is_already_that_type() {
+    let mut h = harness(pane_with_rects(&[
+        (0.0, 0.0, 10.0, 10.0),
+        (30.0, 0.0, 10.0, 10.0),
+    ]));
+    let disabled = |h: &Harness<'_, DesignerPane>, item: &str| {
+        h.get_by_label(item).accesskit_node().is_disabled()
+    };
+    open_menu_with_all_selected(&mut h, 5.0, 5.0);
+    assert!(disabled(&h, "Convert to Rectangle"), "all rectangles");
+    assert!(!disabled(&h, "Convert to Path"));
+    h.get_by_label("Convert to Path").click();
+    h.run();
+    // One path, selected: now Convert to Path is the one disabled.
+    open_menu_with_all_selected(&mut h, 5.0, 5.0);
+    assert!(disabled(&h, "Convert to Path"), "all paths");
+    assert!(!disabled(&h, "Convert to Rectangle"));
+    h.key_press(egui::Key::Escape);
+    h.run();
+    // A path and a rectangle: both enabled.
+    h.state_mut()
+        .state_mut()
+        .add_shape_with_undo(Shape::Rectangle(DesignRectangle::new(
+            60.0, 0.0, 10.0, 10.0,
+        )));
+    open_menu_with_all_selected(&mut h, 5.0, 5.0);
+    assert!(!disabled(&h, "Convert to Path") && !disabled(&h, "Convert to Rectangle"));
+}
+
+#[test]
 fn test_convert_to_path_and_rectangle_replace_the_selection_in_one_undo_step() {
     use gcodekit6_designer::model::{DesignCircle, Point, ShapeType};
     for (item, kind) in [

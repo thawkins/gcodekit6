@@ -106,9 +106,11 @@ fn test_snapshot_toolbox_cnc() {
         .state_mut()
         .set_machine_mode(gcodekit6_designer::designer_state::MachineMode::Cnc3D);
     h.state_mut().set_tool(DesignerTool::Gear);
-    h.get_by_label("Tool Settings").click();
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Tool Settings")
+        .click();
     h.run();
-    h.get_by_label("Stock Settings").click();
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Stock Settings")
+        .click();
     h.run();
     h.event(egui::Event::PointerGone);
     h.run();

@@ -72,7 +72,7 @@ nextest for the touched crate, CHANGELOG and SPEC entry. One PR per step.
    Difference, Intersection, Mirror Horizontal/Vertical, six Align actions, and the mask button
    (after step 7); enable rules as gap 15; remove those entries from the context menu; rename the
    mirror strings in every catalog. Verify: UI test of enable rules per selection count. About 1 day.
-10. **Compact icon toolbox (gap 12)** and **Convert enable rules (gap 14).** Icons with tooltips
+10. **[Done 2026-12-14] Compact icon toolbox (gap 12)** and **Convert enable rules (gap 14).** Icons with tooltips
     for the left panel; disable Convert to Path/Rectangle when already that type. Verify: UI test
     of the enable rule; screenshot check. About 0.5 day.
 11. **Standards presets (gap 8)** and **edges-only stock view (gap 11)**: owner to confirm they are
