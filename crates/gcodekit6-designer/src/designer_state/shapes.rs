@@ -84,10 +84,11 @@ impl DesignerState {
         obj
     }
 
-    /// Check if grouping is possible (at least 2 items selected, and at least one is not already in a group).
+    /// Check if grouping is possible (at least 2 items selected, at least one not already in
+    /// a group, and no mask group involved).
     pub fn can_group(&self) -> bool {
         let selected: Vec<_> = self.canvas.shapes().filter(|s| s.selected).collect();
-        if selected.len() < 2 {
+        if selected.len() < 2 || self.selection_has_mask_group() {
             return false;
         }
         selected.iter().any(|s| s.group_id.is_none())
@@ -249,8 +250,12 @@ impl DesignerState {
         self.push_command(DesignerCommand::PasteShapes(PasteShapes { ids, objects }));
     }
 
-    /// Groups the selected shapes.
+    /// Groups the selected shapes (not when the selection touches a mask group).
     pub fn group_selected(&mut self) {
+        // A mask group cannot be grouped further.
+        if self.selection_has_mask_group() {
+            return;
+        }
         let ids: Vec<u64> = self
             .canvas
             .shapes()
@@ -266,7 +271,7 @@ impl DesignerState {
         self.push_command(cmd);
     }
 
-    /// Ungroups the selected shapes.
+    /// Ungroups the selected shapes; a mask group's image is unmasked.
     pub fn ungroup_selected(&mut self) {
         let mut group_map: std::collections::HashMap<u64, Vec<u64>> =
             std::collections::HashMap::new();
@@ -283,7 +288,18 @@ impl DesignerState {
         }
 
         let mut commands = Vec::new();
-        for (gid, ids) in group_map {
+        for (gid, mut ids) in group_map {
+            // Ungrouping a mask group unmasks its image and frees every member.
+            let unmask = self.unmask_commands(gid);
+            if !unmask.is_empty() {
+                ids = self
+                    .canvas
+                    .shapes()
+                    .filter(|o| o.group_id == Some(gid))
+                    .map(|o| o.id)
+                    .collect();
+            }
+            commands.extend(unmask);
             commands.push(DesignerCommand::UngroupShapes(UngroupShapes {
                 ids,
                 group_id: gid,

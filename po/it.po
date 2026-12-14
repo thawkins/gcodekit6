@@ -4818,3 +4818,6 @@ msgstr "Incisione ombreggiatura"
 
 msgid "Only a path whose contours are all closed can be shaded"
 msgstr "Solo un percorso con tutti i contorni chiusi può essere ombreggiato"
+
+msgid "Image Mask"
+msgstr "Maschera immagine"

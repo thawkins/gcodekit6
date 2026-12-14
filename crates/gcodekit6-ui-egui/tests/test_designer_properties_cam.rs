@@ -1,13 +1,15 @@
 //! Designer properties panel, the machining sections: CAM properties in CNC mode (use
 //! global values, operation, step down/in, ramp angle, strategy, raster fill), the laser
 //! override in laser mode (one shape and several, with mixed values), and the engraving
-//! settings of a raster image and of a shade.
+//! settings of a raster image (alone or as a mask group) and of a shade.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use egui_kittest::kittest::{NodeT, Queryable};
-use gcodekit6_designer::model::{DesignPath, DesignRectangle, DesignShade, RasterImage, Shape};
+use gcodekit6_designer::model::{
+    DesignCircle, DesignPath, DesignRectangle, DesignShade, Point, RasterImage, Shape,
+};
 use gcodekit6_designer::pocket_operations::PocketStrategy;
 use gcodekit6_designer::shapes::OperationType;
 use gcodekit6_ui_egui::panes::designer::DesignerPane;
@@ -259,4 +261,28 @@ fn test_shade_engraving_settings() {
     assert!(close(s.power_percent, 100.0), "clamped");
     assert!(close(s.ppi, 127.0));
     assert_eq!(s.scan_direction, "vertical");
+}
+
+#[test]
+fn test_mask_group_shows_image_engraving_settings() {
+    let raster = RasterImage {
+        center: Point::new(20.0, 20.0),
+        width_mm: 20.0,
+        height_mm: 20.0,
+        ..RasterImage::default()
+    };
+    let circle = Shape::Circle(DesignCircle::new(Point::new(20.0, 20.0), 5.0));
+    let d = design(vec![Shape::RasterImage(raster), circle], 2);
+    d.borrow_mut()
+        .state_mut()
+        .create_mask_group()
+        .expect("mask group");
+    let mut h = both(Rc::clone(&d));
+    assert!(h.query_by_label("Laser Engraving").is_some());
+    assert!(h.query_by_label("Offset:").is_none());
+    set_field(&mut h, "Feed Rate:", "1234");
+    let Some(Shape::RasterImage(r)) = shapes(&h).into_iter().next() else {
+        panic!("image");
+    };
+    assert!(close(r.feed_rate, 1234.0));
 }

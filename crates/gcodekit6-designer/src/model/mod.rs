@@ -89,6 +89,10 @@ pub struct RasterImage {
     pub original_path: Option<std::path::PathBuf>,
     #[serde(skip)]
     pub image_data: Vec<u8>,
+    /// Whether the image's group is a mask: the image engraves only inside the group's one
+    /// boundary shape, which is not cut ([`crate::DesignerState::create_mask_group`]).
+    #[serde(default)]
+    pub mask_group: bool,
     pub feed_rate: f64,   // mm/s
     pub travel_rate: f64, // mm/s
     pub min_power: f64,   // %
@@ -110,6 +114,7 @@ impl Default for RasterImage {
             height_mm: 100.0,
             rotation: 0.0,
             image_data: Vec::new(),
+            mask_group: false,
             original_path: None,
             feed_rate: 2000.0,
             travel_rate: 3000.0,

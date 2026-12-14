@@ -7,6 +7,9 @@
 //! Move coordinates are written to hundredths of a mm: a laser does not resolve finer, and
 //! the shorter lines lighten the stream of a large raster (vector G-code keeps thousandths).
 //!
+//! A clip ([`BitmapImageEngraver::with_clip`]) limits the burns to spans of each scan line,
+//! cutting pixels where a span ends; the image is then engraved only inside a mask shape.
+//!
 //! Power polarity: dark pixels get more power (black = `max_power`, white = `min_power`), so
 //! a photo engraves as a positive. [`ImageTransformations::invert`] engraves the light areas
 //! instead (a negative).
@@ -181,12 +184,22 @@ enum ScanAxes {
     Y { x: f64 },
 }
 
+/// Where a scan line may burn: given the line's fixed work coordinate (Y of a horizontal
+/// line, X of a vertical one, to hundredths of a mm), the `(start, end)` spans along the scan
+/// axis in work coordinates (mm). Spans may come in any order; none means a dark line.
+pub type ScanClip = Box<dyn Fn(f64) -> Vec<(f64, f64)>>;
+
+/// One stretch of a scan line at constant power: entry and exit edge in the direction of
+/// travel (image-relative mm) and the S value (0 = dark).
+type Piece = (f64, f64, u32);
+
 /// Laser engraving tool for bitmap images
 pub struct BitmapImageEngraver {
     image: GrayImage,
     params: EngravingParameters,
     output_width: u32,
     output_height: u32,
+    clip: Option<ScanClip>,
 }
 
 impl BitmapImageEngraver {
@@ -278,7 +291,22 @@ impl BitmapImageEngraver {
             params,
             output_width,
             output_height,
+            clip: None,
         })
+    }
+
+    /// Limits the burns to the spans `clip` gives for each scan line (see [`ScanClip`]).
+    /// Span ends are rounded inward to hundredths of a mm, so a written coordinate never lies
+    /// outside its span; run-ups and run-outs (laser off) may.
+    ///
+    /// # Arguments
+    /// * `clip` - The burnable spans of each line.
+    ///
+    /// # Returns
+    /// The engraver, clipped.
+    pub fn with_clip(mut self, clip: ScanClip) -> Self {
+        self.clip = Some(clip);
+        self
     }
 
     /// Apply rotation to image
@@ -642,7 +670,8 @@ impl BitmapImageEngraver {
                     (powers, axes)
                 }
             };
-            self.scan_line(gcode, &powers, axes, pixel_width, forward);
+            let pieces = self.line_pieces(&powers, axes, pixel_width, forward);
+            self.scan_line(gcode, &pieces, axes, forward);
 
             // Alternate direction if it is bidirectional
             if self.params.bidirectional {
@@ -653,27 +682,86 @@ impl BitmapImageEngraver {
         Ok(())
     }
 
-    /// Emit the burn segments for one raster line.
+    /// The stretches of one raster line in the direction of travel.
     ///
     /// `powers[k]` is the S value of pixel `k` along the scan axis (pixel `k` spans
-    /// `[k, k + 1) * pixel_width`). When `forward` is false the line is traversed from the
-    /// last pixel back to the first. Segment endpoints are placed on pixel edges so that
-    /// single-pixel runs still burn a full pixel and reverse passes cover the same area as
-    /// forward passes.
+    /// `[k, k + 1) * pixel_width`). When `forward` is false the line runs from the last pixel
+    /// back to the first. Without a clip each pixel is one stretch, so burns end on pixel
+    /// edges: single-pixel runs still burn a full pixel and reverse passes cover the same
+    /// area as forward passes. With a clip a pixel is cut where a span ends, the part
+    /// outside every span dark.
+    fn line_pieces(
+        &self,
+        powers: &[u32],
+        axes: ScanAxes,
+        pixel_width: f64,
+        forward: bool,
+    ) -> Vec<Piece> {
+        let pixel = |k: usize| (k as f64 * pixel_width, (k + 1) as f64 * pixel_width);
+        let mut pieces: Vec<Piece> = match &self.clip {
+            None => powers
+                .iter()
+                .enumerate()
+                .map(|(k, &power)| {
+                    let (lo, hi) = pixel(k);
+                    (lo, hi, power)
+                })
+                .collect(),
+            Some(clip) => {
+                let (across, offset) = match axes {
+                    ScanAxes::X { y } => (y, self.params.offset_x),
+                    ScanAxes::Y { x } => (x, self.params.offset_y),
+                };
+                let mut spans: Vec<(f64, f64)> = clip((across * 100.0).round() / 100.0)
+                    .into_iter()
+                    .map(|(a, b)| {
+                        let (a, b) = (a.min(b), a.max(b));
+                        let start = (a * 100.0).ceil() / 100.0 - offset;
+                        let end = (b * 100.0).floor() / 100.0 - offset;
+                        (start, end)
+                    })
+                    .filter(|(start, end)| end > start)
+                    .collect();
+                spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let mut pieces = Vec::new();
+                for (k, &power) in powers.iter().enumerate() {
+                    let (lo, hi) = pixel(k);
+                    let mut cursor = lo;
+                    for &(start, end) in &spans {
+                        let (from, to) = (start.max(lo), end.min(hi));
+                        if to <= from {
+                            continue;
+                        }
+                        if from > cursor {
+                            pieces.push((cursor, from, 0));
+                        }
+                        pieces.push((from, to, power));
+                        cursor = to;
+                    }
+                    if cursor < hi {
+                        pieces.push((cursor, hi, 0));
+                    }
+                }
+                pieces
+            }
+        };
+        if !forward {
+            pieces.reverse();
+            for piece in &mut pieces {
+                *piece = (piece.1, piece.0, piece.2);
+            }
+        }
+        pieces
+    }
+
+    /// Emit the burn segments for one raster line from its stretches in the direction of
+    /// travel ([`Self::line_pieces`]); neighbouring stretches of one power join.
     ///
     /// With overscan, a blank gap no longer than the run-out plus the next run-up (twice
     /// [`EngravingParameters::overscan_mm`]) is crossed at feed with the laser dark (`S0`):
     /// running out past the burn and then rapiding to the next run-up would move the head
     /// back against the direction of travel.
-    fn scan_line(
-        &self,
-        gcode: &mut String,
-        powers: &[u32],
-        axes: ScanAxes,
-        pixel_width: f64,
-        forward: bool,
-    ) {
-        let n = powers.len();
+    fn scan_line(&self, gcode: &mut String, pieces: &[Piece], axes: ScanAxes, forward: bool) {
         let mut in_burn = false;
         let mut first_segment_of_burst = true;
         let mut current_power = 0u32;
@@ -683,16 +771,7 @@ impl BitmapImageEngraver {
         let mut gap_from: Option<f64> = None;
         let bridge = 2.0 * self.params.overscan_mm;
 
-        for i in 0..n {
-            let k = if forward { i } else { n - 1 - i };
-            let power_value = powers[k];
-            // Entry and exit edges of pixel k in the direction of travel
-            let (entry, exit) = if forward {
-                (k as f64 * pixel_width, (k + 1) as f64 * pixel_width)
-            } else {
-                ((k + 1) as f64 * pixel_width, k as f64 * pixel_width)
-            };
-
+        for &(entry, exit, power_value) in pieces {
             if power_value > 0 {
                 if !in_burn {
                     in_burn = true;

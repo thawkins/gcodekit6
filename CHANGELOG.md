@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- Designer: a group made after loading a design could reuse a loaded group's id and merge
+  with it; loaded group ids are now reserved like shape ids.
 - Designer: Convert to Path on text gives the glyph outlines (the contours that are cut)
   instead of the text's bounding rectangle.
 - Designer: the chamfer (or a path's fillet) is applied before the offset, so both
@@ -45,6 +47,15 @@ All notable changes to this project are documented here. The format follows
   lines streamed for large images; vector G-code keeps thousandths.
 
 ### Added
+- Designer: image masks. With one raster image and one closed boundary selected (circle,
+  ellipse, rectangle, triangle, polygon or a straight-edged path, holes allowed), the
+  context menu's Image Mask groups them as a mask, one undo step: the canvas shows the
+  picture only inside the boundary, the engraving is clipped to it (partial pixels at the
+  edge), and the boundary itself is not cut. Selecting the group shows the image's Laser
+  Engraving settings; selecting any member engraves the image. The mask is saved with the
+  design; Ungroup removes it, and a mask group cannot be grouped further. A curved boundary
+  (rounded corners, Bézier edges) is not offered; a mask that breaks later leaves an
+  `; ERROR:` comment instead of engraving.
 - Designer: Shade object. With one closed path selected, the context menu's Shade adds a
   filled copy (the path is kept), drawn translucent orange, with its own feed, travel,
   power, PPI and scan direction in a Shade Engraving section. In Laser 2D it engraves as

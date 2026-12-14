@@ -4821,3 +4821,6 @@ msgstr "Gravure d'ombrage"
 
 msgid "Only a path whose contours are all closed can be shaded"
 msgstr "Seul un chemin dont tous les contours sont fermés peut être ombré"
+
+msgid "Image Mask"
+msgstr "Masque d'image"

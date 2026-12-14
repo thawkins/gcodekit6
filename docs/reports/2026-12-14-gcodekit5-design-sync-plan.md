@@ -61,7 +61,7 @@ nextest for the touched crate, CHANGELOG and SPEC entry. One PR per step.
    serialized as `shade`; `shade_engraver` for Laser 2D (spacing 25.4/PPI, even-odd spans, G0 to span,
    G1 with S); canvas fill; properties; context-menu "Shade" on one closed path. Verify: port
    `test_shade_object.rs` cases. About 1.5 days.
-7. **Raster mask (gap 7).** Mask relation on a group (one image + one closed straight-edged shape);
+7. **[Done 2026-12-14] Raster mask (gap 7).** Mask relation on a group (one image + one closed straight-edged shape);
    image engraver clips scan spans to the mask; canvas clip; save/load. Verify: port
    `test_mask_engraving.rs` cases. About 2 days.
 8. **Visualizer pointer zoom and wheel scheme (gap 10).** `Camera::zoom_at(pointer)`, middle-drag pan,

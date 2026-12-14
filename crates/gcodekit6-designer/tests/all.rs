@@ -55,6 +55,8 @@ mod test_import_svg_rect_radius_units;
 mod test_import_transforms_units;
 #[path = "test_laser_merge_and_arc_ramp.rs"]
 mod test_laser_merge_and_arc_ramp;
+#[path = "test_mask_engraving.rs"]
+mod test_mask_engraving;
 #[path = "test_model_shape_transforms.rs"]
 mod test_model_shape_transforms;
 #[path = "test_offset_keep_original.rs"]

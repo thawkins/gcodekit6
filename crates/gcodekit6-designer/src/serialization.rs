@@ -142,6 +142,10 @@ pub struct ShapeData {
     /// Gear/sprocket reflection flag (see `DesignGear::mirrored`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub mirrored: bool,
+    /// Raster image: its group is a mask (see `RasterImage::mask_group`); absent in older
+    /// designs.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mask_group: bool,
     #[serde(default)]
     pub thickness: f64,
     #[serde(default)]
@@ -433,6 +437,7 @@ impl DesignFile {
             roller_diameter: 0.0,
             hole_radius: 0.0,
             mirrored: false,
+            mask_group: false,
             thickness: 0.0,
             depth: obj.pocket_depth,
             tab_size: 0.0,
@@ -566,6 +571,7 @@ impl DesignFile {
                 data.scan_direction = raster.scan_direction.clone();
                 data.dithering = raster.dithering.clone();
                 data.halftone_threshold = raster.halftone_threshold;
+                data.mask_group = raster.mask_group;
             }
             Shape::Shade(shade) => {
                 data.path_data = shade.boundary.to_svg_path();
@@ -761,6 +767,7 @@ impl DesignFile {
                 raster.dithering = data.dithering.clone();
                 raster.halftone_threshold = data.halftone_threshold;
                 raster.rotation = data.rotation;
+                raster.mask_group = data.mask_group;
 
                 Shape::RasterImage(raster)
             }

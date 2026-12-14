@@ -1,4 +1,5 @@
-//! Paints a raster image shape's picture inside its box on the design canvas.
+//! Paints a raster image shape's picture inside its box on the design canvas, or, for a
+//! masked image, only inside its mask boundary.
 //!
 //! The image is decoded once (from the shape's in-memory bytes, else its original file) and
 //! uploaded as an egui texture, cached in the context's temporary memory by shape id, byte
@@ -41,6 +42,30 @@ pub fn paint(painter: &Painter, view: &CanvasView, object_id: u64, raster: &Rast
     let rect = Rect::from_two_pos(view.to_screen(x0, y0), view.to_screen(x1, y1));
     let uv = Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
     painter.image(texture.id(), rect, uv, Color32::WHITE);
+}
+
+/// Paints `raster`'s picture stretched over its box, shown only inside `mask` (world
+/// coordinates, even-odd).
+///
+/// # Arguments
+/// * `painter` - Painter clipped to the canvas.
+/// * `view` - The view to paint with.
+/// * `object_id` - The drawing object's id.
+/// * `raster` - The image shape.
+/// * `mask` - The mask boundary's path.
+pub fn paint_masked(
+    painter: &Painter,
+    view: &CanvasView,
+    object_id: u64,
+    raster: &RasterImage,
+    mask: &lyon::path::Path,
+) {
+    let Some(texture) = texture(painter.ctx(), object_id, raster) else {
+        return;
+    };
+    if let Some(mesh) = super::area_fill::textured_mesh(view, mask, raster.bounds(), texture.id()) {
+        painter.add(egui::Shape::mesh(mesh));
+    }
 }
 
 /// The texture of `raster`'s picture, decoded and uploaded on first use.

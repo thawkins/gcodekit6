@@ -15,11 +15,11 @@
 //!   instead, so these never fire while typing.
 //! - Right-click with a selection: a context menu with Cut, Copy, Paste, Delete, Mirror
 //!   on X / Y, Array... (the pane opens the Array dialog), Rotate, Align, Group / Ungroup
-//!   (also Ctrl+G / Ctrl+Shift+G), the boolean operations (Union, Diff, Inter) and Convert
-//!   to Path / Rectangle; with one path selected Divide (at the vertex right-clicked) and
-//!   Shade (a filled copy for Laser 2D),
-//!   with two paths Join (at their matching open endpoints). With only a clipboard the same menu opens for Paste, the entries
-//!   that need a selection disabled. Cut, Copy and Paste use the design's own clipboard
+//!   (also Ctrl+G / Ctrl+Shift+G), Image Mask (one raster image and one closed boundary),
+//!   the boolean operations (Union, Diff, Inter) and Convert to Path / Rectangle; with one
+//!   path selected Divide (at the vertex right-clicked) and Shade (a filled copy for Laser
+//!   2D), with two paths Join (at their matching open endpoints). With only a clipboard the
+//!   same menu opens for Paste, the entries that need a selection disabled. Cut, Copy and Paste use the design's own clipboard
 //!   (`DesignerState::clipboard`), not the system clipboard; Paste centres the
 //!   copies on the point right-clicked. Align also has Alt keys, through the app's
 //!   keymap (`crate::commands`) while the canvas has the keyboard.
@@ -585,6 +585,7 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Delete"),
         n_!("Group"),
         n_!("Ungroup"),
+        n_!("Image Mask"),
         n_!("Mirror on X"),
         n_!("Mirror on Y"),
         n_!("Rotate"),
@@ -637,8 +638,8 @@ fn selected_paths(state: &DesignerState) -> Vec<u64> {
 }
 
 /// The right-click menu, in order: Cut, Copy, Paste (while the clipboard holds
-/// shapes), Delete, Group and Ungroup (when the selection can be), for two shapes or more
-/// Union, Diff and Inter, Mirror on X and Y, Array..., Rotate by a fixed angle, for two
+/// shapes), Delete, Group, Ungroup and Image Mask (when the selection can be), for two
+/// shapes or more Union, Diff and Inter, Mirror on X and Y, Array..., Rotate by a fixed angle, for two
 /// shapes or more Align, then Convert to Path and Convert to Rectangle, then Divide and
 /// Shade for one selected path and Join for two. Without a selection
 /// (a menu for Paste) the entries that need one are shown disabled. Each edit is one undo
@@ -688,13 +689,21 @@ fn context_menu(
     ui.separator();
     let can_group = state.can_group();
     let can_ungroup = state.can_ungroup();
+    let can_mask = state.can_create_mask_group();
     if can_group && item(ui, true, "Group") {
         state.group_selected();
     }
     if can_ungroup && item(ui, true, "Ungroup") {
         state.ungroup_selected();
     }
-    if can_group || can_ungroup {
+    // Offered only when the selection can form a mask, so it cannot fail.
+    if can_mask
+        && item(ui, true, "Image Mask")
+        && let Err(error) = state.create_mask_group()
+    {
+        tracing::warn!(?error, "image mask not created");
+    }
+    if can_group || can_ungroup || can_mask {
         ui.separator();
     }
     // The boolean operations are offered for two shapes or more.

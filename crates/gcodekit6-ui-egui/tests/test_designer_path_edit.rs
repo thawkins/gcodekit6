@@ -1,11 +1,12 @@
 //! The canvas context menu's Divide (one selected path, at the vertex right-clicked),
-//! Shade (one selected closed path) and Join (two selected paths, at matching open
-//! endpoints): each one undo step, and a refusal shown as the pane's notice.
+//! Shade (one selected closed path), Join (two selected paths, at matching open endpoints)
+//! and Image Mask (one raster image and one closed boundary): each one undo step, and a
+//! refusal shown as the pane's notice.
 
 use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use gcodekit6_designer::model::{DesignPath, Shape};
+use gcodekit6_designer::model::{DesignCircle, DesignPath, Point, RasterImage, Shape};
 use gcodekit6_ui_egui::panes::designer::DesignerPane;
 
 use crate::test_designer_canvas::{click_with, harness, ids, screen};
@@ -89,5 +90,38 @@ fn test_designer_path_edit_shade_closed_path_and_open_path_notice() {
     assert!(
         h.query_by_label_contains("contours are all closed")
             .is_some()
+    );
+}
+
+#[test]
+fn test_designer_path_edit_image_mask_groups_image_and_boundary() {
+    let mut pane = DesignerPane::new();
+    let raster = RasterImage {
+        center: Point::new(20.0, 20.0),
+        width_mm: 20.0,
+        height_mm: 20.0,
+        ..RasterImage::default()
+    };
+    let image = pane
+        .state_mut()
+        .add_shape_with_undo(Shape::RasterImage(raster));
+    let circle = Shape::Circle(DesignCircle::new(Point::new(20.0, 20.0), 5.0));
+    let boundary = pane.state_mut().add_shape_with_undo(circle);
+    pane.state_mut().select_all();
+    let mut h = harness(pane);
+    right_click_item(&mut h, 20.0, 20.0, "Image Mask");
+    let state = h.state().state();
+    let mask = state.mask_boundary(image).expect("valid mask");
+    assert_eq!(mask.map(|o| o.id), Some(boundary));
+    h.state_mut().undo();
+    h.run();
+    assert_eq!(
+        h.state()
+            .state()
+            .mask_boundary(image)
+            .ok()
+            .flatten()
+            .map(|o| o.id),
+        None
     );
 }

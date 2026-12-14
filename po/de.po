@@ -4815,3 +4815,6 @@ msgstr "Schraffur-Gravur"
 
 msgid "Only a path whose contours are all closed can be shaded"
 msgstr "Nur ein Pfad mit ausschließlich geschlossenen Konturen kann schraffiert werden"
+
+msgid "Image Mask"
+msgstr "Bildmaske"

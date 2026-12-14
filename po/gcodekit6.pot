@@ -4743,3 +4743,6 @@ msgstr ""
 
 msgid "Only a path whose contours are all closed can be shaded"
 msgstr ""
+
+msgid "Image Mask"
+msgstr ""

@@ -17,6 +17,7 @@
 //!
 //! Dependencies: `egui`, `glam`, `gcodekit6-designer` (model, viewport, undo commands).
 
+pub mod area_fill;
 pub mod array_dialog;
 pub mod editing;
 pub mod flags;
@@ -25,7 +26,6 @@ pub mod overlay;
 pub mod picking;
 pub mod raster_texture;
 pub mod rendering;
-pub mod shade_fill;
 pub mod text_outline;
 pub mod text_tool;
 pub mod toolpath_preview;
