@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Dependencies: `serde_json` 1.0.154 to 1.0.157 for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
+  RUSTSEC-2026-0659 (`cargo deny check` failed on them).
+
 ### Fixed
 - Designer: a group made after loading a design could reuse a loaded group's id and merge
   with it; loaded group ids are now reserved like shape ids.
