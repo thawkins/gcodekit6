@@ -38,7 +38,8 @@ pub fn msgids() -> Vec<&'static str> {
 struct Effect {
     key: &'static str,
     msgid: &'static str,
-    preview: fn(&Shape, f64) -> Shape,
+    /// Sets the effect on a copy of an object, whose effective shape is the preview.
+    set: fn(&mut DrawingObject, f64),
     current: fn(&DrawingObject) -> f64,
     apply: fn(&mut DesignerState, f64),
     valid: fn(f64) -> Result<f64, &'static str>,
@@ -61,7 +62,7 @@ fn effects() -> [Effect; 2] {
         Effect {
             key: KEYS[0],
             msgid: n_!("Offset:"),
-            preview: gcodekit6_designer::ops::perform_offset,
+            set: |o, d| o.offset = d,
             current: |o| o.offset,
             apply: DesignerState::set_offset_selected,
             valid: Ok,
@@ -71,7 +72,13 @@ fn effects() -> [Effect; 2] {
         Effect {
             key: KEYS[1],
             msgid: n_!("Chamfer:"),
-            preview: gcodekit6_designer::ops::perform_chamfer,
+            // As committed: a chamfer clears a path's fillet.
+            set: |o, d| {
+                o.chamfer = d;
+                if matches!(o.shape, Shape::Path(_)) {
+                    o.fillet = 0.0;
+                }
+            },
             current: |o| o.chamfer,
             apply: DesignerState::set_chamfer_selected,
             valid: non_negative,
@@ -162,7 +169,12 @@ fn effect_row(ui: &mut egui::Ui, cx: &mut Ctx<'_>, effect: &Effect) {
                     .canvas
                     .shapes()
                     .filter(|s| s.selected)
-                    .map(|s| (effect.preview)(&s.shape, d))
+                    .map(|s| {
+                        // As committed: with the object's other corner effects.
+                        let mut proposed = s.clone();
+                        (effect.set)(&mut proposed, d);
+                        proposed.get_effective_shape()
+                    })
                     .collect()
             },
         );

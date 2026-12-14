@@ -50,7 +50,7 @@ nextest for the touched crate, CHANGELOG and SPEC entry. One PR per step.
    checkbox to the Offset properties; one undo step. Verify: tests for corner radius kept after offset,
    copy exported only when offset != 0, old designs load. About 4 h.
 3. **[Done 2026-12-14] Open polyline offset (gap 3).** Approved by the owner. `offset_open_points`
-   ported (bisector joins, miter capped at 4x); `test_offset_open_path.rs` now pins the parallel
+   ported (bisector joins, bevelled past a 4x miter); `test_offset_open_path.rs` now pins the parallel
    polyline. Lines still have no offset.
 4. **[Done 2026-12-14] Smallest-first selection (gap 4).** In `SelectionManager::select_at`, keep the hit with the smallest
    bounding-box area (ties keep topmost), groups selected whole. Verify: nested-rectangle test. About 1 h.

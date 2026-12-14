@@ -10,9 +10,14 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - Designer: an open polyline (or other open path of one piece) can be offset: it moves to a
   parallel open polyline, a positive Offset to the left of the direction it was drawn in and
-  a negative one to the right, its corners mitred up to 4x the distance (from
-  gcodekit5-design). It used to be left unchanged and its Offset field disabled; lines
-  still have no offset. "Keep original" works for it too.
+  a negative one to the right, its corners mitred, and a corner whose miter would reach past
+  4x the distance bevelled so every leg stays parallel (from gcodekit5-design). It used to
+  be left unchanged and its Offset field disabled; lines still have no offset. "Keep
+  original" works for it too. It is clicked where it is drawn (and where its kept original
+  is drawn), and the offset is built once per path and distance, not on every repaint.
+- Designer: the Offset and Chamfer previews show the shape as it will be committed, with
+  the object's other corner effects (a chamfered corner stays chamfered while typing an
+  offset).
 
 ### Security
 - Dependencies: `serde_json` 1.0.154 to 1.0.157 for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and

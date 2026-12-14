@@ -330,3 +330,43 @@ fn test_offset_takes_open_paths_but_not_lines() {
     let h = both(design(vec![Shape::Line(line)], 1));
     assert!(!field_enabled(&h, "Offset:"), "a line has no offset");
 }
+
+/// The vertices of a path shape, in order.
+fn path_vertices(shape: &Shape) -> Vec<(f32, f32)> {
+    let Shape::Path(path) = shape else {
+        panic!("a path: {shape:?}");
+    };
+    gcodekit6_designer::model::DesignerShape::render(path)
+        .iter()
+        .filter_map(|event| match event {
+            lyon::path::Event::Begin { at } => Some((at.x, at.y)),
+            lyon::path::Event::Line { to, .. } => Some((to.x, to.y)),
+            lyon::path::Event::Quadratic { .. }
+            | lyon::path::Event::Cubic { .. }
+            | lyon::path::Event::End { .. } => None,
+        })
+        .collect()
+}
+
+#[test]
+fn test_offset_preview_keeps_the_chamfer() {
+    let polyline = DesignPath::from_points(
+        &[
+            Point::new(0.0, 0.0),
+            Point::new(20.0, 0.0),
+            Point::new(20.0, 10.0),
+        ],
+        false,
+    );
+    let d = design(vec![Shape::Path(polyline)], 1);
+    let mut h = both(std::rc::Rc::clone(&d));
+    set_field(&mut h, "Chamfer:", "2");
+    type_text(&mut h, "Offset:", "-1");
+    let preview = d.borrow().effect_preview().to_vec();
+    let mut committed = object(&h);
+    committed.offset = -1.0;
+    assert_eq!(preview.len(), 1, "previewed");
+    let shown = path_vertices(&preview[0]);
+    assert_eq!(shown.len(), 4, "the chamfered corner: {shown:?}");
+    assert_eq!(shown, path_vertices(&committed.get_effective_shape()));
+}
