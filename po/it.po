@@ -1502,11 +1502,11 @@ msgstr "Differenza"
 msgid "Inter"
 msgstr "Intersezione"
 
-msgid "Mirror on X"
-msgstr "Specchia su X"
+msgid "Mirror Horizontal"
+msgstr "Specchia orizzontalmente"
 
-msgid "Mirror on Y"
-msgstr "Specchia su Y"
+msgid "Mirror Vertical"
+msgstr "Specchia verticalmente"
 
 msgid "Array..."
 msgstr "Serie..."

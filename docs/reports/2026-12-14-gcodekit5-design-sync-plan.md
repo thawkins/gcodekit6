@@ -67,7 +67,8 @@ nextest for the touched crate, CHANGELOG and SPEC entry. One PR per step.
 8. **[Done 2026-12-14] Visualizer pointer zoom and wheel scheme (gap 10).** `Camera::zoom_at(pointer)`, middle-drag pan,
    modifiers as the Designer. Verify: camera unit test that the point under the pointer stays fixed.
    About 3 h.
-9. **Operations bar (gaps 9, 13, 15).** Icon bar at the top left of the Designer canvas: Union,
+9. **[Done 2026-12-14] Operations bar (gaps 9, 13, 15).** Its row sits under the view
+   toolbar's row, since both fit side by side only on canvases over about 1110 points wide. Icon bar at the top left of the Designer canvas: Union,
    Difference, Intersection, Mirror Horizontal/Vertical, six Align actions, and the mask button
    (after step 7); enable rules as gap 15; remove those entries from the context menu; rename the
    mirror strings in every catalog. Verify: UI test of enable rules per selection count. About 1 day.

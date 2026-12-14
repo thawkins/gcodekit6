@@ -86,6 +86,10 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
   topmost), so shapes nested inside bigger ones can be picked; a group is selected whole.
 - Undo/redo, copy/paste, group/ungroup, align (left, right, top, bottom, centre X/Y),
   arrays (Linear, Grid, Circular), Convert to Path and Convert to Rectangle.
+- Operations bar (`canvas::overlay::operations_bar`), a row of icons at the top left of the
+  canvas under the view toolbar: Union, Diff, Inter and the six Align actions (two shapes or more),
+  Mirror Horizontal and Vertical (one or more) and Image Mask (one raster image and one
+  closed boundary); a button is disabled while the selection does not suit it.
 - Geometry operations on a shape: Offset and Chamfer. Offset is disabled for open shapes
   (open paths and lines), which have no inside or outside. The chamfer (or a path's fillet)
   is applied first and the offset to that outline. "Keep original" also draws and cuts the
@@ -95,8 +99,8 @@ Keyboard shortcuts: [docs/user/90-shortcuts.md](docs/user/90-shortcuts.md).
   saved as `mask_group`): a raster image grouped with one closed circle, ellipse,
   rectangle, triangle, polygon or straight-edged path engraves only inside it
   (`ImageEngraver::with_mask`, camtools `BitmapImageEngraver::with_clip` cutting scan
-  lines at the span ends, rounded inward to 0.01 mm); the boundary is not cut. Context menu
-  "Image Mask"; Ungroup unmasks.
+  lines at the span ends, rounded inward to 0.01 mm); the boundary is not cut. Operations
+  bar "Image Mask"; Ungroup unmasks.
 - Shade (`Shape::Shade`, `DesignerState::create_shade`): a filled area made from one selected
   closed path (context menu "Shade"), with feed, travel, power, PPI and scan direction.
   Laser 2D only: scan lines `25.4 / PPI` mm apart, alternating, even-odd holes

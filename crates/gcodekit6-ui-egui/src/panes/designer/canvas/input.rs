@@ -14,10 +14,10 @@
 //! - With the canvas focused (after a press in it): Delete/Backspace delete the selection,
 //!   Escape cancels a polyline or deselects. A text field elsewhere owns the keyboard
 //!   instead, so these never fire while typing.
-//! - Right-click with a selection: a context menu with Cut, Copy, Paste, Delete, Mirror
-//!   on X / Y, Array... (the pane opens the Array dialog), Rotate, Align, Group / Ungroup
-//!   (also Ctrl+G / Ctrl+Shift+G), Image Mask (one raster image and one closed boundary),
-//!   the boolean operations (Union, Diff, Inter) and Convert to Path / Rectangle; with one
+//! - Right-click with a selection: a context menu with Cut, Copy, Paste, Delete, Array...
+//!   (the pane opens the Array dialog), Rotate, Group / Ungroup (also Ctrl+G /
+//!   Ctrl+Shift+G) and Convert to Path / Rectangle (the boolean operations, mirrors, Align
+//!   and Image Mask are on the canvas operations bar); with one
 //!   path selected Divide (at the vertex right-clicked) and Shade (a filled copy for Laser
 //!   2D), with two paths Join (at their matching open endpoints). With only a clipboard the
 //!   same menu opens for Paste, the entries that need a selection disabled. Cut, Copy and Paste use the design's own clipboard
@@ -533,39 +533,6 @@ const ROTATIONS: [(&str, f64); 5] = [
 /// A designer model operation on the selection.
 type SelectionOp = fn(&mut DesignerState);
 
-/// The Align submenu: label msgid and the model's operation, in menu order.
-const ALIGNMENTS: [(&str, SelectionOp); 6] = [
-    (
-        n_!("Align Left"),
-        DesignerState::align_selected_horizontal_left,
-    ),
-    (
-        n_!("Align Right"),
-        DesignerState::align_selected_horizontal_right,
-    ),
-    (n_!("Align Top"), DesignerState::align_selected_vertical_top),
-    (
-        n_!("Align Bottom"),
-        DesignerState::align_selected_vertical_bottom,
-    ),
-    (
-        n_!("Align Center X"),
-        DesignerState::align_selected_horizontal_center,
-    ),
-    (
-        n_!("Align Center Y"),
-        DesignerState::align_selected_vertical_center,
-    ),
-];
-
-/// The boolean operations: short labels and the model's operation. Each replaces the
-/// selected shapes by one new shape (the operation's result), as one undo step.
-const BOOLEANS: [(&str, SelectionOp); 3] = [
-    (n_!("Union"), DesignerState::perform_boolean_union),
-    (n_!("Diff"), DesignerState::perform_boolean_difference),
-    (n_!("Inter"), DesignerState::perform_boolean_intersection),
-];
-
 /// The conversions: each replaces the selected shapes by one new shape, a path through
 /// all their outlines or the rectangle of their bounds, as one undo step.
 const CONVERSIONS: [(&str, SelectionOp); 2] = [
@@ -589,16 +556,10 @@ pub fn msgids() -> Vec<&'static str> {
         n_!("Delete"),
         n_!("Group"),
         n_!("Ungroup"),
-        n_!("Image Mask"),
-        n_!("Mirror on X"),
-        n_!("Mirror on Y"),
         n_!("Rotate"),
         n_!("Array..."),
-        n_!("Align"),
     ];
     ids.extend(ROTATIONS.iter().map(|(label, _)| *label));
-    ids.extend(ALIGNMENTS.iter().map(|(label, _)| *label));
-    ids.extend(BOOLEANS.iter().map(|(label, _)| *label));
     ids.extend(CONVERSIONS.iter().map(|(label, _)| *label));
     ids.extend([
         n_!("Divide"),
@@ -642,10 +603,10 @@ fn selected_paths(state: &DesignerState) -> Vec<u64> {
 }
 
 /// The right-click menu, in order: Cut, Copy, Paste (while the clipboard holds
-/// shapes), Delete, Group, Ungroup and Image Mask (when the selection can be), for two
-/// shapes or more Union, Diff and Inter, Mirror on X and Y, Array..., Rotate by a fixed angle, for two
-/// shapes or more Align, then Convert to Path and Convert to Rectangle, then Divide and
-/// Shade for one selected path and Join for two. Without a selection
+/// shapes), Duplicate, Delete, Group and Ungroup (when the selection can be), Array...,
+/// Rotate by a fixed angle, then Convert to Path and Convert to Rectangle, then Divide and
+/// Shade for one selected path and Join for two. The boolean operations, mirrors, Align
+/// and Image Mask are on the operations bar ([`super::overlay::operations_bar`]). Without a selection
 /// (a menu for Paste) the entries that need one are shown disabled. Each edit is one undo
 /// step.
 ///
@@ -693,37 +654,14 @@ fn context_menu(
     ui.separator();
     let can_group = state.can_group();
     let can_ungroup = state.can_ungroup();
-    let can_mask = state.can_create_mask_group();
     if can_group && item(ui, true, "Group") {
         state.group_selected();
     }
     if can_ungroup && item(ui, true, "Ungroup") {
         state.ungroup_selected();
     }
-    // Offered only when the selection can form a mask, so it cannot fail.
-    if can_mask
-        && item(ui, true, "Image Mask")
-        && let Err(error) = state.create_mask_group()
-    {
-        tracing::warn!(?error, "image mask not created");
-    }
-    if can_group || can_ungroup || can_mask {
+    if can_group || can_ungroup {
         ui.separator();
-    }
-    // The boolean operations are offered for two shapes or more.
-    if state.can_perform_boolean_op() {
-        for (label, op) in BOOLEANS {
-            if item(ui, true, label) {
-                op(state);
-            }
-        }
-        ui.separator();
-    }
-    if item(ui, selection, "Mirror on X") {
-        state.mirror_selected_x();
-    }
-    if item(ui, selection, "Mirror on Y") {
-        state.mirror_selected_y();
     }
     let array = item(ui, selection, "Array...");
     ui.add_enabled_ui(selection, |ui| {
@@ -735,16 +673,6 @@ fn context_menu(
             }
         });
     });
-    // Align is offered for two shapes or more.
-    if state.selected_count() >= 2 {
-        ui.menu_button(tr.tr("Align"), |ui| {
-            for (label, align) in ALIGNMENTS {
-                if item(ui, true, label) {
-                    align(state);
-                }
-            }
-        });
-    }
     ui.separator();
     for (label, convert) in CONVERSIONS {
         if item(ui, selection, label) {

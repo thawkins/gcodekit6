@@ -1506,11 +1506,11 @@ msgstr "Difer"
 msgid "Inter"
 msgstr "Inter"
 
-msgid "Mirror on X"
-msgstr "Simetría X"
+msgid "Mirror Horizontal"
+msgstr "Simetría horizontal"
 
-msgid "Mirror on Y"
-msgstr "Simetría Y"
+msgid "Mirror Vertical"
+msgstr "Simetría vertical"
 
 msgid "Array..."
 msgstr "Matriz..."

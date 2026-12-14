@@ -1046,12 +1046,13 @@ impl Workspace {
 /// * `ctx` - The egui context.
 pub fn overlay_layers(ctx: &egui::Context) -> Vec<egui::LayerId> {
     let toolbar = crate::panes::designer::canvas::overlay::toolbar_id();
+    let bar = crate::panes::designer::canvas::overlay::operations_bar_id();
     ctx.memory(|m| {
         m.areas()
             .visible_layer_ids()
             .into_iter()
             .filter(|layer| matches!(layer.order, egui::Order::Middle | egui::Order::Foreground))
-            .filter(|layer| layer.id != toolbar)
+            .filter(|layer| layer.id != toolbar && layer.id != bar)
             .collect()
     })
 }

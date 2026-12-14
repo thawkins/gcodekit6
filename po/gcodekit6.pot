@@ -1465,10 +1465,10 @@ msgstr ""
 msgid "Inter"
 msgstr ""
 
-msgid "Mirror on X"
+msgid "Mirror Horizontal"
 msgstr ""
 
-msgid "Mirror on Y"
+msgid "Mirror Vertical"
 msgstr ""
 
 msgid "Array..."

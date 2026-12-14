@@ -60,11 +60,13 @@ pub const HELP_IMAGES: &[(&str, &[u8])] = embed_bytes!("help_images":
 
 /// The designer and CAM tool icons (SVG), by file name.
 pub const ICONS: &[(&str, &[u8])] = embed_bytes!("icons":
-    "boxes.svg", "circle.svg", "ellipse.svg", "gear.svg", "grab.svg", "line.svg",
-    "Lsupport.svg", "move_to_bottom.svg", "move_to_top.svg", "poligon.svg", "polyline.svg",
+    "align_b.svg", "align_l.svg", "align_r.svg", "align_t.svg", "boxes.svg", "centerH.svg",
+    "centerV.svg", "circle.svg", "difference.svg", "ellipse.svg", "gear.svg", "grab.svg",
+    "interference.svg", "line.svg", "Lsupport.svg", "mask.svg", "mirrorH.svg", "mirrorV.svg",
+    "move_to_bottom.svg", "move_to_top.svg", "poligon.svg", "polyline.svg",
     "puzzle-piece.svg", "rectangle.svg", "scroll_bars.svg", "select.svg", "slot.svg",
     "sprocket1.svg", "sprocket.svg", "text.svg", "timingpulley.svg", "top_view.svg",
-    "triangle.svg", "Usupport.svg",
+    "triangle.svg", "union.svg", "Usupport.svg",
 );
 
 /// The app images (logo, emergency stop), by file name.

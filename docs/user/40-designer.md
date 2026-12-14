@@ -43,11 +43,19 @@ A gallery of pre-built parametric shape templates for quick insertion.
 - **Move** — Drag a selected shape to reposition (Shift locks the axis)
 - **Resize** — Drag corner handles to scale
 - **Rotate** — Right-click > **Rotate** by a fixed angle, or enter an exact **Rotation:** in Properties
-- **Mirror** — Right-click > **Mirror on X** / **Mirror on Y**
+- **Mirror** — **Mirror Horizontal** / **Mirror Vertical** on the operations bar
 - **Exact size** — Enter width and height in Properties. With **Lock Aspect:** on, editing the width sets height = width / ratio (and the reverse)
 
+### Operations Bar
+A row of icons at the top left of the canvas, under the view toolbar, runs the operations on the selection; each
+button is enabled only when the selection suits it (hover a button for its name):
+- **Union**, **Diff**, **Inter** (boolean operations): two or more shapes
+- **Mirror Horizontal**, **Mirror Vertical**: one shape or more
+- The six Align buttons: two shapes or more
+- **Image Mask**: one raster image and one closed shape
+
 ### Alignment
-Align two or more selected shapes from the right-click **Align** menu:
+Align two or more selected shapes with the operations bar's Align buttons:
 - Align Left, Align Right, Align Top, Align Bottom
 - Align Center X, Align Center Y
 

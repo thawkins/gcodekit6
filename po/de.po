@@ -1500,11 +1500,11 @@ msgstr "Differenz"
 msgid "Inter"
 msgstr "Schnitt"
 
-msgid "Mirror on X"
-msgstr "An X spiegeln"
+msgid "Mirror Horizontal"
+msgstr "Horizontal spiegeln"
 
-msgid "Mirror on Y"
-msgstr "An Y spiegeln"
+msgid "Mirror Vertical"
+msgstr "Vertikal spiegeln"
 
 msgid "Array..."
 msgstr "Anordnung..."

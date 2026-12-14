@@ -40,6 +40,13 @@ All notable changes to this project are documented here. The format follows
   a new job starts, instead of showing it for the rest of the session.
 
 ### Changed
+- Designer: an operations bar at the top left of the canvas, under the view toolbar, holds Union, Diff,
+  Inter, Mirror Horizontal, Mirror Vertical, the six Align actions and Image Mask, as
+  icons with tooltips. Each button is enabled only for a selection it suits: the boolean
+  operations and Align for two shapes or more, the mirrors for one or more, Image Mask for
+  one raster image and one closed boundary. These entries left the context menu, and
+  "Mirror on X/Y" is now "Mirror Horizontal/Vertical" in every language. Align keeps its
+  Alt keys.
 - Designer and Visualizer share one mouse scheme: the wheel zooms toward the pointer (wheel
   up zooms in, 15 % per notch; Alt+wheel five times faster), Shift+wheel scrolls
   sideways, Ctrl/Cmd+wheel scrolls up and down, and a middle drag pans. The Designer's
@@ -55,7 +62,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - Designer: image masks. With one raster image and one closed boundary selected (circle,
   ellipse, rectangle, triangle, polygon or a straight-edged path, holes allowed), the
-  context menu's Image Mask groups them as a mask, one undo step: the canvas shows the
+  operations bar's Image Mask groups them as a mask, one undo step: the canvas shows the
   picture only inside the boundary, the engraving is clipped to it (partial pixels at the
   edge), and the boundary itself is not cut. Selecting the group shows the image's Laser
   Engraving settings; selecting any member engraves the image. The mask is saved with the

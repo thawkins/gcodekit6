@@ -1,11 +1,11 @@
 //! The canvas context menu's Divide (one selected path, at the vertex right-clicked),
-//! Shade (one selected closed path), Join (two selected paths, at matching open endpoints)
-//! and Image Mask (one raster image and one closed boundary): each one undo step, and a
-//! refusal shown as the pane's notice.
+//! Shade (one selected closed path) and Join (two selected paths, at matching open
+//! endpoints), and the operations bar's Image Mask (one raster image and one closed
+//! boundary): each one undo step, and a refusal shown as the pane's notice.
 
 use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use gcodekit6_designer::model::{DesignCircle, DesignPath, Point, RasterImage, Shape};
 use gcodekit6_ui_egui::panes::designer::DesignerPane;
 
@@ -109,7 +109,10 @@ fn test_designer_path_edit_image_mask_groups_image_and_boundary() {
     let boundary = pane.state_mut().add_shape_with_undo(circle);
     pane.state_mut().select_all();
     let mut h = harness(pane);
-    right_click_item(&mut h, 20.0, 20.0, "Image Mask");
+    // The operations bar's button: one raster image and one closed boundary enable it.
+    assert!(!h.get_by_label("Image Mask").accesskit_node().is_disabled());
+    h.get_by_label("Image Mask").click();
+    h.run();
     let state = h.state().state();
     let mask = state.mask_boundary(image).expect("valid mask");
     assert_eq!(mask.map(|o| o.id), Some(boundary));

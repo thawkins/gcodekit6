@@ -1509,11 +1509,11 @@ msgstr "Différence"
 msgid "Inter"
 msgstr "Intersection"
 
-msgid "Mirror on X"
-msgstr "Miroir sur X"
+msgid "Mirror Horizontal"
+msgstr "Miroir horizontal"
 
-msgid "Mirror on Y"
-msgstr "Miroir sur Y"
+msgid "Mirror Vertical"
+msgstr "Miroir vertical"
 
 msgid "Array..."
 msgstr "Réseau..."

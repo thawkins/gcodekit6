@@ -362,8 +362,9 @@ const PAGE_CONTROLS: &[(Command, Page, &str)] = &[
     ),
 ];
 
-/// The designer shape commands, with the label of their entry in the canvas context menu
-/// (GTK's menus had none of them): the Align submenu's entries, Group and Ungroup.
+/// The designer shape commands, with the label of their control on the canvas (GTK's menus
+/// had none of them): the operations bar's Align buttons, and the context menu's Group,
+/// Ungroup and Duplicate.
 const DESIGNER_MENU: &[(Command, &str)] = &[
     (Command::AlignLeft, "Align Left"),
     (Command::AlignRight, "Align Right"),
@@ -435,7 +436,7 @@ fn test_every_command_is_reachable() {
         if let Some((_, label)) = DESIGNER_MENU.iter().find(|(c, _)| *c == command) {
             assert!(
                 designer_menu_has(&mut h, label),
-                "{command:?}: no {label:?} in the designer's context menu"
+                "{command:?}: no {label:?} on the designer's canvas"
             );
             assert!(
                 !keymap.bindings(&command.command_ref()).is_empty(),
@@ -470,9 +471,9 @@ fn test_every_command_is_reachable() {
     }
 }
 
-/// Whether the designer's context menu, opened over two selected squares (grouped for
-/// "Ungroup"), has `label` (in its Align submenu when the label starts with "Align ").
-/// Closes the menu again.
+/// Whether the designer has `label`: on its operations bar when the label starts with
+/// "Align ", else in its context menu, opened over two selected squares (grouped for
+/// "Ungroup") and closed again.
 fn designer_menu_has(h: &mut Harness<'static, GcodeKitApp>, label: &str) -> bool {
     use egui_kittest::kittest::Queryable;
     use gcodekit6_designer::model::{DesignRectangle, Shape};
@@ -495,6 +496,9 @@ fn designer_menu_has(h: &mut Harness<'static, GcodeKitApp>, label: &str) -> bool
         designer.borrow_mut().state_mut().ungroup_selected();
     }
     h.run_steps(2);
+    if label.starts_with("Align ") {
+        return h.query_all_by_label(label).next().is_some();
+    }
     // The Layers pane has Group and Ungroup buttons too: the menu adds one more.
     let before = h.query_all_by_label(label).count();
     let p = designer
@@ -507,10 +511,6 @@ fn designer_menu_has(h: &mut Harness<'static, GcodeKitApp>, label: &str) -> bool
         egui::PointerButton::Secondary,
         egui::Modifiers::NONE,
     );
-    if label.starts_with("Align ") {
-        h.get_by_label("Align").click();
-        h.run();
-    }
     let found = h.query_all_by_label(label).count() > before;
     h.key_press(egui::Key::Escape);
     h.run();
